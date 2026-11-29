@@ -1,5 +1,7 @@
 """짧은 DB 트랜잭션으로 Audio 처리 소유권과 결과를 함께 관리한다."""
 
+import re
+
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -30,6 +32,53 @@ class ProcessingAttempt:
 class AudioProcessingRepository:
     def __init__(self, embeddings=None):
         self.embeddings = embeddings if embeddings is not None else AudioEmbeddingRepository()
+
+    def get_status(self, connection, music_id, audio_revision, profile_sha256):
+        """단일 SELECT snapshot에서 정확한 identity의 현재 상태만 읽는다.
+
+        기존 embedding은 attempt 이력 없이도 ready다. 이전 실패 이력을 현재
+        결과에 섞지 않으며, 없는 identity에는 None을 반환한다.
+        """
+        validate_music_id(music_id)
+        validate_audio_revision(audio_revision)
+        if not isinstance(profile_sha256, str) or not re.fullmatch('[0-9a-f]{64}', profile_sha256):
+            raise ValueError('invalid_generation_profile_sha256')
+        row = connection.execute('''SELECT s.source_sha256, e.id,
+                a.attempt_id, a.state, a.started_at, a.finished_at,
+                a.failure_kind, a.failure_reason
+            FROM ai_embeddings.audio_sources s
+            LEFT JOIN ai_embeddings.audio_embeddings e
+              ON e.music_id = s.music_id AND e.audio_revision = s.audio_revision
+             AND e.generation_profile_sha256 = %s
+            LEFT JOIN LATERAL (
+                SELECT attempt_id, state, started_at, finished_at, failure_kind, failure_reason
+                FROM ai_embeddings.audio_processing_attempts
+                WHERE music_id = s.music_id AND audio_revision = s.audio_revision
+                  AND generation_profile_sha256 = %s
+                ORDER BY (state = 'processing') DESC, started_at DESC, attempt_id DESC LIMIT 1
+            ) a ON true
+            WHERE s.music_id = %s AND s.audio_revision = %s''',
+            (profile_sha256, profile_sha256, music_id, audio_revision)).fetchone()
+        if row is None or (row[1] is None and row[2] is None):
+            return None
+        source, embedding_id, attempt_id, state, started, finished, kind, reason = row
+        if embedding_id is not None:
+            # 하위 repository로 저장한 과거 결과에는 attempt가 없을 수 있다.
+            if state != 'ready':
+                attempt_id = started = finished = None
+            return AudioProcessingStatus(music_id, audio_revision, source, profile_sha256,
+                                         'ready', attempt_id, started, finished, None, None)
+        if state == 'ready':
+            raise EmbeddingConflict('ready_embedding_missing')
+        # fail()에 잘못 기록된 원문 예외나 경로를 조회 결과로 전달하지 않는다.
+        if reason is not None and reason not in (
+            'audio_duration_below_minimum', 'audio_duration_above_maximum', 'audio_file_empty',
+            'audio_source_changed', 'audio_embedding_failed', 'audio_decode_or_preprocessing_failed',
+            'audio_generation_failed', 'audio_storage_failed', 'stale_takeover',
+        ):
+            reason = 'unclassified_failure'
+        return AudioProcessingStatus(music_id, audio_revision, source, profile_sha256,
+                                     state, attempt_id, started, finished, kind, reason)
 
     def acquire(self, connection, music_id, audio_revision, source_sha256, profile, *, stale_before=None):
         """호출자가 이 트랜잭션을 commit한 뒤에만 반환된 소유권으로 추론한다."""
@@ -110,3 +159,16 @@ class AudioProcessingRepository:
                   attempt.source_sha256, attempt.profile_sha256))
         if not updated.rowcount:
             raise AttemptNoLongerProcessing('attempt_no_longer_processing')
+
+@dataclass(frozen=True)
+class AudioProcessingStatus:
+    music_id: str
+    audio_revision: int
+    source_sha256: str
+    generation_profile_sha256: str
+    state: str
+    attempt_id: UUID | None
+    started_at: datetime | None
+    finished_at: datetime | None
+    failure_kind: str | None
+    failure_reason: str | None
