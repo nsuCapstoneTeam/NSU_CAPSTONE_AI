@@ -49,3 +49,12 @@ Python AI 서버는 전달된 canonical text의 검증·전처리·임베딩·pg
 2026-10-04 Linear NSUAI-25·26·27, NSU-63과 연결 GitHub 이슈에 결정·미완료 기준을 반영했다.
 음악 검색 표시 점수는 임시 유사도 지표이며 종합 적합도나 신뢰 확률이 아니다.
 `AudioClassifier.classify()`의 `probability`는 비교 라벨 집합의 softmax 상대점수다.
+
+## NSUAI-33 내부 결과 기반과 계약 제안
+
+전체 후보 진단·exact embedding identity·raw cosine 순서·결과 개수와 명시 점수를 검증하는
+내부 불변 결과 조립 기반을 구현했다. [추천 응답 계약 제안](RECOMMENDATION_RESPONSE_CONTRACT_PROPOSAL.md)에
+Accepted 경계, Proposed JSON, 미결정 항목과 미발송 Slack 초안을 정리했다.
+업무 HTTP API·serializer·최종 DTO·resultVersion 발급은 구현 전이다.
+점수 변환이나 반올림 없이 명시 값을 보존하며 내부 provenance와 안전한 field 투영을 분리한다.
+Accepted 018은 Spring 내부 저장·행사 snapshot 정책이며 AI wire field를 새로 확정하지 않는다.
