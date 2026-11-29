@@ -14,9 +14,11 @@ from scripts.matching.compare_similarity_transforms import (
     compare,
     fit_candidates,
     load_evidence,
+    reference_cosines,
     summarize,
     ties,
     transform,
+    validate_cosines,
 )
 
 
@@ -26,9 +28,11 @@ def evidence():
 
 
 def test_original_npz_raw_ranking_and_baseline(evidence):
-    raw, queries, samples, hashes, error = evidence
+    raw, queries, samples, hashes, numerical = evidence
     assert raw.shape == (16, 50) and len(queries) == 16 and len(samples) == 50
-    assert len(hashes) == 7 and error <= 1e-7
+    assert len(hashes) == 7
+    assert numerical["max_float64_reference_delta"] <= 1e-7
+    assert numerical["conservative_float64_roundoff_bound"] < 1e-12
     scores = transform(raw, {"kind": "baseline"})
     assert (scores == 100).sum() == 59
     assert (scores == 100).mean() == 0.07375
@@ -66,6 +70,54 @@ def test_invalid_stored_ranking_rejected(tmp_path, change):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="ranking"):
         load_evidence(tmp_path / "evidence")
+
+
+def test_coordinated_sub_tolerance_raw_edit_rejected_by_original_hash(tmp_path):
+    shutil.copytree(INPUT, tmp_path / "evidence")
+    path = tmp_path / "evidence/artifacts/calibration-v1-raw-cosine.json"
+    data = json.loads(path.read_text())
+    data["cosine_matrix"][0][0] += 1e-10
+    for result in data["rankings"][0]["descending"]:
+        if result["sample_id"] == data["sample_ids"][0]:
+            result["raw_cosine"] = data["cosine_matrix"][0][0]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="Original raw evidence SHA"):
+        load_evidence(tmp_path / "evidence")
+
+
+def test_binary64_reference_known_cosines():
+    reference, bound = reference_cosines(
+        np.array([[1.0, 0.0], [0.0, 1.0]]), np.array([[3.0, 4.0]])
+    )
+    np.testing.assert_array_equal(reference, [[0.6, 0.8]])
+    assert 0 < bound < 1e-13
+
+
+def test_float32_blas_is_diagnostic_not_acceptance(monkeypatch, evidence):
+    audio = np.load(INPUT / "artifacts/calibration-v1-audio-embeddings.npz")[
+        "embeddings"
+    ]
+    text = np.load(INPUT / "artifacts/calibration-v1-text-embeddings.npz")["embeddings"]
+    original_norm = np.linalg.norm
+    monkeypatch.setattr(
+        np.linalg,
+        "norm",
+        lambda *args, **kwargs: original_norm(*args, **kwargs) * 1.00001,
+    )
+    diagnostics = validate_cosines(evidence[0], audio, text)
+    assert diagnostics["max_current_float32_blas_delta_diagnostic_only"] > 1e-7
+    assert diagnostics["max_float64_reference_delta"] < 1e-7
+
+
+def test_raw_numeric_corruption_rejected_before_hash(evidence):
+    audio = np.load(INPUT / "artifacts/calibration-v1-audio-embeddings.npz")[
+        "embeddings"
+    ]
+    text = np.load(INPUT / "artifacts/calibration-v1-text-embeddings.npz")["embeddings"]
+    corrupted = evidence[0].copy()
+    corrupted[0, 0] += 1e-5
+    with pytest.raises(ValueError, match="Raw cosine reproduction mismatch"):
+        validate_cosines(corrupted, audio, text)
 
 
 def test_frozen_parameters_round_trip_and_subset_invariance(evidence):

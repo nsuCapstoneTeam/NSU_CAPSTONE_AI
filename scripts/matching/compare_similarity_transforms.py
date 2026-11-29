@@ -19,6 +19,55 @@ from scripts.embedding.generate_calibration_audio_embeddings import (
 ROOT = Path(__file__).resolve().parents[2]
 INPUT = ROOT / "docs/experiments/audio-similarity-calibration"
 OUTPUT = ROOT / "docs/experiments/similarity-transform-comparison"
+RAW_EVIDENCE_SHA256 = "457154066e63df37c3f4afa874d1a72506f0944ada6d187ea0dc712c8f7e38da"
+
+
+def reference_cosines(audio, text):
+    """Binary64 fsum reference, independent of float32 BLAS reduction order.
+
+    gamma_(3d+16) * sum(abs(products)) conservatively bounds conventional
+    binary64 norm/normalization/dot roundoff (unit roundoff eps/2). fsum
+    improves accumulation; the bound remains conservative for these finite,
+    nonzero-normal calibration vectors. It is not a float32 acceptance gate.
+    """
+    normalized = []
+    for row in text:
+        values = [float(value) for value in row]
+        norm = math.sqrt(math.fsum(value * value for value in values))
+        normalized.append([value / norm for value in values])
+    vectors = [[float(value) for value in row] for row in audio]
+    reference = []
+    absolute_products = []
+    for row in normalized:
+        reference.append(
+            [math.fsum(x * y for x, y in zip(row, vector)) for vector in vectors]
+        )
+        absolute_products.extend(
+            math.fsum(abs(x * y) for x, y in zip(row, vector)) for vector in vectors
+        )
+    operation_bound = 3 * text.shape[1] + 16
+    unit_roundoff = np.finfo(np.float64).eps / 2
+    gamma = operation_bound * unit_roundoff / (1 - operation_bound * unit_roundoff)
+    return np.asarray(reference), float(gamma * max(absolute_products))
+
+
+def validate_cosines(raw, audio, text):
+    reference, roundoff_bound = reference_cosines(audio, text)
+    if raw.shape != (16, 50) or not np.allclose(reference, raw, atol=1e-7, rtol=0):
+        raise ValueError("Raw cosine reproduction mismatch")
+    # Historical float32 reduction order is diagnostic only: CPU/BLAS kernels
+    # can differ by multiple float32 ulps for the identical source vectors.
+    current_float32 = text / np.linalg.norm(text, axis=1, keepdims=True) @ audio.T
+    return {
+        "method": "binary64 math.fsum normalization and dot; independent of BLAS",
+        "unchanged_acceptance_atol": 1e-7,
+        "acceptance_rtol": 0,
+        "max_float64_reference_delta": float(np.max(np.abs(reference - raw))),
+        "conservative_float64_roundoff_bound": roundoff_bound,
+        "max_current_float32_blas_delta_diagnostic_only": float(
+            np.max(np.abs(current_float32 - raw))
+        ),
+    }
 
 
 def sha(path):
@@ -175,10 +224,8 @@ def load_evidence(folder=INPUT):
     ] != evidence["query_ids"]:
         raise ValueError("Active query order mismatch")
     text = arrays["text"]
-    matrix = text / np.linalg.norm(text, axis=1, keepdims=True) @ arrays["audio"].T
     raw = checked(evidence["cosine_matrix"])
-    if raw.shape != (16, 50) or not np.allclose(matrix, raw, atol=1e-7, rtol=0):
-        raise ValueError("Raw cosine reproduction mismatch")
+    numerical_validation = validate_cosines(raw, arrays["audio"], text)
     if len(evidence["rankings"]) != len(evidence["query_ids"]):
         raise ValueError("Stored raw ranking count mismatch")
     for row, ranking, query_id in zip(raw, evidence["rankings"], evidence["query_ids"]):
@@ -192,12 +239,16 @@ def load_evidence(folder=INPUT):
     baseline = transform(raw, {"kind": "baseline"})
     if int((baseline == 100).sum()) != 59:
         raise ValueError("Historical baseline no longer reproduces")
+    # Pin bytes in addition to numerical validation: even a coordinated edit to
+    # matrix and rankings inside the arithmetic tolerance is not original data.
+    if sha(raw_path) != RAW_EVIDENCE_SHA256:
+        raise ValueError("Original raw evidence SHA mismatch")
     return (
         raw,
         evidence["query_ids"],
         evidence["sample_ids"],
         hashes,
-        float(np.max(np.abs(matrix - raw))),
+        numerical_validation,
     )
 
 
@@ -411,7 +462,7 @@ def main(argv=None):
         or args.input.resolve() in args.output.resolve().parents
     ):
         raise ValueError("Comparison output must not overwrite historical evidence")
-    raw, queries, samples, hashes, error = load_evidence(args.input)
+    raw, queries, samples, hashes, numerical_validation = load_evidence(args.input)
     configs = fit_candidates(raw)
     scores, metrics = compare(raw, configs)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -422,7 +473,7 @@ def main(argv=None):
         "status": "offline_distribution_comparison_not_production_selection",
         "shape": list(raw.shape),
         "input_sha256": hashes,
-        "max_raw_reproduction_error": error,
+        "numerical_validation": numerical_validation,
         "parameters": configs,
         "rounding": "NumPy round, nearest ties-to-even, binary float64; exact ties mean exact equality",
         "metrics": metrics,

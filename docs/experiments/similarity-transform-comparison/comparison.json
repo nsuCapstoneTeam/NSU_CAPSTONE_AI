@@ -14,7 +14,14 @@
     "artifacts/calibration-v1-text-embeddings.npz": "eb370847471982448e0532665729ecd834a0fabd61fc4541ab15c710db497a1f",
     "text-embedding-evidence.json": "75e58901b61b58fc3a20a22d407e89c544626d00c88e3171ca64a5ad3973120d"
   },
-  "max_raw_reproduction_error": 0.0,
+  "numerical_validation": {
+    "method": "binary64 math.fsum normalization and dot; independent of BLAS",
+    "unchanged_acceptance_atol": 1e-07,
+    "acceptance_rtol": 0,
+    "max_float64_reference_delta": 9.109150345132377e-08,
+    "conservative_float64_roundoff_bound": 2.581100997275326e-13,
+    "max_current_float32_blas_delta_diagnostic_only": 0.0
+  },
   "parameters": {
     "baseline": {
       "kind": "baseline"
@@ -2117,8 +2124,8 @@
     "population_std": 0.10182297601803121
   },
   "provenance": {
-    "source_commit": "cced50c288849c88855c1f1be14e4d261cda2cca",
-    "script_sha256": "1d12abdc44a1956bd956fd8a16dd073a87bd4925cfb02feb28e33f44e06f4bc0",
+    "source_commit": "8d873c9f1de0d55cd19597d23b98520a2ee7280c",
+    "script_sha256": "5c00de7d1a9b47e187fea338d13f6ccce42d5a1d9ac2b5e4f9ef47a11c780677",
     "python": "3.11.18",
     "numpy": "1.26.4",
     "matplotlib": "3.10.8",

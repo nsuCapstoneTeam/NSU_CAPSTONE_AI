@@ -12,7 +12,7 @@
 
 - Audio NPZ `(50,1024) float32`, Text NPZ `(16,1024) float32`의 SHA-256, finite, ID 중복·순서, manifest·active Query 순서, Audio decoded content digest를 확인한다.
 - manifest와 Query 파일의 hash를 기존 evidence와 대조한다. 입력별 전체 hash는 `comparison.json/input_sha256`에 기록한다.
-- 기존 Text embedding을 L2 정규화한 후 Audio embedding 전치행렬과 곱한다. 현재 환경의 기존 JSON 대비 최대 절대 오차는 **0**이다. 플랫폼별 float32 BLAS 계산 차이를 고려해 재현 검사는 절대 오차 `1e-7`, 상대 오차 0을 사용한다. 실제 지표는 기존 JSON의 고정 raw 값을 사용한다.
+- 기존 Text embedding을 L2 정규화한 후 Audio embedding 전치행렬과 곱한다. 최초 로컬 float32 BLAS 실행은 기존 JSON 대비 최대 절대 오차 **0**이었다. 이 값은 해당 실행 환경의 진단이며 다른 CPU kernel의 bitwise 재현 보장이 아니다. 현재 검증은 BLAS에 의존하지 않는 Python binary64 `math.fsum`·`math.sqrt`의 독립 reference를 사용하며 기존 절대 오차 `1e-7`, 상대 오차 0 기준을 그대로 유지한다. 원본 JSON byte SHA-256도 고정해 허용 오차 안의 데이터 변조까지 거절한다. 실제 점수 지표는 기존 JSON의 고정 raw 값을 사용한다.
 - 모든 Query의 50곡 raw ranking ID·순서·값을 확인한다. 기준선 100점 59건을 확인한다.
 - Audio content digest: `5df11eec6c0046ccb61cda9f36138d504a0056398cffcba53f5202bcd1595d0e`.
 - raw JSON SHA-256: `457154066e63df37c3f4afa874d1a72506f0944ada6d187ea0dc712c8f7e38da`.
@@ -97,14 +97,31 @@ Sigmoid 계산은 `exp(-abs(z))`를 사용해 overflow를 피한다. 수학적 �
 
 JSON·CSV·모든 그래프는 동일한 `scores` 배열에서 생성된다. 함수 정의·고정 파라미터·표본수·조건을 각 그래프 하단과 PNG metadata에 기록한다.
 
+## CI 수치 재현 문제와 수정
+
+PR #95 첫 CI에서 float32 matrix와 원본 raw의 차이가 기존 `1e-7` gate를 초과했다. 원본 NPZ·JSON hash는 동일했다. 독립 프로세스에서 `OPENBLAS_CORETYPE`만 변경해 다음 최대 절대 차이를 재현했다.
+
+| float32 kernel | 원본 raw 대비 최대 차이 |
+| --- | ---: |
+| 기존 로컬 기본 kernel | 0 |
+| Haswell | 1.4901161193847656e-7 |
+| Prescott | 5.960464477539063e-8 |
+| Sandybridge | 1.7881393432617188e-7 |
+
+같은 float32 입력도 BLAS reduction 순서에 따라 달라지므로 이 matrix를 그대로 원본 검증 기준으로 사용할 수 없었다. 허용 오차를 확대하지 않고 reference 계산을 분리했다. `math.fsum`으로 binary64 제곱합과 정규화 후 내적을 계산한 독립 reference의 원본 대비 최대 차이는 **9.109150345132377e-8**로 기존 `atol=1e-7, rtol=0`을 통과한다. 현재 float32 BLAS 차이는 `comparison.json/numerical_validation`의 diagnostic 항목으로만 기록한다.
+
+binary64 reference 자체의 roundoff는 `u=eps64/2`, `gamma_n=n*u/(1-n*u)`, `n=3*d+16`, `d=1024`로 정규화·내적의 일반 순차 연산까지 보수적으로 포함한 `gamma_n * sum(abs(products))` 상한을 계산한다. 이 데이터의 최대 상한은 **2.581100997275326e-13**이며 기존 gate의 여유보다 훨씬 작다. `fsum`은 일반 누적합보다 오차를 줄이지만 해당 보수적 상한을 유지한다. 이 bound는 reference의 정밀도 근거이며 raw 허용 오차를 새로 설정하는 기준이 아니다. 실제 gate는 변경하지 않은 `1e-7` 검사와 원본 raw byte SHA pin이다.
+
+원본 matrix·ranking을 함께 `1e-10` 변경해 수치 gate를 통과할 수 있는 경우도 byte hash가 거절한다. `1e-5` numeric corruption은 hash 검사 전에 수치 검증이 거절한다. ranking 누락·중복·순서·값 변경 검사는 hash 이전에 실행되어 기존 검증 의미를 유지한다. 알려진 `.6/.8` cosine reference 및 float32 진단 변화와 reference gate의 독립성도 테스트한다. 원본 evidence나 production 점수 함수는 수정하지 않았다.
+
 ## 검증 결과
 
-- 신규 단위 테스트: **31 passed**, Main 독립 실행도 **31 passed**. JSON 지표와 CSV의 800개 ID·raw rank·cosine·5후보 점수를 고정 파라미터로 재계산해 대조한다.
-- 전체 회귀: **922 passed, 4 skipped, 1 warning** (181.57초). 기존 PostgreSQL 18+pgvector 격리 DB에서 `RUN_EMBEDDING_DB_TESTS=1`, `RUN_AUDIO_POSTGRES_VALIDATION_TESTS=1`, `RUN_IDENTITY_MIGRATION_TESTS=1`을 활성화했다. NSUAI-43·44·45·46·47, 저장·검색·Health 회귀를 포함한다. DB 변경 기능을 새로 추가하지 않았다.
+- 최초 신규 단위 테스트는 **31 passed**였으며 CI 수치 검증 수정 후 **35 passed**, Main 독립 실행도 **35 passed**다. Haswell·Prescott·Sandybridge kernel의 독립 프로세스에서도 각각 **35 passed**다. JSON 지표와 CSV의 800개 ID·raw rank·cosine·5후보 점수를 고정 파라미터로 재계산해 대조한다.
+- 최초 전체 회귀는 **922 passed, 4 skipped, 1 warning** (181.57초)이었으며, CI 수치 검증 수정 후 최종 전체 회귀는 **926 passed, 4 skipped, 1 warning** (171.42초)이다. 기존 PostgreSQL 18+pgvector 격리 DB에서 `RUN_EMBEDDING_DB_TESTS=1`, `RUN_AUDIO_POSTGRES_VALIDATION_TESTS=1`, `RUN_IDENTITY_MIGRATION_TESTS=1`을 활성화했다. NSUAI-43·44·45·46·47, 저장·검색·Health 회귀를 포함한다. DB 변경 기능을 새로 추가하지 않았다.
 - Container의 skip 3건은 Docker Compose CLI 부재다. Main이 기존 Windows Python311 및 Docker PATH로 `python -B -m unittest discover -s tests/core -p test_compose_config.py -v`를 별도 실행해 **3 tests OK**를 확인했다. 이를 container에서 실행됐다고 표현하지 않는다.
 - 나머지 skip 1건은 pinned GPT-2/MSCLAP 자원 다운로드가 필요한 opt-in 테스트다. 모델 다운로드·실제 checkpoint inference는 이번에 수행하지 않았다.
 - 경고 1건은 기존 FastAPI TestClient의 Starlette/httpx deprecation이다. 신규 실험 코드 경고가 아니다.
-- 같은 환경에서 CLI를 다시 실행해 JSON·CSV·PNG 10개, 총 12개 생성 파일의 SHA-256이 모두 동일함을 확인했다. Main도 `--output /tmp/nsuai39-main-independent`로 독립 재현해 12개 파일의 byte SHA-256 일치를 확인했다. source script SHA-256과 `comparison.json/provenance`가 일치한다. 그래프 10개를 Worker와 Main이 각각 시각 검토했다.
+- 같은 환경에서 CLI를 다시 실행해 JSON·CSV·PNG 10개, 총 12개 생성 파일의 SHA-256이 모두 동일함을 확인했다. Main도 최초 `--output /tmp/nsuai39-main-independent`, CI 수정 후 `--output /tmp/nsuai39-main-revised`로 독립 재현해 각 시점의 12개 파일 byte SHA-256 일치를 확인했다. source script SHA-256과 `comparison.json/provenance`가 일치한다. 그래프 10개를 Worker와 Main이 각각 시각 검토했다. 이번 수치 검증 수정으로 점수·그래프는 변하지 않았으며 JSON의 수치 진단과 provenance만 갱신했다.
 - `git diff --check` 통과. 기존 raw evidence, production normalization·ranking·HTTP·DB schema는 변경하지 않았다.
 
 ## 의미적 한계와 후속 작업
