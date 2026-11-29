@@ -25,13 +25,13 @@ def test_invalid_profile_never_queries(profile):
 
 def test_one_select_returns_only_allowlisted_fields():
     conn = Mock()
-    conn.execute.return_value.fetchone.return_value = ('b' * 64, 'embedding', None, None, None, None, None, None)
+    conn.execute.return_value.fetchone.return_value = ('b' * 64, 'embedding', None, None, None, None, None, None, None)
     value = AudioProcessingRepository().get_status(conn, 'music', 1, 'a' * 64)
     assert value.state == 'ready' and value.attempt_id is None
     conn.execute.assert_called_once()
     statement, params = conn.execute.call_args.args
     assert statement.startswith('SELECT') and 'FOR UPDATE' not in statement
-    assert params == ('a' * 64, 'a' * 64, 'music', 1)
+    assert params == ('music', 1, 'a' * 64, 'a' * 64, 'music', 1)
     assert set(asdict(value)) == {'music_id', 'audio_revision', 'source_sha256',
         'generation_profile_sha256', 'state', 'attempt_id', 'started_at', 'finished_at',
         'failure_kind', 'failure_reason'}

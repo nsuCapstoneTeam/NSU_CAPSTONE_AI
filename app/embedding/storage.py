@@ -3,6 +3,7 @@
 from app.core.database import connect_database
 from app.embedding.audio_embedding import AudioEmbeddingError, AudioEmbeddingGenerator, validated_audio_sha256
 from app.embedding.text_embedding import TextEmbeddingGenerator
+from app.repository.audio_lifecycle_repository import AudioDeleted
 from app.repository.audio_processing_repository import (
     AttemptNoLongerProcessing, AudioProcessingRepository,
 )
@@ -38,7 +39,7 @@ class AudioEmbeddingStorage:
             kind, reason = 'transient', 'audio_storage_failed'
             with connect_database() as connection:
                 return self.attempts.complete(connection, attempt, result)
-        except AttemptNoLongerProcessing:
+        except (AttemptNoLongerProcessing, AudioDeleted):
             raise
         except Exception as error:
             if isinstance(error, AudioEmbeddingError):
@@ -55,7 +56,7 @@ class AudioEmbeddingStorage:
             try:
                 with connect_database() as connection:
                     self.attempts.fail(connection, attempt, kind, reason)
-            except AttemptNoLongerProcessing:
+            except (AttemptNoLongerProcessing, AudioDeleted):
                 # COMMIT 응답 유실이나 인수 뒤에는 새 소유자의 결과를 그대로 보존한다.
                 pass
             except Exception as record_error:

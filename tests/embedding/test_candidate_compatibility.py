@@ -131,7 +131,7 @@ def row(music_id, revision, *, profile=None, dimension=TEXT_EMBEDDING_DIMENSION,
 
 
 def run_check(monkeypatch, candidates, rows, profile=None):
-    connection = Connection(rows)
+    connection = Connection([(*stored, False) for stored in rows])
     profile = text_profile() if profile is None else profile
     with patch.object(repository_module, 'prepare_text_embedding',
                       return_value=(None, profile, None, None)):

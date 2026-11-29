@@ -10,6 +10,8 @@ from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
+from app.repository.audio_lifecycle_repository import lock_audio_lifecycle
+
 from app.embedding.audio_embedding import PREPROCESSING_VERSION, validate_audio_embedding
 from app.embedding.text_embedding import (
     CALIBRATION_CHECKPOINT_REVISION,
@@ -54,6 +56,7 @@ class CandidateCompatibilityStatus(str, Enum):
     INVALID_DIMENSION = 'INVALID_DIMENSION'
     AMBIGUOUS_PROFILE = 'AMBIGUOUS_PROFILE'
     DUPLICATE = 'DUPLICATE'
+    DELETED = 'DELETED'
 
 
 @dataclass(frozen=True)
@@ -158,6 +161,7 @@ class AudioEmbeddingRepository:
         if not candidates:
             return []
         params = []
+        requested_identities = set()
         for candidate in candidates:
             if not isinstance(candidate, CompatibleCandidate):
                 raise TypeError('candidate must be a CompatibleCandidate identity')
@@ -168,8 +172,10 @@ class AudioEmbeddingRepository:
                 '[0-9a-f]{64}', candidate.generation_profile_sha256
             ):
                 raise ValueError('invalid_generation_profile_sha256')
-            params.extend((embedding_id, candidate.music_id, candidate.audio_revision,
-                           candidate.generation_profile_sha256))
+            identity = (embedding_id, candidate.music_id, candidate.audio_revision,
+                        candidate.generation_profile_sha256)
+            requested_identities.add(identity)
+            params.extend(identity)
         metadata, _, _, vector = prepare_text_embedding(text_embedding_result)
         values = ', '.join('(%s::uuid, %s::text, %s::bigint, %s::text)' for _ in candidates)
         with connection.cursor() as cursor:
@@ -185,14 +191,16 @@ class AudioEmbeddingRepository:
                   ON e.id = r.id AND e.music_id = r.music_id
                  AND e.audio_revision = r.audio_revision
                  AND e.generation_profile_sha256 = r.profile_sha
-                WHERE e.dimension = %s
+                WHERE e.dimension = %s AND NOT EXISTS (SELECT 1 FROM ai_embeddings.audio_lifecycle g WHERE g.music_id=e.music_id AND e.audio_revision <= g.deleted_through_revision)
             )
             SELECT music_id, audio_revision, id, generation_profile_sha256,
-                   1 - (embedding <=> %s::vector) AS raw_cosine
+                   1 - (embedding <=> %s::vector) AS raw_cosine, count(*) OVER()
             FROM eligible
             ORDER BY raw_cosine DESC, music_id COLLATE "C", audio_revision, id
             LIMIT 100''', (*params, metadata['dimension'], vector))
             rows = cursor.fetchall()
+        if not rows or rows[0][5] != len(requested_identities):
+            raise EmbeddingConflict('candidate_identity_unavailable')
         return [CandidateRankingResult(rank, row[0], row[1], str(row[2]), row[3], row[4])
                 for rank, row in enumerate(rows, start=1)]
 
@@ -228,7 +236,8 @@ class AudioEmbeddingRepository:
                 SELECT DISTINCT music_id, audio_revision FROM requested
             )
             SELECT c.music_id, c.audio_revision, s.music_id IS NOT NULL,
-                   e.id, e.generation_profile_sha256, e.dimension, e.generation_profile
+                   e.id, e.generation_profile_sha256, e.dimension, e.generation_profile,
+                   EXISTS (SELECT 1 FROM ai_embeddings.audio_lifecycle g WHERE g.music_id=c.music_id AND c.audio_revision <= g.deleted_through_revision)
             FROM exact_candidates c
             LEFT JOIN ai_embeddings.audio_sources s
               ON s.music_id = c.music_id AND s.audio_revision = c.audio_revision
@@ -238,9 +247,9 @@ class AudioEmbeddingRepository:
             rows = cursor.fetchall()
 
         rows_by_pair = {pair: [] for pair in unique_candidates}
-        for music_id, audio_revision, source_exists, embedding_id, profile_sha, dimension, profile in rows:
+        for music_id, audio_revision, source_exists, embedding_id, profile_sha, dimension, profile, deleted in rows:
             rows_by_pair[(music_id, audio_revision)].append(
-                (source_exists, embedding_id, profile_sha, dimension, profile))
+                (source_exists, embedding_id, profile_sha, dimension, profile, deleted))
 
         results = []
         for ordinal, music_id, audio_revision, duplicate in normalized:
@@ -249,6 +258,9 @@ class AudioEmbeddingRepository:
                     ordinal, music_id, audio_revision, CandidateCompatibilityStatus.DUPLICATE))
                 continue
             pair_rows = rows_by_pair[(music_id, audio_revision)]
+            if pair_rows and pair_rows[0][5]:
+                results.append(CandidateCompatibilityResult(ordinal, music_id, audio_revision, CandidateCompatibilityStatus.DELETED))
+                continue
             if not pair_rows or not pair_rows[0][0]:
                 status = CandidateCompatibilityStatus.MISSING_SOURCE
                 results.append(CandidateCompatibilityResult(ordinal, music_id, audio_revision, status))
@@ -306,8 +318,9 @@ class AudioEmbeddingRepository:
             # 차원 혼합 테이블에서 거리 계산이 필터보다 먼저 실행되지 않도록 후보를 먼저 확정한다.
             # 후보 수와 TopK도 한 SQL 스냅샷에서 계산해 동시 등록 중 서로 다른 목록을 보고하지 않는다.
             cursor.execute('''WITH eligible AS MATERIALIZED (
-                SELECT music_id, embedding FROM ai_embeddings.audio_embeddings
-                WHERE dimension = %s
+                SELECT music_id, embedding FROM ai_embeddings.audio_embeddings e
+                WHERE NOT EXISTS (SELECT 1 FROM ai_embeddings.audio_lifecycle g WHERE g.music_id=e.music_id AND e.audio_revision <= g.deleted_through_revision)
+                  AND dimension = %s
                   AND generation_profile = %s
                   AND source_sha256 <> %s
             )
@@ -342,6 +355,7 @@ class AudioEmbeddingRepository:
         with connection.cursor() as cursor:
             cursor.execute('SAVEPOINT audio_embedding_save')
             try:
+                lock_audio_lifecycle(connection, music_id, audio_revision)
                 cursor.execute('''INSERT INTO ai_embeddings.audio_sources
                     (music_id, audio_revision, source_sha256) VALUES (%s, %s, %s)
                     ON CONFLICT DO NOTHING''',
@@ -395,8 +409,9 @@ class AudioEmbeddingRepository:
         with connection.cursor() as cursor:
             cursor.execute('''SELECT id, source_sha256, dimension, embedding::text,
                 generation_profile, metadata, created_at
-                FROM ai_embeddings.audio_embeddings
-                WHERE music_id = %s AND audio_revision = %s
+                FROM ai_embeddings.audio_embeddings e
+                WHERE NOT EXISTS (SELECT 1 FROM ai_embeddings.audio_lifecycle g WHERE g.music_id=e.music_id AND e.audio_revision <= g.deleted_through_revision)
+                  AND music_id = %s AND audio_revision = %s
                   AND generation_profile_sha256 = %s''',
                 (music_id, audio_revision, profile_sha256))
             row = cursor.fetchone()
@@ -640,8 +655,9 @@ class TextEmbeddingRepository:
                   profile['msclap_implementation'])
         with connection.cursor() as cursor:
             cursor.execute('''WITH eligible AS MATERIALIZED (
-                SELECT music_id, embedding FROM ai_embeddings.audio_embeddings
-                WHERE dimension = %s
+                SELECT music_id, embedding FROM ai_embeddings.audio_embeddings e
+                WHERE NOT EXISTS (SELECT 1 FROM ai_embeddings.audio_lifecycle g WHERE g.music_id=e.music_id AND e.audio_revision <= g.deleted_through_revision)
+                  AND dimension = %s
                   AND generation_profile->>'model' = %s
                   AND generation_profile->>'model_version' = %s
                   AND generation_profile->>'checkpoint_revision' = %s
