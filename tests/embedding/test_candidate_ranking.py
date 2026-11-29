@@ -36,8 +36,8 @@ def fake_connection(rows=()):
 
 def test_exact_identity_batch_query_preserves_raw_scores_and_ranks():
     connection, cursor = fake_connection([
-        ('music-a', 2, UUID(candidate().embedding_id), 'a' * 64, 0.83),
-        ('music-b', 5, UUID(candidate().embedding_id), 'b' * 64, -0.03),
+        ('music-a', 2, UUID(candidate().embedding_id), 'a' * 64, 0.83, 2),
+        ('music-b', 5, UUID(candidate().embedding_id), 'b' * 64, -0.03, 2),
     ])
     inputs = [candidate('music-a', 2), candidate('music-b', 5)]
     results = AudioEmbeddingRepository().rank_candidates(connection, inputs, make_result())
@@ -100,7 +100,7 @@ def ranking_database(request):
     request.getfixturevalue('migration_database')
     assert migrations.apply_migrations() == [
         '0001_audio_embeddings.sql', '0002_text_embeddings.sql', '0003_audio_embedding_identity.sql',
-        '0004_audio_processing_attempts.sql']
+        '0004_audio_processing_attempts.sql', '0005_audio_lifecycle.sql']
     with connect_database() as connection:
         yield connection
         connection.rollback()
@@ -184,12 +184,14 @@ def test_postgres_stale_identity_and_dimension_do_not_fallback(ranking_database)
               replace(identity, embedding_id='00000000-0000-7000-8000-000000000001')]
     repository = AudioEmbeddingRepository()
     query = make_result(vector=vector(1, 0))
-    assert repository.rank_candidates(connection, inputs, query) == []
+    with pytest.raises(ValueError, match='candidate_identity_unavailable'):
+        repository.rank_candidates(connection, inputs, query)
     # DB가 허용하는 다른 차원 행은 최종 SQL 경계에서 cosine 연산 전에 제외한다.
     connection.execute('''UPDATE ai_embeddings.audio_embeddings
         SET embedding = '[1,0]'::vector, dimension = 2 WHERE id = %s::uuid''',
                        (identity.embedding_id,))
-    assert repository.rank_candidates(connection, [identity], query) == []
+    with pytest.raises(ValueError, match='candidate_identity_unavailable'):
+        repository.rank_candidates(connection, [identity], query)
 
 
 def test_postgres_compatible_candidate_output_connects_to_ranking(ranking_database):

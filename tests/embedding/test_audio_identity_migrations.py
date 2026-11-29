@@ -58,7 +58,7 @@ def migration_database(monkeypatch):
 
 def test_fresh_migrations_rerun_and_identity_catalog(migration_database):
     expected = ['0001_audio_embeddings.sql', '0002_text_embeddings.sql',
-                '0003_audio_embedding_identity.sql', '0004_audio_processing_attempts.sql']
+                '0003_audio_embedding_identity.sql', '0004_audio_processing_attempts.sql', '0005_audio_lifecycle.sql']
     assert migrations.apply_migrations() == expected
     assert migrations.apply_migrations() == []
     with connect_database() as connection:
@@ -267,11 +267,13 @@ def test_attempt_migration_preserves_existing_embedding(migration_database, monk
     migrations.apply_migrations()
     repository = AudioEmbeddingRepository()
     with connect_database() as connection:
-        saved = repository.save(connection, 'previous', 7, make_result())
+        with monkeypatch.context() as old_schema:
+            old_schema.setattr('app.repository.embedding_repository.lock_audio_lifecycle', lambda *args: None)
+            saved = repository.save(connection, 'previous', 7, make_result())
         key = (saved.music_id, saved.audio_revision, saved.generation_profile_sha256)
-        previous = repository.get(connection, *key)
+        previous = connection.execute('SELECT * FROM ai_embeddings.audio_embeddings').fetchall()
     monkeypatch.setattr(migrations, 'MIGRATION_DIRECTORY', production)
-    assert migrations.apply_migrations() == ['0004_audio_processing_attempts.sql']
+    assert migrations.apply_migrations() == ['0004_audio_processing_attempts.sql', '0005_audio_lifecycle.sql']
     with connect_database() as connection:
-        assert repository.get(connection, *key) == previous
+        assert connection.execute('SELECT * FROM ai_embeddings.audio_embeddings').fetchall() == previous
         assert connection.execute('SELECT count(*) FROM ai_embeddings.audio_processing_attempts').fetchone() == (0,)

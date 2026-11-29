@@ -49,7 +49,7 @@ v2 ready는 백엔드 ACTIVE와 다르다. AI 생성 성공만으로 v1을 덮�
 
 저장 identity는 NSUAI-43에서 이미 구현했다. `audio_sources`의 PK는 `(music_id, audio_revision)`, UNIQUE는 `(music_id, audio_revision, source_sha256)`이다.
 `audio_embeddings`는 내부 UUIDv7 PK와 `(music_id, audio_revision, generation_profile_sha256)` UNIQUE를 가지며, source의 세 컬럼을 복합 FK로 참조한다.
-원본 revision과 generation 저장 모델의 근거는 [ADR-0010](../adr/ADR-0010-audio-revision-and-embedding-generation-identity.md)이다. NSUAI-44는 기존 revision 보존을 검증했고 NSUAI-45는 attempt 획득·인수·완료의 원자성을 구현했다. NSUAI-47 선행 구현은 정확한 profile의 내부 상태를 단일 SELECT snapshot에서 조회한다. HTTP 등록·조회와 NSUAI-46 삭제·정리는 후속 범위다.
+원본 revision과 generation 저장 모델의 근거는 [ADR-0010](../adr/ADR-0010-audio-revision-and-embedding-generation-identity.md)이다. NSUAI-44는 기존 revision 보존을 검증했고 NSUAI-45는 attempt 획득·인수·완료의 원자성을 구현했다. NSUAI-47 선행 구현은 정확한 profile의 내부 상태를 단일 SELECT snapshot에서 조회한다. NSUAI-46은 내부 삭제 경계·fencing·deleted 조회를 구현했다. HTTP 등록·조회·삭제와 이전 revision 물리 정리는 후속 범위다.
 모델 실행은 DB 트랜잭션 밖에서 수행하고, 최신 revision·삭제·attempt 재검증과 결과 저장은 같은 트랜잭션에서 수행한다.
 이미 저장된 이전 ACTIVE 벡터는 신규 생성 요청이 더 최신이라는 이유만으로 검색에서 제외하지 않는다.
 
@@ -140,7 +140,7 @@ AI 추천 결과의 API field는 017의 musicId·audioRevision·rank·resultVers
 
 ## 7. 구현 순서와 이슈
 
-1. NSUAI-43: revision/source/profile 저장 identity와 정확 조회 완료. 이후 처리 상태·시도 소유권·삭제 기록은 후속 lifecycle 범위
+1. NSUAI-43: revision/source/profile 저장 identity와 정확 조회 완료. 처리 상태·시도 소유권은 NSUAI-45, 내부 삭제 기록은 NSUAI-46에서 구현했다. 외부 lifecycle 연동은 후속 범위
 2. NSUAI-44/45/46: ACTIVE 확인·기존 revision 보존·재시도·음악 삭제·이전 revision 정리
 3. NSUAI-30 진단·NSUAI-31 ranking은 완료. NSUAI-48 전체 성공/실패 제어와 동기 업무 API는 후속 범위
 4. 동시 갱신/삭제·stale·timeout·전환 확인 실패·검색 중 정리 테스트
@@ -282,7 +282,7 @@ GET에는 profile SHA를 필수로 하여 여러 profile 중 하나를 임의 �
 
 AI는 관리되는 임시 디렉터리에 파일을 저장하고 성공·실패·연결 종료 후 finally에서 정리하는 안이다. 연결 종료가 작업 취소를 의미하는지, 프로세스 중단 시 orphan 파일 정리와 업로드 중단 처리, 최대 동시 요청·시간·용량은 추가 결정해야 한다. 원본 보존은 Backend 책임이다. 서비스 토큰·TLS·사설망 정책은 운영 보안 협의 후 구현한다.
 
-NSUAI-46 이후 deleted 상태를 지원하려면 tombstone identity·삭제 revision 비교·진행 중 attempt fencing과 상태 응답을 함께 정해야 한다. 현재 선행 구현은 deleted를 반환하거나 삭제를 수행하지 않는다. 이전 revision 정리와 음악 삭제를 구분하고, Backend의 ACTIVE 전환 커밋 확인·유예·재검색 조건 확정 전 기존 벡터를 제거하지 않는다.
+NSUAI-46 내부 기반은 tombstone과 삭제 경계 비교·진행 중 attempt fencing을 구현하고 get_status에서 deleted를 반환한다. 이 절의 외부 deleted 응답 및 HTTP 계약은 후속 협의 대상이다. 이전 revision 정리와 음악 삭제를 구분하고, Backend의 ACTIVE 전환 커밋 확인·유예·재검색 조건 확정 전 기존 벡터를 제거하지 않는다.
 
 ### Backend 검토 선택 사항
 
@@ -299,3 +299,19 @@ NSUAI-46 이후 deleted 상태를 지원하려면 tombstone identity·삭제 rev
 > NSUAI-43~45의 revision/source/profile 저장과 attempt 안전 처리를 바탕으로 Audio 등록·상태 조회 API 검토안을 준비했습니다. 현재 NSUAI-47 선행 범위는 읽기 전용 내부 상태 조회이며 HTTP는 구현 전입니다. PUT multipart 등록과 musicId+audioRevision+profile SHA GET 조회, 신규/재사용 응답, 오류 예시를 `docs/api/AUDIO_SYNC_BACKEND_HANDOFF.md`에 정리했습니다. Backend에서 경로·필드·타입·파일 전달·오류 매핑을 검토 부탁드립니다. 특히 등록 timeout으로 profile SHA 응답을 받지 못한 경우의 조회 식별 방식, 013의 실제 codec 지원·크기 제한, 46의 deleted 연결을 함께 결정해야 합니다. timeout/stale 수치와 인증 정책은 아직 제안 확정 범위에 넣지 않았습니다. 검토안은 Proposed이며 동의된 항목을 기록한 뒤 HTTP 구현으로 이어가겠습니다.
 
 이 초안의 Linear 등록과 Slack 전송은 수행하지 않았다. NSUAI-47 전체 AC는 외부 HTTP 구현과 검증까지 남아 있다.
+
+## NSUAI-46 내부 논리 삭제 기반
+
+`AudioLifecycleRepository.delete_through(connection, music_id, d)`는 Backend에서 명시적으로 전달받은 내부 경계 d 이하를 논리 차단한다. 경계는 단조 증가하며 같은 요청과 오래된 요청은 경계·삭제 시각을 변경하지 않는다. source나 embedding이 없어도 삭제 기록을 유지한다. d보다 높은 revision과 다른 음악은 해당 경계의 영향을 받지 않는다. 이 내부 primitive의 범위를 외부 revision 발급이나 음악 재등록 허용 정책으로 확정하지 않는다.
+
+0005 additive migration은 음악별 `audio_lifecycle` guard를 추가한다. 기존 0001~0004와 source·embedding·attempt 이력은 보존한다. 벡터 물리 삭제나 이전 revision 정리를 수행하지 않는다.
+
+모든 Repository Audio 변경은 guard INSERT ON CONFLICT와 row lock으로 최초 생성부터 직렬화한다. 잠금 순서는 lifecycle guard → source → attempt → embedding이다. complete가 save를 호출할 때는 같은 트랜잭션에서 이미 확보한 guard를 재확인하며 새 guard를 뒤늦게 기다리지 않는다. 추론 중에는 DB 연결·잠금을 유지하지 않는다. 명시적인 savepoint는 최초 DB 작업에서도 외부 트랜잭션을 commit하지 않으며, 예외를 호출자가 잡고 commit해도 부분 guard·상태·벡터 변경을 취소한다. 높은 격리 수준의 serialization failure는 호출자에게 전달하며 자동 재시도하지 않는다.
+
+정확 조회·후보 호환성·ranking·Audio 검색·Text→Audio 검색은 삭제 경계를 적용한다. 삭제 후보는 내부 DELETED 진단이며 정상 후보만 골라 정상 부분 결과를 반환할 수 없다. ranking도 같은 SQL snapshot에서 요청 identity 전체와 eligible 수를 대조해 진단 이후 삭제·소실을 거절한다. NSUAI-48은 모든 후보 진단 성공 후 ranking을 호출하고 일관된 snapshot·오류 경계를 연결해야 한다.
+
+get_status는 단일 SELECT에서 tombstone을 먼저 판정한다. 삭제 대상은 이전 ready·processing·failed보다 deleted를 우선하며 과거 attempt·실패 사유를 노출하지 않는다. source가 없는 경우 SHA와 처리 시작·종료 시각은 null이다. 이력 보존은 삭제 attempt 재사용을 허용하지 않는다. 조회는 읽기 전용이며 모델·attempt 생성과 저장을 유발하지 않는다.
+
+삭제 commit 이후 시작한 새 snapshot에서는 대상이 제외된다. 삭제 전에 시작한 snapshot의 모든 응답을 취소하는 보장은 제공하지 않는다. 외부 삭제 HTTP, Backend ACTIVE 확인 자료, 유예 기간·검색 재시도, 운영 timeout·stale 수치는 협의가 남아 있다. 기존 ACTIVE는 음악 삭제 경계에 명시적으로 포함된 경우에만 차단하며 신규 생성만으로 제거하지 않는다.
+
+보호 범위는 Repository를 사용하는 업무 경로다. DB PK/CHECK와 row lock은 구조·동시성을 보장하지만, 관리자나 직접 SQL 사용자의 guard 우회 쓰기·조회 또는 경계 수정까지 막는 trigger/RLS는 이번 범위에 없다. 검증 도구의 직접 SQL은 격리 fixture·물리 보존 evidence용이며 서비스 계약 경로가 아니다. 운영 DB migration 적용은 별도 승인 대상이다.

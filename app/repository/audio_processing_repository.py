@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from app.repository.audio_lifecycle_repository import lock_audio_lifecycle, audio_lifecycle_transaction
+
 from app.repository.embedding_repository import (
     AudioEmbeddingRepository, EmbeddingConflict, EmbeddingSaveResult,
     generation_profile_sha256, validate_audio_revision, validate_music_id,
@@ -45,8 +47,11 @@ class AudioProcessingRepository:
             raise ValueError('invalid_generation_profile_sha256')
         row = connection.execute('''SELECT s.source_sha256, e.id,
                 a.attempt_id, a.state, a.started_at, a.finished_at,
-                a.failure_kind, a.failure_reason
-            FROM ai_embeddings.audio_sources s
+                a.failure_kind, a.failure_reason,
+                g.deleted_through_revision
+            FROM (SELECT %s::text AS music_id, %s::bigint AS audio_revision) requested
+            LEFT JOIN ai_embeddings.audio_lifecycle g ON g.music_id=requested.music_id
+            LEFT JOIN ai_embeddings.audio_sources s ON s.music_id=requested.music_id AND s.audio_revision=requested.audio_revision
             LEFT JOIN ai_embeddings.audio_embeddings e
               ON e.music_id = s.music_id AND e.audio_revision = s.audio_revision
              AND e.generation_profile_sha256 = %s
@@ -57,11 +62,14 @@ class AudioProcessingRepository:
                   AND generation_profile_sha256 = %s
                 ORDER BY (state = 'processing') DESC, started_at DESC, attempt_id DESC LIMIT 1
             ) a ON true
-            WHERE s.music_id = %s AND s.audio_revision = %s''',
-            (profile_sha256, profile_sha256, music_id, audio_revision)).fetchone()
+            WHERE requested.music_id = %s AND requested.audio_revision = %s''',
+            (music_id, audio_revision, profile_sha256, profile_sha256, music_id, audio_revision)).fetchone()
+        if row is not None and row[8] is not None and audio_revision <= row[8]:
+            return AudioProcessingStatus(music_id, audio_revision, None, profile_sha256,
+                                         'deleted', None, None, None, None, None)
         if row is None or (row[1] is None and row[2] is None):
             return None
-        source, embedding_id, attempt_id, state, started, finished, kind, reason = row
+        source, embedding_id, attempt_id, state, started, finished, kind, reason, _ = row
         if embedding_id is not None:
             # 하위 repository로 저장한 과거 결과에는 attempt가 없을 수 있다.
             if state != 'ready':
@@ -81,6 +89,13 @@ class AudioProcessingRepository:
                                      state, attempt_id, started, finished, kind, reason)
 
     def acquire(self, connection, music_id, audio_revision, source_sha256, profile, *, stale_before=None):
+        validate_music_id(music_id)
+        validate_audio_revision(audio_revision)
+        with audio_lifecycle_transaction(connection):
+            lock_audio_lifecycle(connection, music_id, audio_revision)
+            return self._acquire_locked(connection, music_id, audio_revision, source_sha256, profile, stale_before=stale_before)
+
+    def _acquire_locked(self, connection, music_id, audio_revision, source_sha256, profile, *, stale_before=None):
         """호출자가 이 트랜잭션을 commit한 뒤에만 반환된 소유권으로 추론한다."""
         validate_music_id(music_id)
         validate_audio_revision(audio_revision)
@@ -128,10 +143,9 @@ class AudioProcessingRepository:
 
     def complete(self, connection, attempt, result):
         """벡터 저장 실패 시 소유권 상태 전이도 함께 rollback된다."""
-        connection.execute('''SELECT 1 FROM ai_embeddings.audio_sources
-            WHERE music_id = %s AND audio_revision = %s FOR UPDATE''',
-            (attempt.music_id, attempt.audio_revision))
-        with connection.transaction():
+        with audio_lifecycle_transaction(connection):
+            lock_audio_lifecycle(connection, attempt.music_id, attempt.audio_revision)
+            connection.execute("SELECT 1 FROM ai_embeddings.audio_sources WHERE music_id=%s AND audio_revision=%s FOR UPDATE", (attempt.music_id, attempt.audio_revision))
             return self._complete_locked(connection, attempt, result)
 
     def _complete_locked(self, connection, attempt, result):
@@ -151,6 +165,12 @@ class AudioProcessingRepository:
         return saved
 
     def fail(self, connection, attempt, kind, reason):
+        with audio_lifecycle_transaction(connection):
+            lock_audio_lifecycle(connection, attempt.music_id, attempt.audio_revision)
+            connection.execute("SELECT 1 FROM ai_embeddings.audio_sources WHERE music_id=%s AND audio_revision=%s FOR UPDATE", (attempt.music_id, attempt.audio_revision))
+            return self._fail_locked(connection, attempt, kind, reason)
+
+    def _fail_locked(self, connection, attempt, kind, reason):
         updated = connection.execute('''UPDATE ai_embeddings.audio_processing_attempts
             SET state = 'failed', finished_at = clock_timestamp(), failure_kind = %s, failure_reason = %s
             WHERE attempt_id = %s AND music_id = %s AND audio_revision = %s
@@ -164,7 +184,7 @@ class AudioProcessingRepository:
 class AudioProcessingStatus:
     music_id: str
     audio_revision: int
-    source_sha256: str
+    source_sha256: str | None
     generation_profile_sha256: str
     state: str
     attempt_id: UUID | None

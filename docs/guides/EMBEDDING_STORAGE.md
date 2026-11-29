@@ -2,7 +2,7 @@
 
 이 문서는 현재 내부 저장 identity와 동기 저장 경로를 설명한다.
 같은 revision·원본·생성 profile의 요청은 내부 처리 소유권으로 조정한다.
-Backend가 ACTIVE를 결정하며 상태 조회 API와 삭제 처리는 후속 이슈에서 다룬다.
+Backend가 ACTIVE를 결정하며 외부 상태 조회·삭제 API와 이전 revision 물리 정리는 후속 이슈에서 다룬다. 내부 삭제 경계와 deleted 조회는 아래 NSUAI-46 절을 따른다.
 서버 간 책임은 [연동 계약](../api/AUDIO_SYNC_BACKEND_HANDOFF.md)을 따른다.
 
 Audio 저장은 백엔드 계약이 미정인
@@ -207,3 +207,20 @@ docker compose -f compose.yaml -f compose.dev.yaml run --rm --no-deps -e RUN_EMB
 - Python 88개 파일 구문 검사와 변경 모듈 import, `git diff --check`를 수행했다. OpenAPI·0001/0002·Audio 생성 알고리즘은 변경하지 않았다.
 
 migration 전용 검증은 같은 격리 DB 설정으로 `RUN_IDENTITY_MIGRATION_TESTS=1`을 명시하고 `python -m pytest tests/embedding/test_audio_identity_migrations.py -q -p no:cacheprovider`로 실행한다. 테스트마다 무작위 임시 DB를 만들고 해당 DB만 정리하므로 테스트 계정에 CREATE/DROP DATABASE 권한이 필요하다. 개발·운영 DB와 그 데이터를 테스트 fixture로 사용하지 않는다.
+
+
+## NSUAI-46 내부 논리 삭제 기반
+
+`AudioLifecycleRepository.delete_through(connection, music_id, d)`는 Backend에서 명시적으로 전달받은 내부 경계 d 이하를 논리 차단한다. 경계는 단조 증가하며 같은 요청과 오래된 요청은 경계·삭제 시각을 변경하지 않는다. source나 embedding이 없어도 삭제 기록을 유지한다. d보다 높은 revision과 다른 음악은 해당 경계의 영향을 받지 않는다. 이 내부 primitive의 범위를 외부 revision 발급이나 음악 재등록 허용 정책으로 확정하지 않는다.
+
+0005 additive migration은 음악별 `audio_lifecycle` guard를 추가한다. 기존 0001~0004와 source·embedding·attempt 이력은 보존한다. 벡터 물리 삭제나 이전 revision 정리를 수행하지 않는다.
+
+모든 Repository Audio 변경은 guard INSERT ON CONFLICT와 row lock으로 최초 생성부터 직렬화한다. 잠금 순서는 lifecycle guard → source → attempt → embedding이다. complete가 save를 호출할 때는 같은 트랜잭션에서 이미 확보한 guard를 재확인하며 새 guard를 뒤늦게 기다리지 않는다. 추론 중에는 DB 연결·잠금을 유지하지 않는다. 명시적인 savepoint는 최초 DB 작업에서도 외부 트랜잭션을 commit하지 않으며, 예외를 호출자가 잡고 commit해도 부분 guard·상태·벡터 변경을 취소한다. 높은 격리 수준의 serialization failure는 호출자에게 전달하며 자동 재시도하지 않는다.
+
+정확 조회·후보 호환성·ranking·Audio 검색·Text→Audio 검색은 삭제 경계를 적용한다. 삭제 후보는 내부 DELETED 진단이며 정상 후보만 골라 정상 부분 결과를 반환할 수 없다. ranking도 같은 SQL snapshot에서 요청 identity 전체와 eligible 수를 대조해 진단 이후 삭제·소실을 거절한다. NSUAI-48은 모든 후보 진단 성공 후 ranking을 호출하고 일관된 snapshot·오류 경계를 연결해야 한다.
+
+get_status는 단일 SELECT에서 tombstone을 먼저 판정한다. 삭제 대상은 이전 ready·processing·failed보다 deleted를 우선하며 과거 attempt·실패 사유를 노출하지 않는다. source가 없는 경우 SHA와 처리 시작·종료 시각은 null이다. 이력 보존은 삭제 attempt 재사용을 허용하지 않는다. 조회는 읽기 전용이며 모델·attempt 생성과 저장을 유발하지 않는다.
+
+삭제 commit 이후 시작한 새 snapshot에서는 대상이 제외된다. 삭제 전에 시작한 snapshot의 모든 응답을 취소하는 보장은 제공하지 않는다. 외부 삭제 HTTP, Backend ACTIVE 확인 자료, 유예 기간·검색 재시도, 운영 timeout·stale 수치는 협의가 남아 있다. 기존 ACTIVE는 음악 삭제 경계에 명시적으로 포함된 경우에만 차단하며 신규 생성만으로 제거하지 않는다.
+
+보호 범위는 Repository를 사용하는 업무 경로다. DB PK/CHECK와 row lock은 구조·동시성을 보장하지만, 관리자나 직접 SQL 사용자의 guard 우회 쓰기·조회 또는 경계 수정까지 막는 trigger/RLS는 이번 범위에 없다. 검증 도구의 직접 SQL은 격리 fixture·물리 보존 evidence용이며 서비스 계약 경로가 아니다. 운영 DB migration 적용은 별도 승인 대상이다.
