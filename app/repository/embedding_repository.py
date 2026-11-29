@@ -161,6 +161,7 @@ class AudioEmbeddingRepository:
         if not candidates:
             return []
         params = []
+        requested_identities = set()
         for candidate in candidates:
             if not isinstance(candidate, CompatibleCandidate):
                 raise TypeError('candidate must be a CompatibleCandidate identity')
@@ -171,8 +172,10 @@ class AudioEmbeddingRepository:
                 '[0-9a-f]{64}', candidate.generation_profile_sha256
             ):
                 raise ValueError('invalid_generation_profile_sha256')
-            params.extend((embedding_id, candidate.music_id, candidate.audio_revision,
-                           candidate.generation_profile_sha256))
+            identity = (embedding_id, candidate.music_id, candidate.audio_revision,
+                        candidate.generation_profile_sha256)
+            requested_identities.add(identity)
+            params.extend(identity)
         metadata, _, _, vector = prepare_text_embedding(text_embedding_result)
         values = ', '.join('(%s::uuid, %s::text, %s::bigint, %s::text)' for _ in candidates)
         with connection.cursor() as cursor:
@@ -196,7 +199,7 @@ class AudioEmbeddingRepository:
             ORDER BY raw_cosine DESC, music_id COLLATE "C", audio_revision, id
             LIMIT 100''', (*params, metadata['dimension'], vector))
             rows = cursor.fetchall()
-        if not rows or rows[0][5] != len(set(candidates)):
+        if not rows or rows[0][5] != len(requested_identities):
             raise EmbeddingConflict('candidate_identity_unavailable')
         return [CandidateRankingResult(rank, row[0], row[1], str(row[2]), row[3], row[4])
                 for rank, row in enumerate(rows, start=1)]

@@ -203,3 +203,27 @@ def test_postgres_compatible_candidate_output_connects_to_ranking(ranking_databa
     assert diagnostic[0].status.value == 'COMPATIBLE'
     results = repository.rank_candidates(connection, [diagnostic[0].compatible_candidate], query)
     assert results[0].embedding_id == identity.embedding_id
+
+
+
+def test_uuid_case_variants_are_one_normalized_identity():
+    embedding_id = 'abcdefab-1234-7000-8000-abcdefabcdef'
+    identity = replace(candidate(), embedding_id=embedding_id)
+    same_identity = replace(identity, embedding_id=embedding_id.upper())
+    connection, cursor = fake_connection([
+        ('music', 1, UUID(embedding_id), 'a' * 64, 0.83, 1),
+    ])
+    results = AudioEmbeddingRepository().rank_candidates(
+        connection, [identity, same_identity], make_result())
+    assert len(results) == 1 and results[0].embedding_id == embedding_id
+    params = cursor.execute.call_args.args[1]
+    assert params[0] == params[4] == embedding_id
+
+
+def test_postgres_uuid_case_variants_keep_duplicate_identity_behavior(ranking_database):
+    identity = store(ranking_database, 'music', (1,))
+    upper_identity = replace(identity, embedding_id=identity.embedding_id.upper())
+    results = AudioEmbeddingRepository().rank_candidates(
+        ranking_database, [identity, upper_identity], make_result(vector=vector(1)))
+    assert len(results) == 1
+    assert results[0].embedding_id == identity.embedding_id
