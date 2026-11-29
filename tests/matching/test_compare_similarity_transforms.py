@@ -1,8 +1,11 @@
 """Offline mathematical checks; no inference, audio download or semantic labels."""
 
+import copy
 import csv
 import json
+import math
 import shutil
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -15,6 +18,7 @@ from scripts.matching.compare_similarity_transforms import (
     fit_candidates,
     load_evidence,
     reference_cosines,
+    sha,
     summarize,
     ties,
     transform,
@@ -218,23 +222,341 @@ def test_rounding_is_explicit_half_even():
     np.testing.assert_array_equal(np.round([0.5, 1.5, 2.5]), [0, 2, 2])
 
 
-def test_saved_json_csv_share_frozen_scores(evidence):
+# Saved results used to be compared exactly (tolerance 0). Sigmoid scores and
+# domain min/max depend on np.exp, whose rounding varies with NumPy CPU dispatch.
+# Only they now use abs(actual - stored) <= 5 * eps * abs(stored), atol=0.
+# This acceptance limit is calculated under the stated assumptions. It is not a
+# mathematical bound for every CPU. Its parts add up to 4.9185 eps:
+# - Measured, 1.4185 eps: largest relative error of the 800 fixed saved scores
+#   against a decimal sigmoid of the same binary64 z. Domain min is 0.1887 eps
+#   and max is 0.5809 eps, so the same limit covers them.
+# - Assumed, 2 eps: each recomputed exp is within 2 ULP, and the sigmoid does not
+#   amplify relative tail error. The largest measured error, 1.4793 ULP, supports
+#   this but does not prove it. Binary64 z is also assumed to be the same on all
+#   platforms (no FMA contraction).
+# - Analytical, 1.5 eps: three roundings (add, divide, *100), assuming IEEE
+#   binary64 round-to-nearest.
+# The remaining 0.08 eps is far larger than the neglected eps**2 terms.
+EPS = 2**-52
+SIGMOID_RTOL = Fraction(5, 2**52)
+DOMAIN_KEYS = {"domain_check", "subset_invariant"}
+SAVED_SHA256 = {
+    "comparison.json": "0475b3cafbe779b16e6fa2572fcb41a13db753179d8917fb652e1108ba744b16",
+    "scores.csv": "5d25dde02310555b5a385897229376c626fdcbd7f8eb76d44d2119b6003e7ae4",
+}
+
+
+def check_saved_bytes(folder):
+    for name, expected in SAVED_SHA256.items():
+        assert sha(folder / name) == expected, f"{name}: SHA mismatch"
+
+
+def check_sigmoid_close(stored, actual, label):
+    stored, actual = np.asarray(stored), np.asarray(actual)
+    assert stored.dtype == actual.dtype == np.float64, f"{label}: not float64"
+    assert stored.shape == actual.shape, f"{label}: shape mismatch"
+    finite = np.isfinite(stored).all() and np.isfinite(actual).all()
+    assert finite, f"{label}: non-finite"
+    # Exact arithmetic: a float64 limit can round up and accept one ULP too many.
+    for old, new in zip(stored.ravel().tolist(), actual.ravel().tolist()):
+        old, new = Fraction(old), Fraction(new)
+        close = abs(new - old) <= SIGMOID_RTOL * abs(old)
+        assert close, f"{label}: outside sigmoid limit"
+
+
+def check_exact(stored, actual, label):
+    assert np.array_equal(stored, actual), f"{label}: value mismatch"
+
+
+def check_tree(stored, actual, label, check_float=check_exact):
+    """Compare structure, types and every non-float leaf exactly."""
+    assert type(stored) is type(actual), f"{label}: type mismatch"
+    if isinstance(stored, dict):
+        assert stored.keys() == actual.keys(), f"{label}: keys mismatch"
+        for key in stored:
+            check_tree(stored[key], actual[key], f"{label}.{key}", check_float)
+    elif isinstance(stored, list):
+        assert len(stored) == len(actual), f"{label}: length mismatch"
+        for index, pair in enumerate(zip(stored, actual)):
+            check_tree(*pair, f"{label}.{index}", check_float)
+    elif isinstance(stored, float):
+        check_float(stored, actual, label)
+    else:
+        check_exact(stored, actual, label)
+
+
+def read_saved_scores(evidence, rows, names):
     raw, queries, samples, _, _ = evidence
-    result = json.loads((OUTPUT / "comparison.json").read_text())
-    scores, metrics = compare(raw, result["parameters"])
-    assert result["metrics"] == metrics
-    with (OUTPUT / "scores.csv").open(newline="") as stream:
-        rows = list(csv.DictReader(stream))
     assert len(rows) == 800
     assert len({(row["query_id"], row["sample_id"]) for row in rows}) == 800
+    stored = {name: np.empty(raw.shape) for name in names}
     for row in rows:
         q = queries.index(row["query_id"])
         s = samples.index(row["sample_id"])
         assert float(row["raw_cosine"]) == raw[q, s]
         order = np.argsort(-raw[q], kind="stable").tolist()
         assert int(row["raw_rank"]) == order.index(s) + 1
-        for name in scores:
-            assert float(row[name]) == scores[name][q, s]
+        for name in names:
+            stored[name][q, s] = float(row[name])
+    return stored
+
+
+def check_scores(stored, scores):
+    for name in scores:
+        check = check_sigmoid_close if name == "sigmoid" else check_exact
+        check(stored[name], scores[name], f"scores.{name}")
+
+
+def check_saved_metrics(raw, stored_scores, saved_metrics):
+    # Derived statistics get no tolerance: saved scores must reproduce them exactly.
+    derived = {
+        name: {key: value for key, value in values.items() if key not in DOMAIN_KEYS}
+        for name, values in saved_metrics.items()
+    }
+    expected = {name: summarize(raw, values) for name, values in stored_scores.items()}
+    check_tree(derived, expected, "saved")
+
+
+def check_domain(saved_metrics, metrics):
+    assert saved_metrics.keys() == metrics.keys(), "domain: keys mismatch"
+    for name in metrics:
+        stored, actual = (
+            {key: value for key, value in source[name].items() if key in DOMAIN_KEYS}
+            for source in (saved_metrics, metrics)
+        )
+        # min and max are the only floats here.
+        check_float = check_sigmoid_close if name == "sigmoid" else check_exact
+        check_tree(stored, actual, f"domain.{name}", check_float)
+
+
+def check_recomputed_metrics(saved_metrics, metrics):
+    assert saved_metrics.keys() == metrics.keys(), "recomputed: keys mismatch"
+    for name in metrics:
+        stored, actual, label = saved_metrics[name], metrics[name], f"recomputed.{name}"
+        if name != "sigmoid":
+            check_tree(stored, actual, label)
+            continue
+        # Other sigmoid floats are covered elsewhere: check_scores limits the score
+        # difference, check_saved_metrics ties saved floats to saved scores exactly,
+        # and check_domain covers min/max. Tie ratios come only from integers.
+        check_tree(stored, actual, label, check_float=lambda *_: None)
+        for precision, values in stored["precision"].items():
+            check_tree(
+                values["query_tied_pair_ratios"],
+                actual["precision"][precision]["query_tied_pair_ratios"],
+                f"{label}.precision.{precision}.query_tied_pair_ratios",
+            )
+
+
+def check_saved_values(evidence, saved, scores, metrics):
+    stored_scores = read_saved_scores(evidence, saved["rows"], scores)
+    saved_metrics = saved["result"]["metrics"]
+    check_scores(stored_scores, scores)
+    check_saved_metrics(evidence[0], stored_scores, saved_metrics)
+    check_domain(saved_metrics, metrics)
+    check_recomputed_metrics(saved_metrics, metrics)
+
+
+@pytest.fixture(scope="module")
+def saved():
+    with (OUTPUT / "scores.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    return {
+        "result": json.loads((OUTPUT / "comparison.json").read_text()),
+        "rows": rows,
+    }
+
+
+def test_saved_json_csv_share_frozen_scores(evidence, saved):
+    check_saved_bytes(OUTPUT)
+    scores, metrics = compare(evidence[0], saved["result"]["parameters"])
+    check_saved_values(evidence, saved, scores, metrics)
+
+
+@pytest.mark.parametrize("name", SAVED_SHA256)
+def test_saved_byte_tampering_rejected(tmp_path, name):
+    for filename in SAVED_SHA256:
+        shutil.copy(OUTPUT / filename, tmp_path / filename)
+    check_saved_bytes(tmp_path)
+    (tmp_path / name).write_bytes((tmp_path / name).read_bytes() + b" ")
+    with pytest.raises(AssertionError, match=f"{name}: SHA mismatch"):
+        check_saved_bytes(tmp_path)
+
+
+@pytest.mark.parametrize("toward", [None, np.inf, -np.inf])
+def test_saved_values_accept_libm_exp_and_one_ulp_shift(
+    monkeypatch, evidence, saved, toward
+):
+    calls = []
+
+    # Start from libm, not this CPU's np.exp dispatch.
+    def libm_exp(values):
+        calls.append(values.shape)
+        result = np.array([math.exp(x) for x in values.flat], dtype=values.dtype)
+        result = result.reshape(values.shape)
+        return result if toward is None else np.nextafter(result, toward)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "exp", libm_exp)
+        scores, metrics = compare(evidence[0], saved["result"]["parameters"])
+    assert calls == [(16, 50), (10001,), (16, 25)]
+    check_saved_values(evidence, saved, scores, metrics)
+
+
+@pytest.mark.parametrize("toward", [np.inf, -np.inf])
+def test_sigmoid_limit_accepts_last_inside_and_rejects_first_outside(saved, toward):
+    domain = saved["result"]["metrics"]["sigmoid"]["domain_check"]
+    # The limit for 1.0 is exactly representable. For rounding_case it is just
+    # under 6 ULP, but 5 * eps * value rounds to 6 ULP in float64.
+    rounding_case = ((6 * 2**52 - 1) // 5) / 2**52
+    values = [float(row["sigmoid"]) for row in saved["rows"]]
+    for stored in [*values, domain["min"], domain["max"], 1.0, rounding_case]:
+        limit = Fraction(5, 2**52) * Fraction(stored)
+        inside, outside = stored, float(np.nextafter(stored, toward))
+        while abs(Fraction(outside) - Fraction(stored)) <= limit:
+            inside, outside = outside, float(np.nextafter(outside, toward))
+        assert inside != stored
+        check_sigmoid_close(stored, inside, "boundary")
+        with pytest.raises(AssertionError, match="boundary: outside sigmoid limit"):
+            check_sigmoid_close(stored, outside, "boundary")
+
+
+def tampered(data, path, change):
+    data = copy.deepcopy(data)
+    target = data
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = change(target[path[-1]])
+    return data
+
+
+def next_up(value):
+    return float(np.nextafter(float(value), np.inf))
+
+
+def shift_16_eps(value):
+    return float(value) * (1 + 16 * EPS)
+
+
+def shift_parameter(value):
+    return value * (1 + 1e-13)
+
+
+METRICS = ("result", "metrics")
+DOMAIN = (*METRICS, "sigmoid", "domain_check")
+PARAMETERS = ("result", "parameters", "sigmoid")
+SCORE_ERROR = "scores.sigmoid: outside sigmoid limit"
+
+
+@pytest.mark.parametrize(
+    "path, change, message",
+    [
+        (("rows", 0, "sigmoid"), shift_16_eps, SCORE_ERROR),
+        ((*PARAMETERS, "slope"), shift_parameter, SCORE_ERROR),
+        ((*PARAMETERS, "midpoint"), shift_parameter, SCORE_ERROR),
+        *[
+            (
+                ("rows", 0, "sigmoid"),
+                lambda _, bad=bad: bad,
+                "scores.sigmoid: non-finite",
+            )
+            for bad in ["nan", "inf", "-inf"]
+        ],
+        *[
+            (("rows", 0, name), next_up, f"scores.{name}: value mismatch")
+            for name in [
+                "baseline",
+                "theoretical_linear",
+                "quantile_linear",
+                "piecewise",
+            ]
+        ],
+        (
+            (*METRICS, "sigmoid", "zero_count"),
+            lambda value: value + 1,
+            "saved.sigmoid.zero_count: value mismatch",
+        ),
+        ((*METRICS, "sigmoid", "mean"), next_up, "saved.sigmoid.mean: value mismatch"),
+        *[
+            ((*DOMAIN, key), change, f"domain.sigmoid.domain_check.{key}: {reason}")
+            for key in ["min", "max"]
+            for change, reason in [
+                (shift_16_eps, "outside sigmoid limit"),
+                (lambda _: float("nan"), "non-finite"),
+                (lambda _: float("inf"), "non-finite"),
+            ]
+        ],
+        (
+            (*DOMAIN, "flat_steps"),
+            lambda value: value + 1,
+            "domain.sigmoid.domain_check.flat_steps: value mismatch",
+        ),
+        (
+            (*DOMAIN, "grid_points"),
+            float,
+            "domain.sigmoid.domain_check.grid_points: type mismatch",
+        ),
+        (
+            DOMAIN,
+            lambda value: {**value, "extra": 0},
+            "domain.sigmoid.domain_check: keys mismatch",
+        ),
+        (
+            (*METRICS, "sigmoid", "subset_invariant"),
+            lambda value: not value,
+            "domain.sigmoid.subset_invariant: value mismatch",
+        ),
+        (
+            (*METRICS, "baseline", "domain_check", "max"),
+            next_up,
+            "domain.baseline.domain_check.max: value mismatch",
+        ),
+    ],
+)
+def test_saved_value_tampering_rejected(evidence, saved, path, change, message):
+    changed = tampered(saved, path, change)
+    scores, metrics = compare(evidence[0], changed["result"]["parameters"])
+    with pytest.raises(AssertionError, match=message):
+        check_saved_values(evidence, changed, scores, metrics)
+
+
+@pytest.mark.parametrize(
+    "path, change, message",
+    [
+        (("sigmoid", "histogram_counts_10point", 0), lambda x: x + 1, "value"),
+        (("sigmoid", "mean"), int, "type"),
+        (
+            ("sigmoid", "precision", "integer", "query_tied_pair_ratios", 0),
+            next_up,
+            "value",
+        ),
+        (("piecewise", "mean"), next_up, "value"),
+    ],
+)
+def test_recomputed_metric_tampering_rejected(evidence, saved, path, change, message):
+    # Called directly because check_saved_metrics would reject these edits first.
+    _, metrics = compare(evidence[0], saved["result"]["parameters"])
+    changed = tampered(saved["result"]["metrics"], path, change)
+    label = ".".join(map(str, ("recomputed", *path)))
+    with pytest.raises(AssertionError, match=f"{label}: {message} mismatch"):
+        check_recomputed_metrics(changed, metrics)
+
+
+@pytest.mark.parametrize(
+    "stored, actual, message",
+    [
+        (1.0, np.nan, "non-finite"),
+        (1.0, np.inf, "non-finite"),
+        (np.inf, np.inf, "non-finite"),
+        (1, 1.0, "not float64"),
+        (True, 1.0, "not float64"),
+        ("1.0", 1.0, "not float64"),
+        (1 + 0j, 1.0, "not float64"),
+    ],
+)
+def test_sigmoid_limit_rejects_invalid_values(stored, actual, message):
+    with pytest.raises(AssertionError, match=f"value: {message}"):
+        check_sigmoid_close(stored, actual, "value")
 
 
 def test_outside_observed_range_uses_frozen_function(evidence):
