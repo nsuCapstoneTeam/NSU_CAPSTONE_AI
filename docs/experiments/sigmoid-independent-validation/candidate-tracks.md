@@ -187,3 +187,142 @@
 3. 별도 승인을 받은 뒤 음원을 취득하고, 60초 이상인지와 파일 SHA-256 중복을 확인한다.
 4. cosine을 계산하기 전에 30곡 manifest를 확정한다.
 5. **3단계 검토 항목(미결정):** 블라인드 청취 중에는 곡과 아티스트를 알 수 없게 하면서도 CC 출처표기를 지킬 방법을 정해야 한다. 평가가 끝난 뒤 표기하는 방식도 검토할 수 있지만 아직 정한 것은 없다.
+
+---
+
+## v2 후보 조사
+
+이 절은 [사전 등록 v2](PREREGISTRATION_V2.md)를 위해 추가했다. **위의 수치와 상태는 이전 1단계 조사 기록이다.** 기록은 고치지 않았으며, 달라진 내용은 이 절에 적었다.
+
+- **기본 27곡은 메타데이터를 기준으로 센 수다.** 1단계의 `METADATA_CONFIRMED` 기준을 썼으며 취득하거나 확정한 곡 수가 아니다.
+- 확인하지 못한 항목이 하나라도 있으면 HOLD로 보는 엄격한 기준에서는 **최종 확정된 곡이 0곡이다.** 취득한 음원도 0곡이다.
+- 접속일은 2026-11-30이다. 웹 조회 도구가 요약한 HTML 페이지를 읽었으며 원문 HTML은 직접 확인하지 않았다. 음원 다운로드·재생·스트리밍, 로그인, 결제, 연락은 하지 않았다.
+- **목록 주소에 대한 주의:** 첫 번째 추가 조사에서는 링크를 따라가지 않고 일부 ccMixter·FMA 목록 주소를 직접 만들어 조회했다. 이렇게 찾은 곡은 **사람이 공식 페이지에서 다시 확인해야 한다.** 두 번째 추가 조사에서는 검색 결과, 이미 조회한 주소, 페이지에 표시된 링크만 사용했다.
+
+### 1단계 후보에서 달라진 점
+
+- 1단계의 `METADATA_CONFIRMED` 17곡을 모두 다시 조회했다. 라이선스와 길이는 1단계 기록과 같았다.
+- **POP-02 정정: `Coming Home`(Atch)은 EXCLUDED다.** [Hotham의 공식 FMA 프로필](https://freemusicarchive.org/music/hotham/)에 `You can find more music under my main artist account - Atch.`라고 나온다. Hotham은 Calibration 곡 `Get Free`의 아티스트다. 이름만 비교해서는 이 중복을 찾을 수 없다.
+- Ketsa의 곡은 한 곡만 쓸 수 있다. JAZZ에서 쓰므로 RNB_SOUL-02 `Soul Syrup`은 쓰지 않는다.
+- RNB_SOUL-04를 쓰므로 Coruscate가 참여한 RNB_SOUL-05는 쓸 수 없다.
+- 1단계의 HOLD 곡은 기본 27곡에 넣지 않았다.
+- BALLAD-02의 이용 조건은 [공유마당 기증저작물 안내](https://gongu.copyright.or.kr/gongu/main/contents.do?menuNo=200092)에서 확인했다. 저작물명, 저작자, 출처, 이용 조건을 표시하면 자유롭게 이용할 수 있다고 한다. 실연자와 장르 근거가 없어 **HOLD를 유지한다.**
+- 다시 확인한 공유마당 페이지 5개에는 실연자 항목이 없었다.
+
+### 기본 27곡
+
+새 곡은 12곡, 1단계에서 유지한 곡은 15곡이다. ccMixter 곡은 새 곡 9곡과 RNB_SOUL-04를 합해 **10곡**이다.
+
+| 장르 | 1단계에서 유지한 곡 | 새 곡 |
+| --- | --- | --- |
+| POP | POP-01 | Made It Through, Sunshine |
+| BALLAD | 없음 | Neighborhood Girl, Hard Wired, No Need To Worry |
+| ROCK | ROCK-01, ROCK-02, ROCK-03 | 없음 |
+| HIPHOP | HIPHOP-01, HIPHOP-02 | M.U.S.T.A.N.G Beats |
+| RNB_SOUL | RNB_SOUL-01, RNB_SOUL-03, RNB_SOUL-04(ccMixter) | 없음 |
+| JAZZ | JAZZ-01 | Jazz For The Soul, Roman Song |
+| ELECTRONIC | ELECTRONIC-01, ELECTRONIC-02, ELECTRONIC-03 | 없음 |
+| ACOUSTIC | 없음 | Cherubs, Riding at the Calgary Stampede, Now We're Talkin' |
+| CLASSICAL | CLASSICAL-01, CLASSICAL-02 | Ave Maria for symphonic orchestra |
+| TROT | 없음(v2 범위에서 제외) | 없음 |
+
+유지한 15곡의 근거는 위의 1단계 표에 있다. HIPHOP-02는 2026-11-24에 공개됐으므로 AI 생성 여부와 샘플을 반드시 확인해야 한다.
+
+#### 새 곡의 근거
+
+ccMixter에는 AI 사용 여부를 표시하는 항목이 없다. **AI 태그가 없어도 AI를 쓰지 않았다는 증거는 아니다.** 표시되지 않은 샘플과 가사의 권리도 확인하지 못했다. FMA의 AI `No`도 근거일 뿐 증명은 아니다. 표의 `최상위 원본`은 해당 페이지에 다른 원본이 나오지 않는다는 뜻이며, 권리를 모두 확인했다는 뜻은 아니다.
+
+| 장르 | 제목 — 아티스트 / 공식 출처 | 라이선스 | 길이 | 날짜 | 원본과 확인할 내용 |
+| --- | --- | --- | --- | --- | --- |
+| POP | [Made It Through — Pamela Yuen](https://freemusicarchive.org/music/pamela-yuen/multigenre-pop-vibes/made-it-through/) | CC BY 4.0 | 2:58 | 2026-11-30 공개 | FMA AI `No` |
+| POP | [Sunshine (feat Andres Franco) — Funnywico](https://ccmixter.org/files/Funnywico/45681) | CC BY 3.0 | 4:44 | 2014-04-12 등록 | 최상위 원본 [42385](https://ccmixter.org/files/andrewfranco/42385): CC BY 3.0 |
+| BALLAD | [Neighborhood Girl — Stefan Kartenberg feat. Steven M Bryant](https://ccmixter.org/files/JeffSpeed68/55439) | CC BY 3.0 | 4:09 | 2017-01-22 | 최상위 원본 [55417](https://ccmixter.org/files/stevieb357/55417): CC BY 3.0. 작사자 표시가 없음. 등록자의 다른 곡에 `ai_generated` 태그가 있음 |
+| BALLAD | [Hard Wired — Kara Square feat. Mr_Yesterday](https://ccmixter.org/files/mindmapthat/55889) | CC BY 3.0 | 3:08 | 2017-04-22 | 최상위 원본 [55157](https://ccmixter.org/files/Mr_Yesterday/55157): CC BY 3.0. 멜로디는 원본의 MIDI 파일에서 가져옴. march와 orchestral 태그도 있음 |
+| BALLAD | [No Need To Worry (ft jaspertine) — Ivan Chew](https://ccmixter.org/files/ramblinglibrarian/54517) | CC BY 3.0 | 3:29 | 2016-08-22 | 최상위 원본 [53086](https://ccmixter.org/files/jaspertine/53086), [53676](https://ccmixter.org/files/jaspertine/53676): 모두 CC BY 3.0 |
+| HIPHOP | [M.U.S.T.A.N.G Beats — Gabriel Shellington feat. Ms. Vybe](https://ccmixter.org/files/gabriel_shelligton/71068) | `Attribution` 표시, CC BY 2.5 링크 | 2:20 | 2026-08-04 | `Made on BandLab` 표시. 최상위 원본 [3301](https://ccmixter.org/files/kendra/3301)도 `Attribution`으로 표시되고 CC BY 2.5로 연결됨 |
+| JAZZ | [Jazz For The Soul — Ketsa](https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/jazz-for-the-soul) | CC BY 4.0 | 3:44 | 2025-04-01 | Jazz, Jazz: Vocal, Hip-Hop Beats. FMA AI `No` |
+| JAZZ | [Roman Song — Martijn de Boer (NiGiD) feat. mwic](https://ccmixter.org/files/NiGiD/70943) | CC BY 3.0 | 6:38 | 2026-06-13 | 최상위 원본 [61255](https://ccmixter.org/files/mwic/61255): CC BY 3.0 |
+| ACOUSTIC | [Cherubs — Josh Woodward](https://www.joshwoodward.com/song/Cherubs) | CC BY 4.0 | 4:16 | 2010-11-14 공개 | Acoustic과 Folk 외에 Rock, Electric, Pop, Drums 태그도 있음. AI 관련 문구와 참여자 정보가 표시되지 않음 |
+| ACOUSTIC | [Riding at the Calgary Stampede — Whitewolf](https://ccmixter.org/files/Whitewolf225/60188) | CC BY 3.0 | 3:52 | 2019-08-14 | folk, acoustic, country 태그와 함께 sample, loops 태그도 있지만 원본 목록이 없음 |
+| ACOUSTIC | [Now We're Talkin' — Jeris (VJ_Memes) feat. lrockhq](https://ccmixter.org/files/VJ_Memes/50337) | CC BY 3.0 | 4:25 | 2015-05-30 | 최상위 원본 [50284](https://ccmixter.org/files/lrockhq/50284): CC BY 3.0. 연주자 이름이 없음 |
+| CLASSICAL | [Ave Maria for symphonic orchestra — digicoustical feat. Emiliyan Stankov](https://ccmixter.org/files/digicoustical/55273) | CC BY 3.0 | 4:50 | 2016-12-21 | 최상위 원본 [22593](https://ccmixter.org/files/iestankov/22593): CC BY 3.0. 실제 악기인지 가상 악기인지, 편곡과 가사의 권리가 어떤지 미확인 |
+
+### 대체 후보 5곡(모두 HOLD)
+
+5곡 모두 ccMixter가 아닌 곳에 있으며 **다운로드는 시험하지 않았다.** [정해진 대체 규칙](PREREGISTRATION_V2.md#대체-규칙)에 따라서만 쓸 수 있다.
+
+| 장르 / 기존 곡 | 대체 후보 / 공식 출처 | 라이선스·길이·날짜 | 장르와 AI 표시 | HOLD 해제 전에 확인할 내용 |
+| --- | --- | --- | --- | --- |
+| POP / Sunshine | [My Vintage Christmas — legacyAlli](https://freemusicarchive.org/music/legacyalli/holiday-royalty-free-by-legacyalli/my-vintage-christmas/) | CC BY 4.0, 2:30, 2026-11-28 | Pop, Holiday, Instrumental. AI `No` | 별칭, AI, 편곡, 샘플 |
+| HIPHOP / M.U.S.T.A.N.G Beats | [Chernobyl Instrumental — Kontext(KNTXT, John Dope)](https://mckontext.bandcamp.com/track/chernobyl-instrumental) | CC BY 4.0, 5:09(앨범 페이지 기준), 2024-07-29(앨범) | `hip-hop/rap` 태그 | 샘플과 AI. `name your price`이므로 0원으로 받을 수 있는지도 확인. **결제가 필요하면 제외** |
+| RNB_SOUL / You can't deny | [3:51 — A. Cooper](https://freemusicarchive.org/music/a-cooper/1111/351-1/) | CC BY 4.0, 3:50. 날짜는 곡 페이지 2026-11-14, 앨범 2023-09-01로 서로 다름 | Soul-RnB, Electronic. AI `No` | 앨범 제목에 나오는 `Anthony Cooper`와의 관계, 샘플, AI |
+| JAZZ / Roman Song | [Everyone — Loyalty Freak Music](https://freemusicarchive.org/music/Loyalty_Freak_Music/TO_CHILL_AND_STAY_AWAKE/Loyalty_Freak_Music_-_TO_CHILL_AND_STAY_AWAKE_-_02_Everyone/) | CC0 1.0, 4:49, 2017-09-23 | Jazz, Electronic, Alternative Hip-Hop, Hip-Hop Beats. AI `No` | 장르, 별칭, 샘플, AI. 소개에 본명이나 별칭이 없음 |
+| CLASSICAL / Ave Maria | [Chopin, Fantaisie-Impromptu Op. 66 — Dario Fernandez Torre](https://commons.wikimedia.org/wiki/File:Chopin_-_Fantasie_Impromptu_Op._66_played_by_Dario_Fernandez_Torre.oga) | CC BY-SA 3.0(GFDL, Free Art License도 제공), 4:34, 2008 | 업로더 DFT가 `own work`로 표시. AI 표시 없음 | 연주자와 업로더가 같은 사람인지, 표시되지 않은 작곡 권리, AI |
+
+BALLAD 3곡과 ACOUSTIC의 ccMixter 2곡에는 **대체 후보가 없다.**
+
+### 쓰지 않은 주요 후보
+
+| 후보 | 상태 | 이유 |
+| --- | --- | --- |
+| Old Souls, Do You Remember, Circus Act — JMHBM / Beat Mekanik | EXCLUDED | Calibration 아티스트 |
+| November Lullaby, Once More — Matthew C. Wright | EXCLUDED | Calibration 아티스트 |
+| The Parting Glass(ccMixter 57922) | EXCLUDED | 원본 중 하나가 Calibration 아티스트 Aussens@iter의 곡 |
+| Death Of A Music Box(ccMixter 58522) — Aussens@iter | EXCLUDED | Calibration 아티스트 |
+| peaceful piano ballad — snoozy beats | HOLD | CC BY 4.0. 제목과 출처 문구에만 `ballad`가 있고 창작자의 신원을 알 수 없음 |
+| Andante — Philadelphia String Quartet | HOLD | CC BY-SA 4.0. 작곡가 Gustavo Becerra-Schmidt는 2010년에 사망했고 작곡 권리는 미확인 |
+| Valse jazz (exemple) — Commons | HOLD | CC BY-SA 4.0. 연주자 이름이 없음 |
+| Soundimage | HOLD | CC BY 4.0에 제한을 추가한 자체 라이선스 |
+| Preludes — Chris Zabriskie | HOLD | CC BY 4.0. 읽은 페이지에 장르가 없음 |
+
+정해진 대체 후보 5곡에 들지 않은 예비 정보도 있다. 이 곡들로 **자동 대체할 수 없다.**
+
+- `Sunglasses`(Loyalty Freak Music, CC0, Hip-Hop): `Everyone`과 아티스트가 같아 둘을 함께 쓸 수 없다.
+- Ivan Ilic의 하이든 녹음(Commons, CC BY 3.0): 다른 사람이 IMSLP에서 가져와 올렸다. **중복 검사는 하지 않았다.**
+
+### v2 중복 확인
+
+Main이 검증 도구의 함수로 **제목과 아티스트 이름**을 비교했다. 아티스트에는 이 절에 적은 별칭과 참여자도 포함했다. 아래 결과만으로 중복이 없다고 확정할 수는 없다.
+
+| 비교한 대상 | 중복 |
+| --- | ---: |
+| 기본 27곡과 Calibration·NSUAI-54 | 0건 |
+| 기본 27곡 사이의 아티스트 | 0건 |
+| 대체 후보 5곡과 Calibration·NSUAI-54 | 0건 |
+| 대체 후보 5곡과 기본 27곡의 아티스트 | 0건 |
+| 대체 후보 5곡 사이 | 0건 |
+
+**추가 조사에서 비교하지 않은 항목:** 공급자 ID, ISRC, 파일 해시, 알려지지 않은 별칭. POP-02처럼 이름만으로는 찾을 수 없는 중복이 있으므로 사람이 확인해야 한다.
+
+### ccMixter 다운로드와 이용 권리
+
+- NSUAI-54에서 ccMixter의 `You can't deny`, `Slow Cooked Love`, `Monumental Respect`를 자동으로 받으려 했지만 **3건 모두 HTTP 403**으로 실패했다. incompetech 요청 2건은 성공했다.
+- 이번에는 다운로드를 시험하지 않았다. **ccMixter에서 실제로 받을 수 있는지와 모든 권리는 아직 확인하지 않았다.**
+- ccMixter 곡을 하나도 쓸 수 없으면, 대체 후보 5곡이 모두 검토를 통과해도 최대 22곡(17 + 5)이다. 이때 BALLAD는 0곡, ACOUSTIC은 1곡이다.
+- CC BY, CC BY-SA, CC0는 폭넓은 이용을 허용한다. 하지만 연구, AI 분석, 청취 평가에 대한 **곡별 안내는 확인하지 못했다.** 다른 사람의 권리와 사이트 약관도 따로 확인해야 한다. 이 내용은 법률 자문이 아니다.
+
+### 트로트 조사
+
+`트로트`, `뽕짝`, `신민요`, `Korean trot`, `ppongjjak`, `Creative Commons` 등을 한국어와 영어로 검색했다. **사용할 수 있는 트로트 녹음은 0곡이었다.** 모든 사이트를 조사한 것은 아니므로 쓸 수 있는 곡이 없다는 증거는 아니다.
+
+| 대상 | 확인한 결과 |
+| --- | --- |
+| 공유마당 | `트로트`와 `뽕짝` 검색 결과는 각각 0건 |
+| 공공누리 음원 목록 | 일부만 읽음. 트로트 곡과 트로트 장르 필터를 찾지 못함. 지방자치단체 노래 4곡은 장르 표시가 없어 트로트로 세지 않음: 보은 대추송(1유형, 악보 PDF만 있음), 인천찬가(2유형), 산청아리랑(3유형), 김포시노래(4유형) |
+| data.go.kr의 ARKO 유성기음반 데이터 | 메타데이터만 있음. 읽은 페이지에 트로트 표시가 없음 |
+| 국립국악원, 국악방송 | 읽은 페이지에서 트로트를 찾지 못함. 신민요와 국악은 트로트로 세지 않음 |
+| Jamendo | 도움말 페이지가 HTTP 403을 반환해 약관을 확인하지 못함. 다시 요청하지 않음 |
+| Pixabay | 한국 음악을 두 번 검색해 각각 첫 페이지만 확인했고 트로트를 찾지 못함. CC가 아닌 자체 라이선스를 사용함 |
+| Internet Archive, Bandcamp, SoundCloud, Freesound, OpenGameArt, 독립 아티스트 | 웹 검색에서 쓸 수 있는 곡을 찾지 못함. 각 사이트의 자체 검색은 사용하지 않음 |
+| 연구용 데이터셋 | 웹 검색에서 트로트 연구용 데이터셋을 찾지 못함 |
+| [YouTube `[아판뮤직] 구로역 콜라텍`](https://www.youtube.com/watch?v=ez7ZI9mw30I) | **HOLD, 후보 수에서 제외.** 제목에 `트로트 무료배경음악`이 있지만 설명을 읽지 못함. 라이선스, 권리자, 길이, AI 사용 여부, 공식 다운로드는 미확인 |
+
+Wikimedia Commons의 `Trot (music)` 분류에는 음원이 3개 있다. **권리 문제가 해결되지 않아 모두 HOLD다.**
+
+| 곡 | 권리 문제 |
+| --- | --- |
+| 오빠는 풍각쟁이(1938, 박향림) | 녹음물에 쓰면 안 되는 미국 권리 태그가 붙어 있음 |
+| 전화일기(1938, 박향림) | 미국에서는 퍼블릭 도메인이 아닐 수 있다는 안내가 있음 |
+| 사의 찬미(1926) | 미국 녹음물의 100년 보호기간과 CC BY-SA가 함께 표시됨. 한국어 장르 표기는 `유행창가` |
+
+앞의 두 곡은 가수가 같아 한 곡만 쓸 수 있다. 권리 문제가 모두 해결돼도 **최대 2곡**이다.
