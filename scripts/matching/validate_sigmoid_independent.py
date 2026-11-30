@@ -2,6 +2,8 @@
 
 It never fits parameters, loads a model, decodes audio or uses the network.
 The result covers the score distribution only, not v1 adoption or semantic quality.
+It only accepts pre-registration version 2. That number is the experiment design,
+not a version of the similarity transform, resultVersion or the Spring mapping.
 """
 
 import argparse
@@ -54,8 +56,8 @@ SIGMOID = {
     "midpoint": 0.25044742710888385,
     "slope": 16.433160890404157,
 }
-QUERIES = ROOT / "docs/experiments/sigmoid-independent-validation/queries.json"
-QUERIES_SHA256 = "63ba58470ed496be1e1eb754615985a84d7ee8b560381be351f8eb3c01b973e2"
+QUERIES = ROOT / "docs/experiments/sigmoid-independent-validation/queries-v2.json"
+QUERIES_SHA256 = "7a108b0c2d11fe06b7493e3b0401c1bbb011bfdefd18be5921340455567249b9"
 CALIBRATION_MANIFEST_SHA256 = (
     "c0e7b1dd2b21e4ece097b3230b0ebecf1c3739c4a92df169dd18b7b5edc87e5e"
 )
@@ -66,11 +68,11 @@ EXTRA_DEVELOPMENT_TRACKS = (
     {"title": "Funkorama", "artist": "Kevin MacLeod", "isrc": "USUAN1100474"},
 )
 
-# Pre-registered pilot criteria, as integer counts over all 360 comparisons.
-SHAPE = (12, 30)
+# Pre-registration v2 pilot criteria, as integer counts over all 297 comparisons.
+SHAPE = (11, 27)
 TRACKS_PER_GENRE = 3
-MIN_IN_BAND = 216  # 10 <= score <= 90, at least 60%
-MAX_NEAR_TAIL = 18  # score <= 1 or score >= 99, at most 5%
+MIN_IN_BAND = 179  # 10 <= score <= 90, at least 60%
+MAX_NEAR_TAIL = 14  # score <= 1 or score >= 99, at most 5%
 
 GENRES = (
     "POP",
@@ -82,7 +84,6 @@ GENRES = (
     "ELECTRONIC",
     "ACOUSTIC",
     "CLASSICAL",
-    "TROT",
 )
 GROUPS = ("current_event_input", "post_nsu121_extended_input")
 DATA_KINDS = ("independent_real", "synthetic")
@@ -167,7 +168,7 @@ def load_queries(path=QUERIES):
     data = Path(path).read_bytes()
     require(
         hashlib.sha256(data).hexdigest() == QUERIES_SHA256,
-        "queries.json SHA-256 mismatch",
+        "queries-v2.json SHA-256 mismatch",
     )
     return parse_json_bytes(data, "queries", path)
 
@@ -360,7 +361,7 @@ def declared_kind(bundle):
 
 
 def load_bundle(bundle):
-    """Validate the stage-2 bundle. The format is documented in the README."""
+    """Validate the stage-2 bundle. See the README and PREREGISTRATION_V2.md."""
     # Read each file once, so the checked bytes are the bytes that are used.
     files = {
         name: (Path(bundle) / name).read_bytes()
@@ -537,7 +538,7 @@ def decide(kind, errors, gate):
 
 
 def assess(raw, configs, kind, independent):
-    """Apply the pre-registered criteria. Only all 360 comparisons reach the gate."""
+    """Apply the pre-registered criteria. Only all 297 comparisons reach the gate."""
     raw = checked(raw)
     require(raw.shape == SHAPE, f"Expected {SHAPE} cosines")
     scores, metrics = analyze(raw, configs)
@@ -658,8 +659,10 @@ def plot_results(output, kind, raw, scores, metrics, calibration_raw, configs):
         label = "SYNTHETIC DATA - CODE TEST ONLY, NOT A VALIDATION RESULT"
     else:
         label = "INDEPENDENT REAL DATA - distribution check only"
+    query_count, track_count = raw.shape
     footer = (
-        "12 queries x 30 tracks = 360 repeated, non-independent comparisons. "
+        f"{query_count} queries x {track_count} tracks = {raw.size} repeated, "
+        "non-independent comparisons. "
         "Frozen parameters. Display scores are not probabilities.\n"
         "Not v1 adoption. Semantic quality and recommendation accuracy not evaluated."
     )
@@ -711,7 +714,7 @@ def plot_results(output, kind, raw, scores, metrics, calibration_raw, configs):
         )
         for values, name, color in [
             (calibration_raw, "calibration reference (n=800)", palette[0]),
-            (raw, f"{kind} (n=360)", palette[1]),
+            (raw, f"{kind} (n={raw.size})", palette[1]),
         ]:
             weights = np.full(values.size, 100 / values.size)
             ax.hist(
@@ -755,7 +758,8 @@ def plot_results(output, kind, raw, scores, metrics, calibration_raw, configs):
         axes[-1].set_xticks(
             range(1, SHAPE[0] + 1), [q["query_id"] for q in load_queries()["queries"]]
         )
-        save(fig, "04_query_boxplots.png", "Score distribution by query (30 tracks each)")
+        title = f"Score distribution by query ({track_count} tracks each)"
+        save(fig, "04_query_boxplots.png", title)
 
         fig, ax = plt.subplots(figsize=(12, 5.5))
         tails = {
@@ -769,7 +773,7 @@ def plot_results(output, kind, raw, scores, metrics, calibration_raw, configs):
             for title, key in tails.items()
         }
         grouped_bars(ax, series, "%.1f")
-        ax.set_ylabel("Share of 360 comparisons (%)")
+        ax.set_ylabel(f"Share of {raw.size} comparisons (%)")
         save(fig, "05_tail_shares.png", "Near-tail and exact 0/100 shares")
 
         fig, ax = plt.subplots(figsize=(12, 5.5))
@@ -783,7 +787,8 @@ def plot_results(output, kind, raw, scores, metrics, calibration_raw, configs):
             for title, key in precisions.items()
         }
         grouped_bars(ax, series, "%.2f")
-        ax.set_ylabel("Tied pairs (% of 5220 within-query pairs)")
+        pairs = metrics[names[0]]["precision"]["one_decimal"]["total_pairs"]
+        ax.set_ylabel(f"Tied pairs (% of {pairs} within-query pairs)")
         save(fig, "06_tie_rates.png", "Tie rates by rounding")
     return saved
 
@@ -793,6 +798,7 @@ def run(bundle, output):
     report = {
         "schema_version": 1,
         "experiment": "NSUAI-39 Sigmoid independent distribution validation",
+        "pre_registration_version": 2,
         "data_kind": None,
         "is_real_validation": False,
         "v1_adopted": False,
@@ -835,7 +841,7 @@ def run(bundle, output):
     report.update(result, parameters=configs)
     report["input_sha256"] = {
         **data["hashes"],
-        "queries.json": QUERIES_SHA256,
+        "queries-v2.json": QUERIES_SHA256,
         "comparison.json": COMPARISON_SHA256,
     }
     report["provenance"]["declared_repository_commit"] = data["repository_commit"]

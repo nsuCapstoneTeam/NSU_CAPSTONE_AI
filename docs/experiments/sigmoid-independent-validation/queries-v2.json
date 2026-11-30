@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "pre_registration_version": 2,
+  "supersedes": {
+    "file": "queries.json",
+    "sha256": "63ba58470ed496be1e1eb754615985a84d7ee8b560381be351f8eb3c01b973e2"
+  },
+  "excluded_queries": [
+    {"query_id": "Q02", "reason": "TROT is outside this experiment only: no trot recordings with confirmed rights were found"}
+  ],
+  "experiment": "NSUAI-39 Sigmoid independent distribution validation",
+  "status": "pre_registered_not_run",
+  "mapping": {
+    "repository": "nsuCapstoneTeam/NSU_CAPSTONE",
+    "branch": "main",
+    "commit": "2a26e9b2a97cef9269f2ed794c6942227488b43a",
+    "source_file": "KeyphraseVocabulary.java",
+    "mapping_version": 1,
+    "verified_mapping_version": 0,
+    "production_verified": false,
+    "spring_pinned_v1_output_sha256": "fe06985eced7883bafe69bb3e0fa6a3c2fc34846ec02c064f447d1742d1289b7",
+    "java_runtime_verified": false
+  },
+  "groups": {
+    "current_event_input": "Current event recommendation input: event type and genre only",
+    "post_nsu121_extended_input": "Extended input after NSU-121 (Spring PR #263, open as of 2026-11-30); not available today"
+  },
+  "wording_may_change": ["Q04", "Q05", "Q06", "Q07", "Q08", "Q10", "Q12"],
+  "previously_used_in_nsuai_54": ["Q07", "Q09"],
+  "queries": [
+    {
+      "query_id": "Q01",
+      "group": "current_event_input",
+      "conditions": {"event_type": "CORPORATE_EVENT", "genres": ["POP"], "mood": null, "tempo": null, "vocal": null},
+      "text": "pop music for a corporate event",
+      "text_sha256": "0039a4573f62a6ba7aa8a76b058841de7227c8aff2df7ff94aee6b0605fe6b30"
+    },
+    {
+      "query_id": "Q03",
+      "group": "current_event_input",
+      "conditions": {"event_type": "CONCERT", "genres": ["ROCK", "HIPHOP"], "mood": null, "tempo": null, "vocal": null},
+      "text": "rock or hip hop music for a concert",
+      "text_sha256": "7b84623ffaf395204d4e6e020397de51aca6f4428006ca7a3053ed4e3d1a177e"
+    },
+    {
+      "query_id": "Q04",
+      "group": "current_event_input",
+      "conditions": {"event_type": "SMALL_VENUE", "genres": ["BALLAD", "JAZZ", "ACOUSTIC"], "mood": null, "tempo": null, "vocal": null},
+      "text": "ballad, jazz, or acoustic folk music for a small cafe performance",
+      "text_sha256": "6c28930f14dd9bd8a054032f015c6518c5ce326c4109c47099f87ebc07abacb3"
+    },
+    {
+      "query_id": "Q05",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "UNIVERSITY_FESTIVAL", "genres": ["ELECTRONIC"], "mood": "ENERGETIC", "tempo": "FAST", "vocal": "WITH_VOCALS"},
+      "text": "energetic fast-tempo electronic music with vocals for a university festival",
+      "text_sha256": "cf690ecb5685e55a6e706b9ab59f7a9ee8785a0d5761ecc149187c1a0663c2c2"
+    },
+    {
+      "query_id": "Q06",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "CAMPUS_EVENT", "genres": ["HIPHOP"], "mood": "CHEERFUL", "tempo": "MEDIUM", "vocal": "MALE_VOCALS"},
+      "text": "cheerful mid-tempo hip hop music with male vocals for a campus event",
+      "text_sha256": "d4ffa938b67cf663f87859f1449abbeb0820313841a9e21c87103672b0a6d498"
+    },
+    {
+      "query_id": "Q07",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "WEDDING", "genres": ["JAZZ"], "mood": "CALM", "tempo": "SLOW", "vocal": "INSTRUMENTAL"},
+      "text": "calm slow-tempo instrumental jazz music for a wedding",
+      "text_sha256": "7de3e9076a55526d980525e413c1e30457cb640d697643cb8e18fe7feda5e017"
+    },
+    {
+      "query_id": "Q08",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "WEDDING", "genres": ["POP", "BALLAD"], "mood": "ROMANTIC", "tempo": "MEDIUM", "vocal": "FEMALE_VOCALS"},
+      "text": "romantic mid-tempo pop or ballad music with female vocals for a wedding",
+      "text_sha256": "cb2bfac4ad7b4d981db76bad9955aaa18ae2dfa6d4d0535b14c3d22d3498dec3"
+    },
+    {
+      "query_id": "Q09",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "CONCERT", "genres": ["CLASSICAL"], "mood": "GRAND", "tempo": null, "vocal": "INSTRUMENTAL"},
+      "text": "grand instrumental classical music for a concert",
+      "text_sha256": "c004d07e60f092ea507f9b9f410f8dc9957162fbbcd94e1260a7451313b865c7"
+    },
+    {
+      "query_id": "Q10",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "SMALL_VENUE", "genres": ["RNB_SOUL"], "mood": "EMOTIONAL", "tempo": "SLOW", "vocal": "FEMALE_VOCALS"},
+      "text": "emotional slow-tempo R&B music with female vocals for a small cafe performance",
+      "text_sha256": "ddc61f55a6b0e98a337e278555c96c2398db6cc021a1f3388ec06cb322df4b22"
+    },
+    {
+      "query_id": "Q11",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "LOCAL_FESTIVAL", "genres": ["ACOUSTIC"], "mood": "CHEERFUL", "tempo": null, "vocal": "WITH_VOCALS"},
+      "text": "cheerful acoustic folk music with vocals for a local festival",
+      "text_sha256": "ab943b66b7e64e27a4fe72f041f3b60c244bfc3df0dc68108825b6a9a0e825e8"
+    },
+    {
+      "query_id": "Q12",
+      "group": "post_nsu121_extended_input",
+      "conditions": {"event_type": "UNIVERSITY_FESTIVAL", "genres": ["ROCK"], "mood": "ENERGETIC", "tempo": "FAST", "vocal": "MALE_VOCALS"},
+      "text": "energetic fast-tempo rock music with male vocals for a university festival",
+      "text_sha256": "c1a201553f4f87033c6e3a963ebb1a5323040812ec1259f53a02ef2aac1e5821"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import os
 import statistics
 import subprocess
 import sys
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -19,7 +20,6 @@ from scripts.matching import validate_sigmoid_independent as vsi
 
 QUERY_ROWS = [
     "Q01 | CORPORATE_EVENT | POP | - | - | - | pop music for a corporate event",
-    "Q02 | LOCAL_FESTIVAL | TROT | - | - | - | Korean trot music for a local festival",
     "Q03 | CONCERT | ROCK,HIPHOP | - | - | - | rock or hip hop music for a concert",
     "Q04 | SMALL_VENUE | BALLAD,JAZZ,ACOUSTIC | - | - | - | ballad, jazz, or acoustic folk music for a small cafe performance",
     "Q05 | UNIVERSITY_FESTIVAL | ELECTRONIC | ENERGETIC | FAST | WITH_VOCALS | energetic fast-tempo electronic music with vocals for a university festival",
@@ -32,6 +32,9 @@ QUERY_ROWS = [
     "Q12 | UNIVERSITY_FESTIVAL | ROCK | ENERGETIC | FAST | MALE_VOCALS | energetic fast-tempo rock music with male vocals for a university festival",
 ]
 REAL = "independent_real"
+QUERY_IDS = [row.split(" | ")[0] for row in QUERY_ROWS]
+V1_QUERIES = vsi.ROOT / "docs/experiments/sigmoid-independent-validation/queries.json"
+V1_QUERIES_SHA256 = "63ba58470ed496be1e1eb754615985a84d7ee8b560381be351f8eb3c01b973e2"
 
 
 def digest(text):
@@ -198,22 +201,71 @@ def test_queries_are_exact_and_rebuilt_from_conditions():
         assert rebuild(c) == query["text"]
     assert rows == QUERY_ROWS
     groups = [query["group"] for query in data["queries"]]
-    assert groups == ["current_event_input"] * 4 + ["post_nsu121_extended_input"] * 8
+    assert groups == ["current_event_input"] * 3 + ["post_nsu121_extended_input"] * 8
     assert data["mapping"]["commit"] == "2a26e9b2a97cef9269f2ed794c6942227488b43a"
     assert data["mapping"]["mapping_version"] == 1
     assert data["mapping"]["verified_mapping_version"] == 0
     assert data["mapping"]["production_verified"] is False
     assert data["previously_used_in_nsuai_54"] == ["Q07", "Q09"]
     assert data["wording_may_change"] == [
-        f"Q{number:02d}" for number in (2, 4, 5, 6, 7, 8, 10, 12)
+        f"Q{number:02d}" for number in (4, 5, 6, 7, 8, 10, 12)
     ]
 
 
+def test_v1_queries_file_is_unchanged():
+    assert cst.sha(V1_QUERIES) == V1_QUERIES_SHA256
+
+
+def test_v2_queries_differ_from_v1_only_as_registered():
+    v1 = json.loads(V1_QUERIES.read_bytes())
+    v2 = json.loads(vsi.QUERIES.read_bytes())
+    assert vsi.QUERIES.name == "queries-v2.json"
+    assert [query["query_id"] for query in v1["queries"]].count("Q02") == 1
+    assert v2["queries"] == [q for q in v1["queries"] if q["query_id"] != "Q02"]
+    assert [query["query_id"] for query in v2["queries"]] == QUERY_IDS
+    reason = v2["excluded_queries"][0]["reason"]
+    assert "this experiment only" in reason
+    expected = {
+        **v1,
+        "pre_registration_version": 2,
+        "supersedes": {"file": V1_QUERIES.name, "sha256": V1_QUERIES_SHA256},
+        "excluded_queries": [{"query_id": "Q02", "reason": reason}],
+        "wording_may_change": [q for q in v1["wording_may_change"] if q != "Q02"],
+        "queries": v2["queries"],
+    }
+    # Compare as JSON text, because Python treats 1, 1.0 and True as equal.
+    texts = [json.dumps(data, sort_keys=True) for data in (v2, expected)]
+    assert texts[0] == texts[1]
+
+
 def test_changed_queries_file_rejected(tmp_path):
-    path = tmp_path / "queries.json"
+    path = tmp_path / "queries-v2.json"
     path.write_bytes(vsi.QUERIES.read_bytes().replace(b"pop music", b"pop songs"))
-    with pytest.raises(ValueError, match="queries.json SHA"):
-        vsi.load_queries(path)
+    for wrong in (path, V1_QUERIES):
+        with pytest.raises(ValueError, match="queries-v2.json SHA"):
+            vsi.load_queries(wrong)
+
+
+# --- Pre-registered size and limits ----------------------------------------------
+
+
+def test_v2_size_and_genres_are_fixed():
+    assert vsi.SHAPE == (11, 27)
+    assert math.prod(vsi.SHAPE) == 297
+    assert vsi.TRACKS_PER_GENRE == 3
+    # TROT stays in the Spring rules above. Only this experiment leaves it out.
+    assert "TROT" in GENRES
+    assert vsi.GENRES == tuple(genre for genre in GENRES if genre != "TROT")
+    assert len(vsi.GENRES) * vsi.TRACKS_PER_GENRE == vsi.SHAPE[1]
+
+
+def test_limits_match_the_exact_percentages():
+    total = math.prod(vsi.SHAPE)
+    in_band, near_tail = Fraction(60, 100), Fraction(5, 100)
+    assert vsi.MIN_IN_BAND == math.ceil(in_band * total) == 179
+    assert vsi.MAX_NEAR_TAIL == math.floor(near_tail * total) == 14
+    assert Fraction(178, total) < in_band <= Fraction(179, total)
+    assert Fraction(14, total) <= near_tail < Fraction(15, total)
 
 
 # --- Synthetic bundle ----------------------------------------------------------
@@ -221,7 +273,7 @@ def test_changed_queries_file_rejected(tmp_path):
 
 # Shifted rows keep the squared cosines of every track below a total of 1.
 GOOD_COSINES = np.array(
-    [np.roll(np.linspace(0.13, 0.37, 30), 5 * q // 2) for q in range(12)]
+    [np.roll(np.linspace(0.13, 0.37, 27), 5 * q // 2) for q in range(11)]
 )
 LOW_COSINES = GOOD_COSINES - 0.2
 
@@ -249,15 +301,18 @@ def make_track(index, genre):
     }
 
 
-def make_parts(kind, cosines):
-    tracks = [make_track(i, genre) for i, genre in enumerate(np.repeat(vsi.GENRES, 3).tolist())]
-    queries = vsi.load_queries()["queries"]
+def make_parts(kind, cosines, genres=vsi.GENRES, queries_path=vsi.QUERIES):
+    tracks = [make_track(i, genre) for i, genre in enumerate(np.repeat(genres, 3).tolist())]
+    queries = json.loads(queries_path.read_bytes())["queries"]
+    rows, count = len(queries), len(tracks)
     # Text rows are scaled basis vectors, so audio coordinates are the cosines.
-    text = np.zeros((12, 1024), dtype=np.float32)
-    text[np.arange(12), np.arange(12)] = 2.5
-    audio = np.zeros((30, 1024))
-    audio[:, :12] = cosines.T
-    audio[np.arange(30), 12 + np.arange(30)] = np.sqrt(1 - (cosines**2).sum(axis=0))
+    text = np.zeros((rows, 1024), dtype=np.float32)
+    text[np.arange(rows), np.arange(rows)] = 2.5
+    audio = np.zeros((count, 1024))
+    audio[:, :rows] = cosines.T
+    audio[np.arange(count), rows + np.arange(count)] = np.sqrt(
+        1 - (cosines**2).sum(axis=0)
+    )
     return {
         "manifest": {
             "schema_version": 1,
@@ -269,7 +324,7 @@ def make_parts(kind, cosines):
             "schema_version": 1,
             "data_kind": kind,
             "repository_commit": "0" * 40,
-            "queries_sha256": vsi.QUERIES_SHA256,
+            "queries_sha256": cst.sha(queries_path),
             "audio_profile": copy.deepcopy(vsi.AUDIO_PROFILE),
             "text_profile": copy.deepcopy(vsi.TEXT_PROFILE),
         },
@@ -286,9 +341,9 @@ def make_parts(kind, cosines):
     }
 
 
-def write_bundle(folder, kind="synthetic", cosines=GOOD_COSINES, edit=None):
+def write_bundle(folder, kind="synthetic", cosines=GOOD_COSINES, edit=None, **design):
     """Write a bundle whose hashes match, even after a deliberate edit."""
-    parts = make_parts(kind, cosines)
+    parts = make_parts(kind, cosines, **design)
     if edit:
         edit(parts)
     folder.mkdir()
@@ -356,10 +411,10 @@ def drop(part, key):
 
 
 REJECTIONS = {
-    "missing track": (lambda p: p["manifest"]["tracks"].pop(), "30 tracks"),
+    "missing track": (lambda p: p["manifest"]["tracks"].pop(), "27 tracks"),
     "extra track": (
         lambda p: p["manifest"]["tracks"].append(make_track(99, "POP")),
-        "30 tracks",
+        "27 tracks",
     ),
     "track not an object": (
         lambda p: p["manifest"]["tracks"].__setitem__(0, "x"),
@@ -378,7 +433,12 @@ REJECTIONS = {
         track_edit(1, contributors=["synthetic artist 0"]),
         "Repeated artist",
     ),
-    "wrong genre mix": (track_edit(0, genre="TROT"), "3 tracks per genre"),
+    "wrong genre mix": (track_edit(0, genre="BALLAD"), "3 tracks per genre"),
+    "one trot track": (track_edit(0, genre="TROT"), "3 tracks per genre"),
+    "trot instead of a whole genre": (
+        lambda p: [track.update(genre="TROT") for track in p["manifest"]["tracks"][:3]],
+        "3 tracks per genre",
+    ),
     "unknown genre": (track_edit(0, genre="REGGAE"), "3 tracks per genre"),
     "blank title": (track_edit(title=" "), "title"),
     "missing isrc field": (lambda p: p["manifest"]["tracks"][0].pop("isrc"), "isrc"),
@@ -430,8 +490,8 @@ REJECTIONS = {
         "text_profile",
     ),
     "missing array": (drop("audio", "track_ids"), "arrays"),
-    "audio count": (array_edit("audio", "embeddings", lambda a: a[:29]), "shape"),
-    "text count": (array_edit("text", "embeddings", lambda a: a[:11]), "shape"),
+    "audio count": (array_edit("audio", "embeddings", lambda a: a[:26]), "shape"),
+    "text count": (array_edit("text", "embeddings", lambda a: a[:10]), "shape"),
     "audio width": (array_edit("audio", "embeddings", lambda a: a[:, :-1]), "shape"),
     "text dtype": (
         array_edit("text", "embeddings", lambda a: a.astype(np.float64)),
@@ -444,7 +504,7 @@ REJECTIONS = {
     "audio norm": (array_edit("audio", "embeddings", lambda a: a * 2), "norm"),
     "audio order": (array_edit("audio", "track_ids", lambda a: a[::-1]), "track_ids"),
     "duplicate audio id": (
-        array_edit("audio", "track_ids", lambda a: a[[0, 0, *range(2, 30)]]),
+        array_edit("audio", "track_ids", lambda a: a[[0, 0, *range(2, 27)]]),
         "track_ids",
     ),
     "audio file link": (
@@ -470,7 +530,67 @@ def test_invalid_bundle_is_reported_invalid(tmp_path, capsys, name):
     assert message in report["accuracy"]["errors"][0]
     assert "reports" not in report and "distribution_gate" not in report
     assert report["v1_adopted"] is False
+    assert report["pre_registration_version"] == 2
     assert report["semantic_quality"] == "not_evaluated"
+    assert "PASS" not in capsys.readouterr().out
+    assert [path.name for path in (tmp_path / "out").iterdir()] == ["report.json"]
+
+
+V1_DESIGN = {"genres": tuple(GENRES), "queries_path": V1_QUERIES}
+V1_COSINES = np.array(
+    [np.roll(np.linspace(0.13, 0.37, 30), 5 * q // 2) for q in range(12)]
+)
+
+
+def test_v1_fixture_would_be_valid_under_the_v1_design(tmp_path, monkeypatch):
+    # Without this check, the v1 bundle below could be rejected for another reason.
+    v1 = json.loads(V1_QUERIES.read_bytes())
+    monkeypatch.setattr(vsi, "SHAPE", (12, 30))
+    monkeypatch.setattr(vsi, "GENRES", tuple(GENRES))
+    monkeypatch.setattr(vsi, "QUERIES_SHA256", V1_QUERIES_SHA256)
+    monkeypatch.setattr(vsi, "load_queries", lambda: v1)
+    bundle = write_bundle(tmp_path / "bundle", REAL, V1_COSINES, **V1_DESIGN)
+    data = vsi.load_bundle(bundle)
+    assert data["audio"].shape == (30, 1024) and data["text"].shape == (12, 1024)
+    assert sum(track["genre"] == "TROT" for track in data["tracks"]) == 3
+
+
+def declare_queries(sha256):
+    return lambda parts: parts["evidence"].update(queries_sha256=sha256)
+
+
+V1_BUNDLES = {
+    "complete v1 bundle": (V1_COSINES, None, V1_DESIGN, "Wrong queries_sha256"),
+    "v2 bundle with the v1 hash": (
+        GOOD_COSINES,
+        declare_queries(V1_QUERIES_SHA256),
+        {},
+        "Wrong queries_sha256",
+    ),
+    "v1 bundle with the v2 hash": (
+        V1_COSINES,
+        declare_queries(vsi.QUERIES_SHA256),
+        V1_DESIGN,
+        "Expected exactly 27 tracks",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "kind, verdict", [(REAL, "INVALID"), ("synthetic", "SYNTHETIC_ONLY")]
+)
+@pytest.mark.parametrize("name", V1_BUNDLES)
+def test_v1_input_is_rejected(tmp_path, capsys, name, kind, verdict):
+    cosines, edit, design, message = V1_BUNDLES[name]
+    bundle = write_bundle(tmp_path / "bundle", kind, cosines, edit, **design)
+    code, report = run_cli(bundle, tmp_path / "out")
+    assert code == 1
+    assert report["verdict"] == verdict
+    assert report["accuracy"]["errors"] == [f"ValueError: {message}"]
+    assert report["pre_registration_version"] == 2
+    assert report["v1_adopted"] is False
+    assert report["is_real_validation"] is False
+    assert "reports" not in report and "distribution_gate" not in report
     assert "PASS" not in capsys.readouterr().out
     assert [path.name for path in (tmp_path / "out").iterdir()] == ["report.json"]
 
@@ -751,30 +871,30 @@ def test_every_calibration_track_is_rejected_by_each_identity():
 # --- Metrics at the new shapes ------------------------------------------------------
 
 
-@pytest.mark.parametrize("rows", [12, 4, 8])
+@pytest.mark.parametrize("rows", [11, 3, 8])
 def test_reused_metrics_are_correct_at_each_shape(configs, rows):
     raw = GOOD_COSINES[:rows]
     scores, metrics = vsi.analyze(raw, configs)
     for name, values in scores.items():
         result = metrics[name]
-        assert values.shape == (rows, 30)
-        assert sum(result["histogram_counts_10point"]) == rows * 30
+        assert values.shape == (rows, 27)
+        assert sum(result["histogram_counts_10point"]) == rows * 27
         assert len(result["query_statistics"]) == rows
         assert result["ranking_inversions"] == 0 and result["subset_invariant"]
         assert result["domain_check"]["monotonic_violations"] == 0
         order = np.sort(values, axis=1)[:, ::-1]
         assert result["top1_minus_top5"] == (order[:, 0] - order[:, 4]).tolist()
-        assert result["comparisons"] == rows * 30
+        assert result["comparisons"] == rows * 27
         for digits, precision in [(None, "exact"), (1, "one_decimal"), (0, "integer")]:
             rounded = values if digits is None else np.round(values, digits)
             pairs = sum(
-                int((row[:, None] == row[None, :]).sum() - 30) // 2 for row in rounded
+                int((row[:, None] == row[None, :]).sum() - 27) // 2 for row in rounded
             )
             detail = result["precision"][precision]
-            assert detail["pairs_per_query"] == 435
+            assert detail["pairs_per_query"] == 351
             assert detail["tied_pairs"] == pairs
-            assert detail["total_pairs"] == rows * 435
-            assert detail["tie_rate"] == pairs / (rows * 435)
+            assert detail["total_pairs"] == rows * 351
+            assert detail["tie_rate"] == pairs / (rows * 351)
         assert len(result["query_distributions"]) == rows
         for key in ("in_band_count", "near_tail_count", "zero_count", "hundred_count"):
             total = sum(query[key] for query in result["query_distributions"])
@@ -803,9 +923,9 @@ def test_band_edges_are_inclusive_and_unrounded(score, in_band, near_tail):
     assert counts == {"in_band_count": in_band, "near_tail_count": near_tail}
 
 
-@pytest.mark.parametrize("count, passed", [(215, False), (216, True), (217, True)])
+@pytest.mark.parametrize("count, passed", [(178, False), (179, True), (180, True)])
 def test_in_band_gate_boundary(count, passed):
-    scores = np.full(360, 95.0)
+    scores = np.full(297, 95.0)
     scores[:count] = 50
     counts = vsi.band_counts(scores)
     assert counts == {"in_band_count": count, "near_tail_count": 0}
@@ -816,13 +936,13 @@ def test_in_band_gate_boundary(count, passed):
     }
 
 
-@pytest.mark.parametrize("count, passed", [(17, True), (18, True), (19, False)])
+@pytest.mark.parametrize("count, passed", [(13, True), (14, True), (15, False)])
 def test_near_tail_gate_boundary(count, passed):
-    scores = np.full(360, 50.0)
+    scores = np.full(297, 50.0)
     scores[: count // 2] = 1
     scores[count // 2 : count] = 99
     counts = vsi.band_counts(scores)
-    assert counts == {"in_band_count": 360 - count, "near_tail_count": count}
+    assert counts == {"in_band_count": 297 - count, "near_tail_count": count}
     gate = vsi.distribution_gate(**counts, sigmoid_ties=0, baseline_ties=0)
     assert gate["near_tail"] is passed and gate["in_band"]
 
@@ -830,7 +950,7 @@ def test_near_tail_gate_boundary(count, passed):
 @pytest.mark.parametrize("ties, passed", [(9, True), (10, True), (11, False)])
 def test_tie_gate_boundary(ties, passed):
     gate = vsi.distribution_gate(
-        in_band_count=360, near_tail_count=0, sigmoid_ties=ties, baseline_ties=10
+        in_band_count=297, near_tail_count=0, sigmoid_ties=ties, baseline_ties=10
     )
     assert gate["one_decimal_ties"] is passed
 
@@ -858,14 +978,28 @@ def assess(configs, cosines=GOOD_COSINES, kind=REAL, independent=True):
     return vsi.assess(cosines, configs, kind, independent)
 
 
-def test_gate_uses_all_360_and_groups_are_only_reported(configs):
+def test_gate_uses_all_297_and_groups_are_only_reported(configs):
     scores, result = assess(configs)
     reports = result["reports"]
     sizes = {name: r["metrics"]["sigmoid"]["comparisons"] for name, r in reports.items()}
     assert sizes == {
-        "all": 360,
-        "current_event_input": 120,
-        "post_nsu121_extended_input": 240,
+        "all": 297,
+        "current_event_input": 81,
+        "post_nsu121_extended_input": 216,
+    }
+    criteria = result["distribution_gate"]["criteria"]
+    assert criteria["comparisons"] == 297
+    # 216 was the v1 limit. In v2 it is only the size of the extended group.
+    assert criteria["min_in_band_count"] == 179
+    assert criteria["max_near_tail_count"] == 14
+    pairs = {
+        name: report["metrics"]["sigmoid"]["precision"]["one_decimal"]["total_pairs"]
+        for name, report in reports.items()
+    }
+    assert pairs == {
+        "all": 3861,
+        "current_event_input": 3 * 351,
+        "post_nsu121_extended_input": 8 * 351,
     }
     for name in configs:
         for key in ("in_band_count", "near_tail_count"):
@@ -873,22 +1007,22 @@ def test_gate_uses_all_360_and_groups_are_only_reported(configs):
             assert sum(parts) == reports["all"]["metrics"][name][key]
     # A current-input group with no in-band score cannot fail a passing total.
     mixed = GOOD_COSINES.copy()
-    mixed[:4] = np.linspace(0.06, 0.10, 30)
+    mixed[:3] = np.linspace(0.06, 0.10, 27)
     _, result = assess(configs, mixed)
     current = result["reports"]["current_event_input"]["metrics"]["sigmoid"]
     assert current["in_band_count"] == 0
-    assert result["distribution_gate"]["observed"]["in_band_count"] == 240
+    assert result["distribution_gate"]["observed"]["in_band_count"] == 216
     assert result["distribution_gate"]["checks"]["in_band"] is True
 
 
 def test_reports_name_the_query_of_every_row(configs):
-    cosines = GOOD_COSINES + 0.001 * np.arange(12)[:, None]
+    cosines = GOOD_COSINES + 0.001 * np.arange(11)[:, None]
     _, result = assess(configs, cosines)
-    ids = [f"Q{number:02d}" for number in range(1, 13)]
+    ids = [f"Q{number:02d}" for number in (1, *range(3, 13))]
     expected = {
         "all": ids,
-        "current_event_input": ids[:4],
-        "post_nsu121_extended_input": ids[4:],
+        "current_event_input": ids[:3],
+        "post_nsu121_extended_input": ids[3:],
     }
     assert {n: r["query_ids"] for n, r in result["reports"].items()} == expected
     for report in result["reports"].values():
@@ -905,7 +1039,7 @@ def count_tied_pairs(scores, digits):
     total = 0
     for row in scores.tolist():
         shown = row if digits is None else [f"{score:.{digits}f}" for score in row]
-        for first in range(30):
+        for first in range(27):
             total += sum(shown[first] == other for other in shown[first + 1 :])
     return total
 
@@ -914,11 +1048,11 @@ def count_tied_pairs(scores, digits):
 # each row repeats its first value, so baseline also has exact ties. In the
 # second, the Sigmoid is flatter than baseline: some of its scores tie at one
 # decimal, but no baseline scores do.
-OBSERVED_TIES = 0.2001001 + 0.00033 * np.arange(30.0)
-OBSERVED_TIES[29] = OBSERVED_TIES[0]
-OBSERVED_TIES = OBSERVED_TIES + 0.000013 * np.arange(12)[:, None]
+OBSERVED_TIES = 0.2001001 + 0.00033 * np.arange(27.0)
+OBSERVED_TIES[26] = OBSERVED_TIES[0]
+OBSERVED_TIES = OBSERVED_TIES + 0.000013 * np.arange(11)[:, None]
 HOLD_TIES = (
-    0.3685001 + 0.00049 * np.arange(30.0) + 0.000007 * np.arange(12)[:, None]
+    0.3685001 + 0.00049 * np.arange(27.0) + 0.000007 * np.arange(11)[:, None]
 )
 
 
@@ -954,7 +1088,7 @@ def test_tie_gate_compares_sigmoid_and_baseline_at_one_decimal(
     assert observed["baseline_ties"] == ties["baseline"]
     assert observed["sigmoid_ties"] == ties["sigmoid"]
     detail = result["reports"]["all"]["metrics"]["baseline"]["precision"]["one_decimal"]
-    assert detail["total_pairs"] == 12 * 435
+    assert detail["total_pairs"] == 11 * 351 == 3861
     assert result["distribution_gate"]["checks"] == {
         "in_band": True,
         "near_tail": True,
@@ -964,7 +1098,7 @@ def test_tie_gate_compares_sigmoid_and_baseline_at_one_decimal(
 
 
 def test_integer_ties_do_not_change_the_verdict(configs):
-    cosines = np.tile(np.linspace(0.34, 0.383, 30), (12, 1))
+    cosines = np.tile(np.linspace(0.34, 0.383, 27), (11, 1))
     _, result = assess(configs, cosines)
     metrics = result["reports"]["all"]["metrics"]
     integer = {n: m["precision"]["integer"]["tied_pairs"] for n, m in metrics.items()}
@@ -1055,8 +1189,9 @@ def test_one_ulp_parameter_change_is_invalid(configs, key):
 @pytest.mark.parametrize(
     "cosines",
     [
-        GOOD_COSINES[:, :29],
-        GOOD_COSINES[:11],
+        GOOD_COSINES[:, :26],
+        GOOD_COSINES[:10],
+        V1_COSINES,
         np.where(GOOD_COSINES == GOOD_COSINES[0, 0], np.nan, GOOD_COSINES),
         np.where(GOOD_COSINES == GOOD_COSINES[0, 0], 1.1, GOOD_COSINES),
     ],
@@ -1076,7 +1211,7 @@ def test_calibration_reference_never_changes_the_result(monkeypatch, tmp_path):
     assert before["calibration_reference"]["raw_cosine"]["count"] == 800
     for key in ("verdict", "accuracy", "distribution_gate", "reports", "parameters"):
         assert before[key] == after[key]
-    assert before["reports"]["all"]["raw_cosine"]["count"] == 360
+    assert before["reports"]["all"]["raw_cosine"]["count"] == 297
 
 
 def independent_summary(values):
@@ -1150,11 +1285,14 @@ def test_cli_end_to_end(tmp_path, capsys, no_fitting, kind, cosines, verdict):
     assert passed is (cosines is GOOD_COSINES)
     assert report["is_real_validation"] is (kind == REAL)
     assert report["v1_adopted"] is False
+    assert report["pre_registration_version"] == 2
+    assert report["input_sha256"]["queries-v2.json"] == cst.sha(vsi.QUERIES)
+    assert "queries.json" not in report["input_sha256"]
     assert report["semantic_quality"] == "not_evaluated"
     assert report["parameters"] == vsi.load_parameters()
     with (tmp_path / "out/scores.csv").open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
-    assert len(rows) == len({(r["query_id"], r["track_id"]) for r in rows}) == 360
+    assert len(rows) == len({(r["query_id"], r["track_id"]) for r in rows}) == 297
     assert list(rows[0]) == [
         "query_id",
         "group",
@@ -1163,25 +1301,28 @@ def test_cli_end_to_end(tmp_path, capsys, no_fitting, kind, cosines, verdict):
         "raw_rank",
         *vsi.load_parameters(),
     ]
-    for start in range(0, 360, 30):
-        block = rows[start : start + 30]
+    assert [row["query_id"] for row in rows[::27]] == QUERY_IDS
+    groups = [row["group"] for row in rows]
+    assert groups == ["current_event_input"] * 81 + ["post_nsu121_extended_input"] * 216
+    for start in range(0, 297, 27):
+        block = rows[start : start + 27]
         assert len({row["query_id"] for row in block}) == 1
-        assert [int(row["raw_rank"]) for row in block] == list(range(1, 31))
+        assert [int(row["raw_rank"]) for row in block] == list(range(1, 28))
         values = [float(row["raw_cosine"]) for row in block]
         assert values == sorted(values, reverse=True)
 
 
 def test_rank_follows_raw_cosine_when_display_scores_tie(tmp_path):
     # Every value is above 0.4, so the baseline score is always 100.
-    cosines = np.full((12, 30), 0.01)
-    cosines[0] = np.linspace(0.41, 0.6, 30)
+    cosines = np.full((11, 27), 0.01)
+    cosines[0] = np.linspace(0.41, 0.6, 27)
     bundle = write_bundle(tmp_path / "bundle", cosines=cosines)
     run_cli(bundle, tmp_path / "out")
     with (tmp_path / "out/scores.csv").open(newline="", encoding="utf-8") as stream:
-        rows = list(csv.DictReader(stream))[:30]
+        rows = list(csv.DictReader(stream))[:27]
     assert {float(row["baseline"]) for row in rows} == {100.0}
     assert [row["track_id"] for row in rows] == [
-        f"synthetic-{index:02d}" for index in reversed(range(30))
+        f"synthetic-{index:02d}" for index in reversed(range(27))
     ]
 
 
@@ -1255,7 +1396,7 @@ def test_share_and_tie_plots_start_at_zero(tmp_path, monkeypatch, configs, all_z
     pytest.importorskip("matplotlib")
     from matplotlib.figure import Figure
 
-    raw = np.array([np.roll(np.linspace(-0.05, 0.6, 30), q) for q in range(12)])
+    raw = np.array([np.roll(np.linspace(-0.05, 0.6, 27), q) for q in range(11)])
     scores, metrics = vsi.analyze(raw, configs)
     if all_zero:
         for result in metrics.values():
@@ -1297,6 +1438,43 @@ def test_share_and_tie_plots_start_at_zero(tmp_path, monkeypatch, configs, all_z
         for box in chart["boxes"]:
             assert area.x0 <= box.x0 < box.x1 <= area.x1
             assert area.y0 <= box.y0 < box.y1 <= area.y1
+
+
+@pytest.mark.parametrize(
+    "rows, tracks, total, pairs",
+    # The first size is the real one. The others catch text with fixed numbers.
+    [(11, 27, 297, 3861), (3, 20, 60, 570), (7, 9, 63, 252)],
+)
+def test_plot_text_shows_the_actual_counts(
+    tmp_path, monkeypatch, configs, rows, tracks, total, pairs
+):
+    pytest.importorskip("matplotlib")
+    from matplotlib.figure import Figure
+    from matplotlib.text import Text
+
+    raw = np.array([np.roll(np.linspace(-0.05, 0.6, tracks), q) for q in range(rows)])
+    scores, metrics = vsi.analyze(raw, configs)
+    calibration_raw = cst.load_evidence()[0]
+    texts = {}
+
+    def capture_text(figure, path, **_):
+        texts[path.name] = [item.get_text() for item in figure.findobj(Text)]
+
+    monkeypatch.setattr(Figure, "savefig", capture_text)
+    saved = vsi.plot_results(
+        tmp_path, "synthetic", raw, scores, metrics, calibration_raw, configs
+    )
+    assert list(texts) == saved and len(saved) == 6
+    size = f"{rows} queries x {tracks} tracks = {total} repeated, non-independent"
+    for name in saved:
+        assert sum(text.startswith(size) for text in texts[name]) == 1
+    assert "calibration reference (n=800)" in texts["01_raw_cosine.png"]
+    assert f"synthetic (n={total})" in texts["01_raw_cosine.png"]
+    title = f"Score distribution by query ({tracks} tracks each)"
+    assert any(text.endswith(title) for text in texts["04_query_boxplots.png"])
+    assert f"Share of {total} comparisons (%)" in texts["05_tail_shares.png"]
+    label = f"Tied pairs (% of {pairs} within-query pairs)"
+    assert label in texts["06_tie_rates.png"]
 
 
 def test_six_plots_are_written_and_labelled_synthetic(tmp_path):
