@@ -4,13 +4,16 @@ import copy
 import csv
 import hashlib
 import json
+import math
 import os
+import statistics
 import subprocess
 import sys
 
 import numpy as np
 import pytest
 
+from app.embedding import text_embedding
 from scripts.matching import compare_similarity_transforms as cst
 from scripts.matching import validate_sigmoid_independent as vsi
 
@@ -267,8 +270,8 @@ def make_parts(kind, cosines):
             "data_kind": kind,
             "repository_commit": "0" * 40,
             "queries_sha256": vsi.QUERIES_SHA256,
-            "audio_profile": dict(vsi.AUDIO_PROFILE),
-            "text_profile": dict(vsi.TEXT_PROFILE),
+            "audio_profile": copy.deepcopy(vsi.AUDIO_PROFILE),
+            "text_profile": copy.deepcopy(vsi.TEXT_PROFILE),
         },
         "audio": {
             "embeddings": audio.astype(np.float32),
@@ -510,6 +513,164 @@ def test_corrupt_npz_rejected_even_when_pinned(tmp_path):
     assert code == 1 and report["verdict"] == "INVALID"
 
 
+ISRC = "KRA381234567"
+ISRC_SPELLINGS = [ISRC, "kr-a38-12-34567", " KR A38 12 34567 "]
+
+
+def set_track_codes(first, second):
+    def edit(parts):
+        tracks = parts["manifest"]["tracks"]
+        tracks[0].update(first)
+        tracks[1].update(second)
+
+    return edit
+
+
+@pytest.mark.parametrize("spelling", ISRC_SPELLINGS)
+@pytest.mark.parametrize("field", ["isrc", "provider_track_id"])
+def test_same_isrc_on_two_tracks_rejected(tmp_path, spelling, field):
+    for index, (first, second) in enumerate(
+        [({"isrc": ISRC}, {field: spelling}), ({field: spelling}, {"isrc": ISRC})]
+    ):
+        edit = set_track_codes(first, second)
+        bundle = write_bundle(tmp_path / f"bundle-{index}", REAL, edit=edit)
+        with pytest.raises(ValueError, match="Duplicate ISRC"):
+            vsi.load_bundle(bundle)
+
+
+def test_same_isrc_as_provider_id_at_two_providers_rejected(tmp_path):
+    edit = set_track_codes(
+        {"provider_track_id": ISRC},
+        {"provider_track_id": ISRC, "provider": "Another Provider"},
+    )
+    bundle = write_bundle(tmp_path / "bundle", REAL, edit=edit)
+    with pytest.raises(ValueError, match="Duplicate ISRC"):
+        vsi.load_bundle(bundle)
+
+
+@pytest.mark.parametrize("spelling", ISRC_SPELLINGS)
+def test_one_track_may_repeat_its_own_isrc(tmp_path, spelling):
+    edit = set_track_codes({"isrc": ISRC, "provider_track_id": spelling}, {})
+    vsi.load_bundle(write_bundle(tmp_path / "bundle", REAL, edit=edit))
+
+
+def float32_steps(steps):
+    value = np.float32(1)
+    for _ in range(abs(steps)):
+        value = np.nextafter(value, np.float32(2 if steps > 0 else 0))
+    return value
+
+
+# float32 values step by 2**-23 above 1 and by 2**-24 below it. These are the
+# last values inside the 1e-6 limit and the first values outside it.
+@pytest.mark.parametrize(
+    "steps, accepted", [(8, True), (9, False), (-16, True), (-17, False)]
+)
+def test_audio_norm_limit_boundary(tmp_path, steps, accepted):
+    value = float32_steps(steps)
+    assert (abs(float(value) - 1) <= 1e-6) is accepted
+    assert 9e-7 < abs(float(value) - 1) < 1.1e-6
+
+    def single_value_row(array):
+        # The norm of a row with one nonzero value is exactly that value.
+        array = array.copy()
+        array[0] = 0
+        array[0, 1000] = value
+        return array
+
+    edit = array_edit("audio", "embeddings", single_value_row)
+    bundle = write_bundle(tmp_path / "bundle", REAL, edit=edit)
+    if accepted:
+        vsi.load_bundle(bundle)
+    else:
+        with pytest.raises(ValueError, match="audio: norm must be 1"):
+            vsi.load_bundle(bundle)
+
+
+IMPLEMENTATION = {
+    "package_version": text_embedding.CALIBRATION_MSCLAP_PACKAGE_VERSION,
+    "source_file_count": text_embedding.CALIBRATION_MSCLAP_SOURCE_FILE_COUNT,
+    "source_sha256": text_embedding.CALIBRATION_MSCLAP_SOURCE_SHA256,
+    "config_sha256": text_embedding.CALIBRATION_MSCLAP_CONFIG_SHA256,
+}
+WRONG_IMPLEMENTATION = {
+    "package_version": "1.3.2",
+    "source_file_count": IMPLEMENTATION["source_file_count"] + 1,
+    "source_sha256": "0" * 64,
+    "config_sha256": "0" * 64,
+}
+
+
+def test_profiles_pin_the_msclap_implementation():
+    for profile in (vsi.AUDIO_PROFILE, vsi.TEXT_PROFILE):
+        assert profile["msclap_implementation"] == IMPLEMENTATION
+
+
+@pytest.mark.parametrize("missing", [False, True])
+@pytest.mark.parametrize("field", IMPLEMENTATION)
+@pytest.mark.parametrize("profile", ["audio_profile", "text_profile"])
+def test_other_msclap_implementation_rejected(tmp_path, profile, field, missing):
+    def edit(parts):
+        # Setting every field keeps this test independent of the builder.
+        implementation = dict(IMPLEMENTATION)
+        if missing:
+            del implementation[field]
+        else:
+            implementation[field] = WRONG_IMPLEMENTATION[field]
+        parts["evidence"][profile]["msclap_implementation"] = implementation
+
+    bundle = write_bundle(tmp_path / "bundle", REAL, edit=edit)
+    with pytest.raises(ValueError, match=f"{profile} does not match"):
+        vsi.load_bundle(bundle)
+
+
+@pytest.mark.parametrize("profile", ["audio_profile", "text_profile"])
+def test_missing_msclap_implementation_rejected(tmp_path, profile):
+    def edit(parts):
+        parts["evidence"][profile].pop("msclap_implementation", None)
+
+    bundle = write_bundle(tmp_path / "bundle", REAL, edit=edit)
+    with pytest.raises(ValueError, match=f"{profile} does not match"):
+        vsi.load_bundle(bundle)
+
+
+def copy_first_row(array):
+    array = array.copy()
+    array[-1] = array[0]
+    return array
+
+
+def copy_first_row_with_negative_zero(array):
+    array = copy_first_row(array)
+    array[-1][array[-1] == 0] = -0.0
+    return array
+
+
+@pytest.mark.parametrize("change", [copy_first_row, copy_first_row_with_negative_zero])
+@pytest.mark.parametrize("kind", ["audio", "text"])
+def test_identical_embedding_rows_rejected(tmp_path, kind, change):
+    edit = array_edit(kind, "embeddings", change)
+    bundle = write_bundle(tmp_path / "bundle", REAL, edit=edit)
+    with pytest.raises(ValueError, match=f"{kind}: identical embedding rows"):
+        vsi.load_bundle(bundle)
+
+
+def test_only_exactly_identical_rows_are_rejected(tmp_path):
+    def scaled_text(array):
+        array = copy_first_row(array)
+        array[-1] *= 2
+        return array
+
+    def nearly_equal_audio(array):
+        array = copy_first_row(array)
+        array[-1, 0] = np.nextafter(array[-1, 0], np.float32(1))
+        return array
+
+    for kind, change in [("text", scaled_text), ("audio", nearly_equal_audio)]:
+        edit = array_edit(kind, "embeddings", change)
+        vsi.load_bundle(write_bundle(tmp_path / kind, REAL, edit=edit))
+
+
 # --- Development-data overlap ------------------------------------------------------
 
 
@@ -720,6 +881,88 @@ def test_gate_uses_all_360_and_groups_are_only_reported(configs):
     assert result["distribution_gate"]["checks"]["in_band"] is True
 
 
+def test_reports_name_the_query_of_every_row(configs):
+    cosines = GOOD_COSINES + 0.001 * np.arange(12)[:, None]
+    _, result = assess(configs, cosines)
+    ids = [f"Q{number:02d}" for number in range(1, 13)]
+    expected = {
+        "all": ids,
+        "current_event_input": ids[:4],
+        "post_nsu121_extended_input": ids[4:],
+    }
+    assert {n: r["query_ids"] for n, r in result["reports"].items()} == expected
+    for report in result["reports"].values():
+        for name, metrics in report["metrics"].items():
+            rows = [ids.index(query_id) for query_id in report["query_ids"]]
+            scores = cst.transform(cosines, configs[name])[rows]
+            means = [row["mean"] for row in metrics["query_distributions"]]
+            assert means == pytest.approx([row.mean() for row in scores], abs=1e-9)
+            assert len(set(means)) == len(rows)
+
+
+def count_tied_pairs(scores, digits):
+    """Count pairs one by one, without the code under test or np.round."""
+    total = 0
+    for row in scores.tolist():
+        shown = row if digits is None else [f"{score:.{digits}f}" for score in row]
+        for first in range(30):
+            total += sum(shown[first] == other for other in shown[first + 1 :])
+    return total
+
+
+# Steps are 0.0825 (observed) and 0.1225 (hold) baseline points. In the first,
+# each row repeats its first value, so baseline also has exact ties. In the
+# second, the Sigmoid is flatter than baseline: some of its scores tie at one
+# decimal, but no baseline scores do.
+OBSERVED_TIES = 0.2001001 + 0.00033 * np.arange(30.0)
+OBSERVED_TIES[29] = OBSERVED_TIES[0]
+OBSERVED_TIES = OBSERVED_TIES + 0.000013 * np.arange(12)[:, None]
+HOLD_TIES = (
+    0.3685001 + 0.00049 * np.arange(30.0) + 0.000007 * np.arange(12)[:, None]
+)
+
+
+@pytest.mark.parametrize(
+    "cosines, verdict", [(OBSERVED_TIES, "DISTRIBUTION_PASS"), (HOLD_TIES, "HOLD")]
+)
+def test_tie_gate_compares_sigmoid_and_baseline_at_one_decimal(
+    configs, cosines, verdict
+):
+    scores = {name: cst.transform(cosines, config) for name, config in configs.items()}
+    for values in scores.values():
+        # Far from rounding edges, so the last bits of np.exp cannot matter.
+        assert np.abs((10 * values) % 1 - 0.5).min() > 1e-6
+        assert np.abs(values % 1 - 0.5).min() > 1e-6
+    ties = {name: count_tied_pairs(values, 1) for name, values in scores.items()}
+    baseline = scores["baseline"]
+    others = [ties[name] for name in ties if name != "baseline"]
+    if verdict == "HOLD":
+        assert ties["baseline"] < ties["sigmoid"]
+        # Either wrong source would wrongly pass.
+        assert ties["sigmoid"] <= count_tied_pairs(baseline, 0)
+        assert ties["sigmoid"] <= ties["theoretical_linear"]
+        assert ties["sigmoid"] not in {
+            count_tied_pairs(scores["sigmoid"], digits) for digits in (None, 0)
+        }
+    else:
+        exact, integer = (count_tied_pairs(baseline, digits) for digits in (None, 0))
+        assert 0 < exact < ties["baseline"] < integer
+        assert ties["baseline"] not in others
+
+    _, result = assess(configs, cosines)
+    observed = result["distribution_gate"]["observed"]
+    assert observed["baseline_ties"] == ties["baseline"]
+    assert observed["sigmoid_ties"] == ties["sigmoid"]
+    detail = result["reports"]["all"]["metrics"]["baseline"]["precision"]["one_decimal"]
+    assert detail["total_pairs"] == 12 * 435
+    assert result["distribution_gate"]["checks"] == {
+        "in_band": True,
+        "near_tail": True,
+        "one_decimal_ties": verdict == "DISTRIBUTION_PASS",
+    }
+    assert result["verdict"] == verdict
+
+
 def test_integer_ties_do_not_change_the_verdict(configs):
     cosines = np.tile(np.linspace(0.34, 0.383, 30), (12, 1))
     _, result = assess(configs, cosines)
@@ -834,6 +1077,46 @@ def test_calibration_reference_never_changes_the_result(monkeypatch, tmp_path):
     for key in ("verdict", "accuracy", "distribution_gate", "reports", "parameters"):
         assert before[key] == after[key]
     assert before["reports"]["all"]["raw_cosine"]["count"] == 360
+
+
+def independent_summary(values):
+    """Mean, standard deviation and quantiles without NumPy statistics."""
+    values = sorted(values.ravel().tolist())
+
+    def quantile(percent):
+        position = (len(values) - 1) * percent / 100
+        low = math.floor(position)
+        high = min(low + 1, len(values) - 1)
+        return values[low] + (position - low) * (values[high] - values[low])
+
+    return [
+        statistics.fmean(values),
+        statistics.pstdev(values),
+        *(quantile(percent) for percent in (0, 5, 25, 50, 75, 95, 100)),
+    ]
+
+
+def test_calibration_difference_is_validation_minus_calibration(configs):
+    raw = GOOD_COSINES
+    # Lower and narrower than raw, so every raw difference must be positive.
+    calibration_raw = 0.04 + 0.5 * raw[:, :25]
+    scores = {name: cst.transform(raw, config) for name, config in configs.items()}
+    reference = vsi.calibration_reference(raw, scores, calibration_raw, configs)
+    result = reference["validation_minus_calibration"]
+    pairs = {"raw_cosine": (result["raw_cosine"], raw, calibration_raw)}
+    for name, config in configs.items():
+        old = cst.transform(calibration_raw, config)
+        pairs[name] = (result["scores"][name], scores[name], old)
+    assert set(result["scores"]) == set(configs)
+    for name, (actual, new, old) in pairs.items():
+        quantiles = actual["quantiles_percent"]
+        assert list(quantiles) == ["0", "5", "25", "50", "75", "95", "100"]
+        numbers = [actual["mean"], actual["population_std"], *quantiles.values()]
+        new, old = independent_summary(new), independent_summary(old)
+        expected = [a - b for a, b in zip(new, old)]
+        assert numbers == pytest.approx(expected, abs=1e-9)
+        if name in ("raw_cosine", "sigmoid"):
+            assert min(numbers) > 0
 
 
 # --- CLI ---------------------------------------------------------------------------

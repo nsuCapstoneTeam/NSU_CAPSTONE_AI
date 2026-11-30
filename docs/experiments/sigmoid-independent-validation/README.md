@@ -55,7 +55,7 @@ Calibration 원본은 기존 `load_evidence()`로 검증해 읽는다. 보고서
 5. 원본의 길이는 60초 이상이어야 한다. **디코딩한 원본의 한가운데에서 정확히 60초를 준비하고, 모델은 그중 처음 56초를 7초씩 겹치지 않게 8개로 나누어 사용한다.**
 6. 이용 권리, 출처표기, AI 생성 근거가 불확실하면 선택하지 않는다. 다른 장르나 AI 생성 음원으로 빈자리를 채우지 않는다.
 
-후보 조사에서는 20곡의 메타데이터를 확인했다. 장르당 3곡 기준으로 11곡이 부족하며, 특히 BALLAD와 TROT는 확인된 곡이 없다. **30곡을 확정하기 전에는 실제 검증을 실행할 수 없다.**
+후보 조사에서는 17곡의 메타데이터를 확인했다. RNB_SOUL의 초과분 1곡을 빼면 장르당 3곡 기준으로 쓸 수 있는 곡은 16곡이고 14곡이 부족하다. 특히 BALLAD, ACOUSTIC, TROT는 확인된 곡이 없다. **30곡을 확정하기 전에는 실제 검증을 실행할 수 없다.**
 
 ## 질의와 그룹
 
@@ -87,7 +87,7 @@ Calibration 원본은 기존 `load_evidence()`로 검증해 읽는다. 보고서
 - **상태:** `MAPPING_VERSION = 1`, `VERIFIED_MAPPING_VERSION = 0`. v1은 현재 구현이지만 **운영용으로 검증되지 않았다.**
 - **자동 테스트:** Spring의 `KeyphraseMappingVersionTest`에 고정된 v1 출력 SHA-256 `fe06985eced7883bafe69bb3e0fa6a3c2fc34846ec02c064f447d1742d1289b7`을 Python 테스트에서 다시 계산한다. 같은 규칙과 저장된 조건으로 12개 문장도 만들어 비교한다. 매핑 구현은 테스트에만 있다.
 - **확인하지 못한 것:** 이 테스트는 **규칙과 해시를 비교한 것이지 Java 실행 검증이 아니다.** JDK 25를 사용할 수 없었다. 해당 Spring commit의 main CI도 lint와 log-safety 테스트만 실행했다.
-- **바뀔 수 있는 문구:** 트로트, R&B, 템포, 소규모 공연장 문구가 보류 중이거나 바뀔 수 있다. Q02, Q04~Q08, Q10, Q12가 해당한다. 매핑이 바뀌면 **v1 결과를 새 버전의 결과로 보고하지 않는다.**
+- **바뀔 수 있는 문구:** 트로트, R&B, 템포, 소규모 공연장 문구가 보류 중이거나 바뀔 수 있다. Q02, Q04~Q08, Q10, Q12가 해당한다. 매핑이 바뀌면 **v1 결과를 새 버전의 결과로 보고하지 않는다.** 이 30곡의 결과를 본 뒤에 매핑이 바뀌면, 이 곡들을 새 버전의 독립 데이터로 계속 쓸 수 있는지 **다시 결정해야 한다.**
 - **이전에 사용한 질의:** Q07과 Q09는 NSUAI-54에서도 사용했다. 처음 쓰는 질의는 아니지만 Sigmoid 파라미터를 정하는 데는 쓰지 않았다.
 
 ## 판정 기준
@@ -136,6 +136,7 @@ Calibration 원본은 기존 `load_evidence()`로 검증해 읽는다. 보고서
 5개 변환 모두에 대해 전체 360건, Q01~Q04의 120건, Q05~Q12의 240건을 따로 보고한다.
 
 - 반올림 전, 소수점 첫째 자리, 정수의 동점률. **정수 동점률은 UI 참고용이며 통과 기준이 아니다.**
+- 각 보고서의 `query_ids`. 같은 보고서에 있는 질의별 목록은 모두 이 순서를 따른다.
 - 질의별 분포와 양 끝 점수 비율
 - Top1–Top5 점수 차이
 - 정확히 0점인 건수와 100점인 건수
@@ -169,7 +170,7 @@ Calibration 원본은 기존 `load_evidence()`로 검증해 읽는다. 보고서
 
 - **비어 있지 않은 문자열:** `track_id`, `title`, `artist`, `provider`, `provider_track_id`, `genre`, `source_url`, `license_url`
 - **`contributors`:** 참여자와 리믹스·샘플 원작자 이름의 배열. 없으면 `[]`
-- **`isrc`:** 올바른 ISRC 또는 `null`
+- **`isrc`:** 올바른 ISRC 또는 `null`. 공백, 하이픈, 대소문자 차이를 없앤 뒤 비교한다. `isrc`와 ISRC 형식의 `provider_track_id`를 함께 비교해 서로 다른 두 곡에 같은 코드가 있으면 거부한다. 한 곡의 두 필드가 같은 것은 허용한다.
 - **`source_sha256`, `prepared_sha256`:** 원본과 준비된 60초 음원의 SHA-256(소문자 64자리). 도구는 기록된 값만 검사하며 실제 음원과 대조하지 않는다.
 - **`identity_review`:** 사람이 확인한 기록
   - `result`: `no_overlap_found`
@@ -188,6 +189,8 @@ Calibration 원본은 기존 `load_evidence()`로 검증해 읽는다. 보고서
 | `text-embeddings.npz` | `embeddings` | `(12, 1024)`, `float32`, 유한값, 0이 아닌 norm |
 | | `query_ids`, `text_sha256` | `queries.json`의 값 및 순서와 일치 |
 
+같은 파일에 모든 값이 정확히 같은 임베딩 행이 있으면 생성 과정이나 ID가 뒤섞였을 수 있으므로 거부한다(`0.0`과 `-0.0`은 같은 값으로 본다). 유사도 기준은 쓰지 않는다. 따라서 **값이 조금만 다르거나, 방향은 같고 크기만 다른 행은 찾지 못한다.** 예를 들어 크기만 다른 텍스트 행은 거부하지 않는다.
+
 ID와 해시 배열은 object가 아닌 문자열 배열이어야 한다. raw cosine은 이 벡터들로부터 BLAS에 의존하지 않는 기존 binary64 `math.fsum` 방식으로 계산한다.
 
 ### `evidence.json`
@@ -199,10 +202,12 @@ ID와 해시 배열은 object가 아닌 문자열 배열이어야 한다. raw co
 | `repository_commit` | 임베딩 생성에 쓴 전체 commit SHA. 도구는 형식만 검사함 |
 | `queries_sha256` | 고정된 `queries.json` SHA-256: `63ba58470ed496be1e1eb754615985a84d7ee8b560381be351f8eb3c01b973e2` |
 | `sha256` | 다른 입력 파일 3개의 이름과 SHA-256 |
-| `audio_profile` | `model`, `model_version`, `checkpoint_revision`, `checkpoint_sha256`, `preprocessing_version` |
-| `text_profile` | `model`, `model_version`, `checkpoint_revision`, `checkpoint_sha256`, `generation_version`, `embedding_generation_profile` |
+| `audio_profile` | `model`, `model_version`, `checkpoint_revision`, `checkpoint_sha256`, `msclap_implementation`, `preprocessing_version` |
+| `text_profile` | `model`, `model_version`, `checkpoint_revision`, `checkpoint_sha256`, `msclap_implementation`, `generation_version`, `embedding_generation_profile` |
 
-두 profile은 `app/embedding`의 상수에서 만든 `AUDIO_PROFILE`, `TEXT_PROFILE`과 정확히 같아야 한다. 이 상수를 가져와도 모델은 로드되지 않는다. `data_kind`와 profile은 제공자가 선언한 값이므로, 도구가 실제 음원인지 또는 해당 모델로 생성했는지 증명하지는 못한다. 2단계 생성 기록을 따로 검토해야 한다.
+두 profile의 `msclap_implementation`에는 `package_version`, `source_file_count`, `source_sha256`, `config_sha256`만 있어야 한다. 생성 metadata에 있는 같은 이름의 값을 옮기고, 그 안의 `config_file`은 넣지 않는다.
+
+두 profile은 `app/embedding`의 상수에서 만든 `AUDIO_PROFILE`, `TEXT_PROFILE`과 정확히 같아야 한다. 이 상수를 가져와도 모델은 로드되지 않는다. `data_kind`와 profile(`msclap_implementation` 포함)은 제공자가 선언한 값이며 증명이 아니다. 도구는 실제 음원인지, 해당 모델과 MSCLAP 구현으로 생성했는지 증명하지 못한다. 2단계 생성 기록을 따로 검토해야 한다.
 
 ### 실행과 출력
 

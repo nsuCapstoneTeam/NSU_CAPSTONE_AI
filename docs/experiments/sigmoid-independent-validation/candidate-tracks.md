@@ -11,24 +11,24 @@
 
 | 장르 | METADATA_CONFIRMED | HOLD | EXCLUDED | 3곡 기준 부족분(확인 곡 기준) |
 | --- | ---: | ---: | ---: | ---: |
-| POP | 3 | 0 | 0 | 0 |
+| POP | 2 | 1 | 0 | 1 |
 | BALLAD | 0 | 2 | 1 | 3 |
 | ROCK | 3 | 0 | 0 | 0 |
 | HIPHOP | 2 | 4 | 0 | 1 |
 | RNB_SOUL | 4 | 1 | 0 | 0 |
 | JAZZ | 1 | 5 | 1 | 2 |
 | ELECTRONIC | 3 | 1 | 0 | 0 |
-| ACOUSTIC | 1 | 4 | 0 | 2 |
-| CLASSICAL | 3 | 1 | 1 | 0 |
+| ACOUSTIC | 0 | 5 | 0 | 3 |
+| CLASSICAL | 2 | 2 | 1 | 1 |
 | TROT | 0 | 1 | 0 | 3 |
-| **합계** | **20** | **19** | **3** | **11** |
+| **합계** | **17** | **22** | **3** | **14** |
 
-확인한 곡은 20곡이다. RNB_SOUL은 필요한 3곡보다 1곡 많으므로, 장르당 3곡 기준으로 쓸 수 있는 곡은 19곡이고 **11곡이 부족하다.** HOLD를 확인 곡으로 세거나, 다른 장르 또는 AI 생성 음원으로 빈자리를 채우지 않았다. 30곡을 채우지 못하면 실제 검증을 시작할 수 없다.
+확인한 곡은 17곡이다. RNB_SOUL은 필요한 3곡보다 1곡 많으므로, 장르당 3곡 기준으로 쓸 수 있는 곡은 16곡이고 **14곡이 부족하다.** HOLD를 확인 곡으로 세거나, 다른 장르 또는 AI 생성 음원으로 빈자리를 채우지 않았다. 30곡을 채우지 못하면 실제 검증을 시작할 수 없다.
 
 ## 상태 기준
 
 - `METADATA_CONFIRMED`: 제목, 아티스트, 출처, 명시적 라이선스, 장르 근거, 60초 이상의 길이를 공식 페이지에서 모두 확인했고 자동 중복이 없다. 취득 승인이나 AI 미사용의 증명은 아니다.
-- `HOLD`: 하나 이상의 근거가 부족하거나, NC·ND 조건이 있거나, 권리 확인이 더 필요하다.
+- `HOLD`: 하나 이상의 근거가 부족하거나, NC·ND 조건이 있거나, 권리 확인이 더 필요하다. 장르를 페이지에서 확인하지 못하고 추정만 했거나, 일반적인 이름뿐이라 아티스트 중복을 확인할 수 없는 경우도 포함한다.
 - `EXCLUDED`: 사용할 수 없는 이유를 확인했다.
 
 ## 공통 확인 사항
@@ -68,7 +68,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | POP-01 / METADATA_CONFIRMED | [50 Over The Speed Limit — HoliznaCC0](https://freemusicarchive.org/music/holiznacc0/power-pop/50-over-the-speed-limit/) | CC0 1.0 | 2:10 | Pop, Power-Pop, Synth Pop(그 외 Electronic 등) | FMA `No`, 2022-05-26 공개 | 연주곡. 여러 장르 표기 확인 |
 | POP-02 / METADATA_CONFIRMED | [Coming Home — Atch](https://freemusicarchive.org/music/atch/single/coming-home-1/) | CC BY 4.0 | 3:07 | Pop(그 외 Electronic, Lounge, Chill-out) | FMA `No`, 2022-11-28 공개 | 연주곡. 별도의 유료 상업 라이선스 안내도 있음 |
-| POP-03 / METADATA_CONFIRMED | [Uplifting Pop Rock — Music for Creators](https://freemusicarchive.org/music/fretbound/sports-rock-background-music/uplifting-pop-rock/) | CC BY 4.0 | 2:40 | Pop, Rock, Soundtrack | FMA `No`, 2025-08-27 공개 | URL에는 `fretbound`로 표시됨. 실제 창작자와 별칭 확인 필요 |
+| POP-03 / HOLD | [Uplifting Pop Rock — Music for Creators](https://freemusicarchive.org/music/fretbound/sports-rock-background-music/uplifting-pop-rock/) | CC BY 4.0 | 2:40 | Pop, Rock, Soundtrack | FMA `No`, 2025-08-27 공개 | 일반적인 이름과 URL의 `fretbound`만 있어 실제 창작자를 알 수 없음. 신원과 아티스트 중복을 확인할 수 없어 HOLD |
 
 ## BALLAD
 
@@ -108,7 +108,7 @@
 | RNB_SOUL-01 / METADATA_CONFIRMED | [This Land — Pierce Murphy](https://freemusicarchive.org/music/Pierce_Murphy/the-joke-isnt-funny-but-it-goes-like-this/this-land) | CC BY 4.0 | 2:22 | Soul-RnB(그 외 Blues, Jazz, Singer-Songwriter) | FMA `No`, 2022-02-12 공개 | 여러 장르 표기와 원곡 여부 확인 |
 | RNB_SOUL-02 / METADATA_CONFIRMED | [Soul Syrup — Ketsa](https://freemusicarchive.org/music/Ketsa/cc-by-free-to-use-for-anything/soul-syrup/) | CC BY 4.0 | 2:58 | Soul-RnB, Hip-Hop Beats | FMA `No`, 2025-03-23 공개 | 출처 문구: `Free to use in all projects WITH attribution.` 연주곡 |
 | RNB_SOUL-03 / METADATA_CONFIRMED | [Neo Soul — Mr Smith](https://freemusicarchive.org/music/mr-smith/a-new-roar/neo-soul/) | CC BY 4.0 | 2:36 | Soul-RnB, Soundtrack | FMA `No`, 2024-02-25 공개 | 연주곡 |
-| RNB_SOUL-04 / METADATA_CONFIRMED | [You can't deny — E_SoX feat. Coruscate](https://ccmixter.org/files/E_SoX/35762) | CC BY 3.0 | 3:23 | `soul`, `funk` 태그 | AI 표시 없음, 2012-02-18 등록. 미확인 | 리믹스. 페이지에 표시된 원본은 [Coruscate 35352](https://ccmixter.org/files/Coruscate/35352)와 [duckett 12824](https://ccmixter.org/files/duckett/12824)이며 모두 CC BY 3.0. 표시되지 않은 샘플 확인. RNB_SOUL-05와 함께 쓸 수 없음 |
+| RNB_SOUL-04 / METADATA_CONFIRMED | [You can't deny — E_SoX feat. Coruscate](https://ccmixter.org/files/E_SoX/35762) | CC BY 3.0 | 3:23 | `soul`, `funk` 태그 | AI 표시 없음, 2012-02-18 등록. 미확인 | 리믹스이며 원본은 두 단계로 확인했다. ① 곡 페이지(35762)의 원본 목록에는 [Coruscate 35352](https://ccmixter.org/files/Coruscate/35352)만 있다. 설명의 `The Duckett-Version will follow.`에는 링크가 없다. ② 35352 페이지의 원본 목록에 [duckett 12824](https://ccmixter.org/files/duckett/12824)가 있다. 12824 페이지에는 원본 목록이 없고, 35352가 이 곡을 사용했다고 나온다. 35352와 12824 페이지의 라이선스는 모두 CC BY 3.0. 표시되지 않은 샘플 확인. RNB_SOUL-05와 함께 쓸 수 없음 |
 | RNB_SOUL-05 / HOLD | [Slow Cooked Love — ScOmBer feat. coruscate](https://ccmixter.org/files/scomber/70631) | CC BY 4.0 | 2:58 | `r_n_b` 태그 | AI 표시 없음, 2026-02-22 등록. 미확인 | 원본 [50114](https://ccmixter.org/files/Coruscate/50114)는 CC BY 3.0, [70052](https://ccmixter.org/files/Coruscate/70052)는 CC BY 4.0. 70052에 쓰인 Clara Efrona와 MWIC 샘플, 퍼블릭 도메인 효과음의 출처와 권리는 미확인 |
 
 - E_SoX의 다른 버전 [You can't deny (Duckett's vox)](https://ccmixter.org/files/E_SoX/35772)는 CC BY-NC 3.0이고 `soul`이나 `r_n_b` 태그가 없어 후보로 세지 않았다.
@@ -142,7 +142,7 @@
 
 | ID / 상태 | 제목 — 아티스트 / 공식 출처 | 라이선스 | 길이 | 장르 근거 | AI 근거 | 비고와 수동 확인 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ACOUSTIC-01 / METADATA_CONFIRMED | [Tick Tock (Instrumental Version) — Josh Woodward](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine/JoshWoodward-TickTock-NoVox/) | CC BY 4.0(버전은 링크로 확인) | 3:09 | Folk, Singer-Songwriter(그 외 Pop). `Acoustic` 표기는 없음 | FMA `No`, 2014-07-25 공개 | 제목은 연주곡이지만 페이지 표시는 `Instrumental No`라서 보컬 여부 확인. 장르가 acoustic folk에 맞는지도 확인 |
+| ACOUSTIC-01 / HOLD | [Tick Tock (Instrumental Version) — Josh Woodward](https://freemusicarchive.org/music/Josh_Woodward/The_Beautiful_Machine/JoshWoodward-TickTock-NoVox/) | CC BY 4.0(버전은 링크로 확인) | 3:09 | Folk, Singer-Songwriter(그 외 Pop). `Acoustic` 표기는 없음 | FMA `No`, 2014-07-25 공개 | 어쿠스틱 근거가 없고, 제목의 `Instrumental Version`과 페이지의 `Instrumental No`가 서로 다르므로 HOLD |
 | ACOUSTIC-02 / HOLD | [봄여름가을겨울 — 저작자 김욱](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13048742&menuNo=200020) | CC BY 4.0 | 2:06 | `어쿠스틱`, `키보드` 키워드. 포크 근거 없음 | AI 언급 없음, 2016-06 창작. 미확인 | 실연자와 acoustic folk 여부 미확인 |
 | ACOUSTIC-03 / HOLD | [Joker — 저작자 오정석](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13243516&menuNo=200020) | CC BY 4.0 | 2:17 | 설명에 어쿠스틱 기타 솔로. 분류는 `기타 음악`, 포크 근거 없음 | AI 언급 없음, 2019-10-21 창작. 미확인 | 실연자와 acoustic folk 여부 미확인 |
 | ACOUSTIC-04 / HOLD | [Country Stomp — Serjilio](https://freemusicarchive.org/music/serjilio/single/country-stomp/) | CC BY-NC-ND 4.0 | 3:00 | Country, Folk, Acoustic | FMA `No`, 2026-11-17 공개 | NC·ND |
@@ -155,8 +155,8 @@
 | ID / 상태 | 제목 — 아티스트 / 공식 출처 | 라이선스 | 길이 | 장르 근거 | AI 근거 | 비고와 수동 확인 |
 | --- | --- | --- | --- | --- | --- | --- |
 | CLASSICAL-01 / METADATA_CONFIRMED | [THE PRESSURE OF REVELATION (solo piano, dark, moody) — Soularflair](https://freemusicarchive.org/music/Soularflair/cc-by-free-to-use-for-anything-1/the-pressure-of-revelation-solo-piano-dark-moody) | CC BY 4.0 | 3:05 | Classical, Piano | FMA `No`, 2025-05-10 공개 | 출처 문구: `Music by Soularflair (The Pressure Of Revelation).` 사용하면 알려 달라는 요청이 있음(연락하지 않음) |
-| CLASSICAL-02 / METADATA_CONFIRMED | [Goldberg Variations, BWV 988: Aria — Kimiko Ishizaka](https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_J.S._Bach-_-Open-_Goldberg_Variations,_BWV_988_(Piano)_-_01_Aria.mp3) | CC0 1.0 | 5:00 | 바흐의 피아노곡. 별도 장르 항목은 없음 | AI 언급 미확인, 2012년 | [공식 프로젝트 페이지](https://opengoldbergvariations.org/)에서 연주자와 자유로운 이용 안내를 확인했으나 CC0 표기는 없었다. Kimiko Douglass-Ishizaka 표기도 확인 |
-| CLASSICAL-03 / METADATA_CONFIRMED | [Piano Sonata No. 14 in C Minor, K. 457 — La Pianista](https://commons.wikimedia.org/wiki/File:Mozart_-_Piano_Sonata_No._14.ogg) | 연주 CC0 1.0, 작곡은 퍼블릭 도메인 표시 | 4:14 | 모차르트 피아노 소나타 분류 | AI 언급 미확인, 2010-06-09 녹음 | 업로더의 직접 제작물로 표시됨. 가명의 실제 연주자와 악장 확인 |
+| CLASSICAL-02 / METADATA_CONFIRMED | [Aria(앨범 The Open Goldberg Variations) — Kimiko Ishizaka](https://freemusicarchive.org/music/Kimiko_Ishizaka/The_Open_Goldberg_Variations/KIMIKO_ISHIZAKA_-_Goldberg_Variations_BWV_988_-_01_-_Aria__44k-24b) | CC0 1.0 | 4:59 | FMA의 장르 항목 `Classical` | FMA `No`, 2012-05-29 공개 | 장르와 CC0의 근거는 모두 이 FMA 곡 페이지다. [공식 프로젝트 페이지](https://opengoldbergvariations.org/)에는 연주자가 피아니스트 Kimiko Ishizaka이고 `free of copyright (all uses allowed)`라고 나오지만 장르와 CC0 표기는 없다. [Commons 사본](https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_J.S._Bach-_-Open-_Goldberg_Variations,_BWV_988_(Piano)_-_01_Aria.mp3)은 다른 사람이 올린 것이며 CC0 표기는 있지만 장르는 없다. FMA의 `Instrumental No`는 피아노 연주라는 설명과 맞지 않아 확인 필요. Kimiko Douglass-Ishizaka라는 표기도 확인 |
+| CLASSICAL-03 / HOLD | [Piano Sonata No. 14 in C Minor, K. 457 — La Pianista](https://commons.wikimedia.org/wiki/File:Mozart_-_Piano_Sonata_No._14.ogg) | Commons `Performance` 항목의 연주 CC0 1.0, 작곡은 퍼블릭 도메인 표시 | 4:14 | 작품 시기 항목의 `Classical period (First Viennese School)`. 음원 장르 항목은 없음 | AI 언급 미확인, 2010-06-09 녹음 | 출처는 업로더의 `Own work`. 일반적인 가명뿐이라 신원과 아티스트 중복을 확인할 수 없고, 어떤 악장인지도 나와 있지 않아 HOLD |
 | CLASSICAL-04 / HOLD | [Klavierstücke, op. 118, II. Intermezzo — 연주자 미확인(Musopen)](https://commons.wikimedia.org/wiki/File:Johannes_Brahms_-_klavierstucke,_op._118_-_ii._intermezzo.ogg) | 작곡·녹음 퍼블릭 도메인 표시 | 5:28 | Commons 피아노 클래식 분류 | AI 언급 미확인, 2008-01-23 등록 | 연주자 미확인. Musopen 원본 페이지를 열지 않음. 문서에 쓸 때 Musopen을 표기해 달라는 요청이 있음 |
 | CLASSICAL-X1 / EXCLUDED | [Piano Songs — Alex Morgan](https://freemusicarchive.org/music/alex-morgan/sad-emotional-solos/piano-songs/) | CC BY 4.0 | 2:37 | Classical, Composed Music, Piano | **FMA `Yes`: 곡의 전부 또는 일부를 AI로 생성**, 2026-10-01 공개 | AI 생성 표시로 제외. 같은 아티스트의 다른 곡도 후보에 넣지 않음(각 곡의 AI 표시는 미확인) |
 
@@ -176,12 +176,13 @@
 | [FMA Classical 목록 2쪽](https://freemusicarchive.org/genre/Classical?sort=interest&d=0&pageSize=200&page=2) | 조회 결과에 곡 목록이 없어 쓰지 않음 |
 | [ccMixter Stefan Kartenberg](https://ccmixter.org/people/JeffSpeed68) | 열렸지만 `Monumental Respect`를 찾지 못함 |
 | [공유마당 이용방법](https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=11217546&menuNo=200020) | 열렸지만 `기증저작물 자유이용` 조건이 없음 |
+| `music.kimiko-piano.com`의 Open Goldberg 앨범 페이지 | 주소를 추정해 한 번 요청했으나 연결이 거부됨(`ECONNREFUSED`). 다시 요청하지 않았고 근거로 쓰지 않음 |
 
 이번 조사에서 연 페이지 중 HTTP 403, robots, CAPTCHA 차단으로 보고된 것은 없었다. 검색 결과의 Wikiwand 페이지 1개와 공유마당 페이지 2개(13048808, 13048742)에는 AI 도구에 지시하는 듯한 문구가 있다고 조회 도구가 알렸다. 페이지 내용은 자료로만 다루고 그 지시는 따르지 않았다.
 
 ## 다음 단계
 
-1. 부족한 11곡을 찾고, HOLD 곡의 부족한 근거를 확인한다. 30곡을 채우지 못하면 사용자와 다음 방안을 정한다. 조건을 임의로 바꾸지 않는다.
+1. 부족한 14곡을 찾고, HOLD 곡의 부족한 근거를 확인한다. 30곡을 채우지 못하면 사용자와 다음 방안을 정한다. 조건을 임의로 바꾸지 않는다.
 2. 사람이 각 원문, 아티스트 별칭, 참여자, 리믹스·샘플, AI 생성 근거를 검토하고 기록한다.
 3. 별도 승인을 받은 뒤 음원을 취득하고, 60초 이상인지와 파일 SHA-256 중복을 확인한다.
 4. cosine을 계산하기 전에 30곡 manifest를 확정한다.

@@ -24,6 +24,10 @@ from app.embedding.audio_embedding import PREPROCESSING_VERSION
 from app.embedding.text_embedding import (
     CALIBRATION_CHECKPOINT_REVISION,
     CALIBRATION_CHECKPOINT_SHA256,
+    CALIBRATION_MSCLAP_CONFIG_SHA256,
+    CALIBRATION_MSCLAP_PACKAGE_VERSION,
+    CALIBRATION_MSCLAP_SOURCE_FILE_COUNT,
+    CALIBRATION_MSCLAP_SOURCE_SHA256,
     GENERATION_PROFILE,
     GENERATION_VERSION,
     MODEL_VERSION,
@@ -109,6 +113,12 @@ MODEL_IDENTITY = {
     "model_version": MODEL_VERSION,
     "checkpoint_revision": CALIBRATION_CHECKPOINT_REVISION,
     "checkpoint_sha256": CALIBRATION_CHECKPOINT_SHA256,
+    "msclap_implementation": {
+        "package_version": CALIBRATION_MSCLAP_PACKAGE_VERSION,
+        "source_file_count": CALIBRATION_MSCLAP_SOURCE_FILE_COUNT,
+        "source_sha256": CALIBRATION_MSCLAP_SOURCE_SHA256,
+        "config_sha256": CALIBRATION_MSCLAP_CONFIG_SHA256,
+    },
 }
 AUDIO_PROFILE = {**MODEL_IDENTITY, "preprocessing_version": PREPROCESSING_VERSION}
 TEXT_PROFILE = {
@@ -293,7 +303,12 @@ def validate_tracks(tracks):
         len({provider_key(track) for track in tracks}) == len(tracks),
         "Duplicate provider and provider_track_id",
     )
-    codes = [code for track in tracks for code in isrcs(track["isrc"])]
+    # isrcs() returns a set, so one track may have its own code in both fields.
+    codes = [
+        code
+        for track in tracks
+        for code in isrcs(track["isrc"], track["provider_track_id"])
+    ]
     require(len(set(codes)) == len(codes), "Duplicate ISRC")
     require(
         Counter(track["genre"] for track in tracks)
@@ -331,6 +346,11 @@ def load_vectors(data, name, shape, identities):
     require(np.isfinite(vectors).all(), f"{name}: values must be finite")
     norms = np.linalg.norm(vectors.astype(np.float64), axis=1)
     require((norms > 0).all(), f"{name}: zero vector norm")
+    # Adding 0.0 turns -0.0 into 0.0, so equal rows also have equal bytes.
+    require(
+        len({row.tobytes() for row in vectors + np.float32(0)}) == len(vectors),
+        f"{name}: identical embedding rows",
+    )
     return vectors, norms
 
 
@@ -533,11 +553,20 @@ def assess(raw, configs, kind, independent):
         "baseline_ties": metrics["baseline"]["precision"]["one_decimal"]["tied_pairs"],
     }
     gate = distribution_gate(**observed)
-    reports = {"all": {"raw_cosine": describe(raw), "metrics": metrics}}
-    query_groups = [query["group"] for query in load_queries()["queries"]]
+    queries = load_queries()["queries"]
+    # Every per-query list in a report follows the order of its query_ids.
+    reports = {
+        "all": {
+            "query_ids": [query["query_id"] for query in queries],
+            "raw_cosine": describe(raw),
+            "metrics": metrics,
+        }
+    }
     for group in GROUPS:
-        part = raw[[value == group for value in query_groups]]
+        rows = [q for q, query in enumerate(queries) if query["group"] == group]
+        part = raw[rows]
         reports[group] = {
+            "query_ids": [queries[q]["query_id"] for q in rows],
             "raw_cosine": describe(part),
             "metrics": analyze(part, configs)[1],
         }
