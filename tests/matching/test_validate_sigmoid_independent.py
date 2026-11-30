@@ -1250,6 +1250,55 @@ def test_missing_plot_library_is_reported(tmp_path, monkeypatch):
     assert not list((tmp_path / "out").glob("*.png"))
 
 
+@pytest.mark.parametrize("all_zero", [True, False])
+def test_share_and_tie_plots_start_at_zero(tmp_path, monkeypatch, configs, all_zero):
+    pytest.importorskip("matplotlib")
+    from matplotlib.figure import Figure
+
+    raw = np.array([np.roll(np.linspace(-0.05, 0.6, 30), q) for q in range(12)])
+    scores, metrics = vsi.analyze(raw, configs)
+    if all_zero:
+        for result in metrics.values():
+            for key in ("le_one_count", "ge_99_count", "zero_count", "hundred_count"):
+                result[key] = 0
+            for detail in result["precision"].values():
+                detail["tie_rate"] = 0.0
+
+    charts = {}
+
+    def capture_axes(figure, path, **kwargs):
+        if path.name.startswith(("05_", "06_")):
+            # Measure the final layout, when the chart would be saved.
+            figure.set_dpi(kwargs["dpi"])
+            figure.canvas.draw()
+            (ax,) = figure.axes
+            charts[path.name] = {
+                "ylim": ax.get_ylim(),
+                "heights": [float(bar.get_height()) for bar in ax.patches],
+                "labels": [text.get_text() for text in ax.texts if text.get_visible()],
+                "area": ax.get_window_extent(),
+                "boxes": [text.get_window_extent() for text in ax.texts],
+            }
+
+    monkeypatch.setattr(Figure, "savefig", capture_axes)
+    vsi.plot_results(tmp_path, "synthetic", raw, scores, metrics, raw, configs)
+    lower_limits = {name: chart["ylim"][0] for name, chart in charts.items()}
+    assert lower_limits == {"05_tail_shares.png": 0, "06_tie_rates.png": 0}
+    for name, digits, count in [
+        ("05_tail_shares.png", 1, 20),
+        ("06_tie_rates.png", 2, 15),
+    ]:
+        chart, heights = charts[name], charts[name]["heights"]
+        assert len(heights) == count
+        assert (max(heights) == 0) == all_zero
+        assert max(heights) < chart["ylim"][1] <= 100
+        assert chart["labels"] == [f"{height:.{digits}f}" for height in heights]
+        area = chart["area"]
+        for box in chart["boxes"]:
+            assert area.x0 <= box.x0 < box.x1 <= area.x1
+            assert area.y0 <= box.y0 < box.y1 <= area.y1
+
+
 def test_six_plots_are_written_and_labelled_synthetic(tmp_path):
     pytest.importorskip("matplotlib")
     image = pytest.importorskip("PIL.Image")

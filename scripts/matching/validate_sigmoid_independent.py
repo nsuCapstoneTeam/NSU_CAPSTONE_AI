@@ -698,7 +698,9 @@ def plot_results(output, kind, raw, scores, metrics, calibration_raw, configs):
             )
             ax.bar_label(bars, fmt=text, fontsize=7, padding=2)
         ax.set_xticks(x, names)
-        ax.margins(y=0.15)
+        # Rates cannot be negative. Keep room for labels, even when all are zero.
+        highest = max(max(values) for values in series.values())
+        ax.set_ylim(0, 1.15 * highest or 1)
         ax.grid(axis="y")
         ax.legend(frameon=False, ncols=len(series), loc="lower left", bbox_to_anchor=(0, 1))
 
