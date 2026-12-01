@@ -54,7 +54,7 @@
 - Spring의 추천 진입 경로는 행사 추천과 검색창 즉시 추천(NSU-122, 메인 SSOT v1.17) 두 가지다. 행사 추천은 등록 후 발급된 `eventId`로 본문 없는 요청을 보내며, Spring이 등록자·상태를 확인하고 한 행사 snapshot에서 Eligibility와 AI 입력을 구성한다. 검색창 즉시 추천의 세부 정책은 NSU-122 설계에서 정한다. 두 경로의 AI 계약은 같다. 세부 흐름과 AI 계약 경계는 [현재 AI 작업 기준](api/CLAP_RECOMMENDATION_DIRECTION.md)을 따른다.
 - Spring은 입력 ACTIVE 후보를 임의로 자르지 않는다. 숫자 입력 최대치는 NSUAI-15의 성능·메모리·동시성 실측 후 결정하며, 결과 반환 상한 100곡과 구분한다. 상한 초과 시 503/경보를 사용하며 임의 분할 호출을 하지 않는다.
 - Spring은 rank/order 연속성, 중복, 후보 범위, 결과 개수, 0~100 점수 및 표시 점수 단조성을 확인한다. raw cosine은 Spring 계약에 포함하지 않으므로 raw cosine 순위 검증은 AI 쪽이 담당한다.
-- 외부 결과 의미는 단일 `resultVersion`으로 식별한다. model/checkpoint, generation/preprocessing, transformation/calibration, 상세 분석 버전은 AI 내부에서 나눠 추적한다. 016에 따라 AI는 검색 입력을 해석하지 않으므로 예전의 요청 해석 항목은 추적 대상에서 제외한다. `mappingVersion`은 Spring이 따로 저장한다. `resultVersion`의 문자열 형식은 017에서 확정했고, 발급은 구현하지 않았으며 규칙은 미정이다.
+- 외부 결과 의미는 단일 `resultVersion`으로 식별한다. model/checkpoint, generation/preprocessing, transformation/calibration, 상세 분석 버전은 AI 내부에서 나눠 추적한다. 012가 함께 적은 요청 해석 버전은 AI가 입력을 해석하던 흐름의 항목이다. 016 이후 AI는 검색 입력을 해석하지 않으므로 현재 흐름에는 이 버전을 매길 해석 처리가 없다. `mappingVersion`은 Spring이 따로 저장한다. `resultVersion`의 문자열 형식은 017에서 확정했고, 발급은 구현하지 않았으며 규칙은 미정이다.
 - 정책·용어는 [Linear 서버 협의](https://linear.app/nsu-capstone/document/000-server-agreements-목록-7e0bf3793fd3)의 Accepted 문서와 [용어집](https://linear.app/nsu-capstone/document/용어집-context-475370673105)을 먼저 확인한다.
 - [Accepted 009](https://linear.app/nsu-capstone/document/009-종합-적합도의-항목-구성-85e281c843cd)는 평균 순위 범위에서 Superseded다. BPM/Rhythm은 추출·요청 비교 상세 정보로 유지되며 음악 순위 점수가 아니다. 공연 형태 Hard Filter는 유지한다.
 - [Accepted 012](https://linear.app/nsu-capstone/document/012-clap-음악-유사도-기반-곡-추천-흐름-c7c809f92cba)는 005의 retrieval 50~100/Backend Top10과 008의 별도 AI Explanation API 범위도 대체한다. 005의 ACTIVE 후보 쌍·revision 비교·Trust/Risk 분리 원칙은 유지한다. 010은 유지한다. 011은 Superseded 상태를 유지하고, 013은 Proposed 별도 협의로 남는다.
@@ -205,7 +205,7 @@ Cosine Similarity
 Audio 공통 생성기는 승인된 [ADR-0007](adr/ADR-0007-audio-highlight-embedding-strategy.md)의
 56~60초 inclusive validation 및 고정 8 chunk 대표 벡터 생성 정책을 적용합니다.
 실제 권리 확인 Phase A 6곡의 MSCLAP 생성 경로 기술 검증과 [전용 PostgreSQL/pgvector 통합 검증](experiments/audio-embedding-postgres-validation/README.md)은 완료했습니다. 별도의 50곡 calibration cohort Audio/Text Embedding·raw cosine·청취 분석도 완료했으며 자세한 결과는 [calibration 기록](experiments/audio-similarity-calibration/README.md)에 있습니다.
-음악 입력은 동기로 처리합니다. Spring 업무 API 구현은 Accepted 012/014 정책을 기준으로 후속 진행하며, 내부 DTO의 미정 계약을 이 Roadmap에서 새로 확정하지 않습니다.
+음악 입력은 동기로 처리합니다. Spring 업무 API 구현은 Accepted 012·014의 유지 범위와 015~018을 기준으로 후속 진행합니다. 확정된 추천 요청·응답은 015·017과 [OpenAPI](api/openapi.yaml)를 따르며 구현은 남아 있습니다. 남은 TBD는 이 Roadmap에서 정하지 않습니다.
 [저장 안내](guides/EMBEDDING_STORAGE.md), [DB 검색 검증](guides/DATABASE_AUDIO_SEARCH.md)을 참고합니다.
 Text Embedding 생성(NSUAI-41)과 저장/profile 호환성(NSUAI-42)은 구현 완료했습니다. 영어 입력 경로의 근거와 Spring predefined mapping 결정은 확보했지만 mapping 및 AI 업무 API는 구현 전입니다. 과거 Held-out24는 한국어 사용자 입력을 Qwen structured pipeline이 MSCLAP용 영어 의미로 해석한 개발 평가이며 서비스 경로나 한국어/영어 직접 입력 비교가 아닙니다. Spring 업무 API 연결, 백엔드 ID/FK·revision lifecycle과 오류 기록·자동 재처리는 별도 미완료 범위입니다.
 Phase 3 전체 완료를 의미하지 않습니다.
