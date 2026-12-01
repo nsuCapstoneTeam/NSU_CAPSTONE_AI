@@ -1,5 +1,13 @@
 # 백엔드 전달용 Audio 동기 연동 계약
 
+> **2026-12-01 갱신 — 내용의 상태를 다음과 같이 구분한다.**
+>
+> - **합의:** `musicId`와 `audioRevision`은 Accepted [015](https://linear.app/nsu-capstone/document/015-audiorevision-타입이름증가-규칙과-musicid-타입-75e01dadc3f4)를 따른다. Audio 등록·상태·삭제는 [019](https://linear.app/nsu-capstone/document/019-audio-embedding-등록상태-조회논리-삭제-api-8428a04cba48), ACTIVE 통지와 이전 revision 정리는 [020](https://linear.app/nsu-capstone/document/020-active-전환-통지와-이전-revision-정리-600c19112960), Health는 [021](https://linear.app/nsu-capstone/document/021-ai-서버-health와-readiness-e447c70d8054)에서 협의한다. 세 문서는 Proposed이며 각 문서의 "기존 합의 원칙"만 합의된 내용이다.
+> - **Backend 제안:** 019~021의 "Backend 신규 제안"은 AI 측 동의를 기다리고 있다. 임시값은 구현 기준이 아니므로 여기에 옮기지 않는다.
+> - **예전 AI 제안:** 이 문서의 경로·필드·오류·조회 방식 가운데 위 합의에 포함되지 않은 내용은 예전 AI 제안이며 계약이 아니다.
+>
+> 합의는 구현 완료를 뜻하지 않는다. 업무 HTTP API, ACTIVE 통지, 물리 정리는 구현하지 않았고 현재 Health 응답도 바꾸지 않았다.
+
 > 현행 원본 버전 명칭은 `audioRevision`이며 과거 `source_version` 제안과 같은 개념이다. 별도 runtime 필드로 유지하지 않는다. 아래 과거 제안의 HTTP 경로·상태 흐름은 구현 완료를 뜻하지 않으며 최신 017의 계약과 구분한다. 내부 UUIDv7 PK는 Backend wire 필드가 아니다.
 
 > 현행 추천 HTTP 계약은 [Accepted 017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)을 따른다. 012의 ranking 원칙과 016의 Spring canonical 입력 책임을 유지하며, 업무 HTTP 구현 완료를 뜻하지 않는다.
@@ -21,8 +29,8 @@ AI는 임베딩·처리 상태·생성 조건을 관리한다. 개인정보를 �
 
 | 식별 정보 | 의미 |
 | --- | --- |
-| musicId / music_id | API/JSON은 musicId, DB는 music_id. AI 내부 저장은 text이며 1~200자·앞뒤 공백 금지 규칙 유지. wire type은 017의 미확정 범위와 구분 |
-| audioRevision / audio_revision | API/JSON은 audioRevision, DB는 audio_revision. Backend가 발급하는 1 이상의 원본 Audio revision이며 AI는 발급·증가시키지 않음 |
+| musicId / music_id | API/JSON은 musicId, DB는 music_id. AI 내부 저장은 text이며 1~200자·앞뒤 공백 금지 규칙 유지. 외부 형식과 API 경계 검사는 015를 따르며 검사는 미구현. 내부 저장 규칙과 별개 |
+| audioRevision / audio_revision | API/JSON은 audioRevision, DB는 audio_revision. Backend가 발급하는 1 이상의 원본 Audio revision이며 AI는 발급·증가시키지 않음. JSON과 multipart의 표현은 015를 따름 |
 | source_sha256 | 정확한 source 파일 bytes의 SHA-256. 전역 unique가 아니며 같은 music_id + audio_revision의 SHA 불일치는 conflict |
 | generation_profile / generation_profile_sha256 | model·checkpoint·전처리·생성 조건 JSON과 결정적인 SHA-256. audioRevision과 독립이며 같은 revision에 여러 profile 보존 가능 |
 | attempt_id | stale 재처리 시 이전 시도의 결과 반영을 막기 위한 처리 소유권 식별값 제안 |
@@ -64,7 +72,7 @@ v2 ready는 백엔드 ACTIVE와 다르다. AI 생성 성공만으로 v1을 덮�
 - 음악 자체 삭제는 삭제 revision을 기록하고 해당 음악 벡터를 검색에서 제거한다. 삭제 기록은 유지해 과거 시도의 재등록을 막는다.
 - 같은 삭제 요청은 중복 반영하지 않고 오래된 삭제 요청은 최신 revision을 제거하지 못하도록 한다.
 
-활성 확인/정리 엔드포인트·확인 데이터·유예 기간·검색 재시도 규칙은 아직 미정이다.
+활성 확인/정리 엔드포인트·확인 데이터·유예 기간·검색 재시도 규칙은 아직 미정이며 [020](https://linear.app/nsu-capstone/document/020-active-전환-통지와-이전-revision-정리-600c19112960)(Proposed)에서 협의한다.
 이미 시작한 검색까지 항상 성공한다는 보장은 이 세부 정책을 구현·검증한 후 판단한다.
 
 ## 4. 상태·timeout·stale 재처리
@@ -100,7 +108,7 @@ AI 후보 오류의 HTTP status/code·retryable 값·invalid pair 및 reason의 
 내부 primitive는 빈 후보에 빈 목록을 반환하지만 HTTP 빈 후보 정책은 017의 TBD로 유지한다. 후보 제한을 생략하거나 전체 DB 검색으로 fallback하지 않는다.
 Spring의 호출 중 ACTIVE 변경 등 사후 재검증은 AI 응답 자체의 후보 범위·개수 검사 이후 수행하는 책임과 구분한다.
 
-현행 추천 요청의 후보 field 이름은 017을 따른다. 아래 식별자 값은 구조 설명용이며 wire type 확정을 뜻하지 않는다. multipart 후보 전달은 과거 제안이다.
+현행 추천 요청의 후보 field 이름은 017을 따른다. 아래 `musicId`는 구조만 보여 주는 예시로 015의 형식에 맞지 않는다. 실제 형식은 015와 [OpenAPI](openapi.yaml)를 따른다. multipart 후보 전달은 과거 제안이다.
 
 ```json
 [
@@ -111,7 +119,7 @@ Spring의 호출 중 ACTIVE 변경 등 사후 재검증은 AI 응답 자체의 �
 
 기존 CLI Top5는 Audio 연동 확인용이다. Accepted 012에 따라 Spring은 통과한 모든 ACTIVE 후보 쌍을 AI에 전달하고, AI는 raw cosine 순위로 최대 100곡을 반환한다. 입력 후보 최대치는 NSUAI-15에서 성능·메모리·동시성 실측 후 결정하며 결과 반환 상한 100곡과 구분한다. Spring은 응답 순서를 재정렬하지 않는다.
 AI의 raw cosine 순위는 AI 측에서 검증한다. Spring은 rank/order 연속성, 중복, 후보 범위, 결과 개수, 0~100 점수 유효성 및 표시 점수의 단조성을 확인하며 raw cosine은 Spring 계약에 포함하지 않는다.
-AI 추천 결과의 API field는 017의 musicId·audioRevision·rank·resultVersion을 따르며 미확정 wire type·상세 schema는 그대로 남긴다. 외부 `resultVersion`은 하나이며 AI 내부 model/checkpoint, Embedding generation/preprocessing, transformation/calibration 및 상세 분석 정보와 구분한다. 검색 입력 의미와 predefined mapping은 Spring 책임이다.
+AI 추천 결과의 API field는 017의 musicId·audioRevision·rank·resultVersion을 따른다. 2026-12-01에 확정된 형식은 015·017과 [OpenAPI](openapi.yaml)에 있고, 나머지 TBD는 그대로 남긴다. 외부 `resultVersion`은 하나이며 AI 내부 model/checkpoint, Embedding generation/preprocessing, transformation/calibration 및 상세 분석 정보와 구분한다. 검색 입력 의미와 predefined mapping은 Spring 책임이다.
 005의 retrieval 50~100/Backend Top10, 009의 의미/BPM/Rhythm 평균 음악 순위, 008의 별도 AI Explanation API 호출은 Accepted 012의 범위로 대체됐다. BPM/Rhythm 측정과 요청 비교는 순위에 반영하지 않는 상세 정보다.
 점수는 후보 독립 고정 0~100 음악 유사도이며 확률·적합 가능성이 아니다. 구체 변환/calibration은 NSUAI-12에서 정한다. 장애/timeout은 Accepted 010을 따른다.
 **Reliability는 최종 추천 순위에 반영하지 않는다.** Risk Signal과 함께 별도 결과 정보로 표시한다.
@@ -119,9 +127,11 @@ AI 추천 결과의 API field는 017의 musicId·audioRevision·rank·resultVers
 
 ## 6. 내부 API·파일 전달 제안
 
+> 이 절은 예전 AI 제안이다. 등록 경로, multipart 전달, 신규 저장과 재사용의 성공 status는 2026-12-01에 합의됐다(019의 "기존 합의 원칙"). 세부 요청·응답 형식, 오류, 상태 조회, 삭제 API의 형식은 확정되지 않았다. 추천 API는 017을 따른다.
+
 요청은 완료 또는 실패까지 기다리는 동기 방식이다. 큐·worker·202 작업 접수 방식으로 바꾸지 않는다.
 파일 직접 전달(multipart)은 초기 연동 권장안이며 인증·파일 상한·세부 DTO는 추가 검토한다.
-백엔드가 원본을 보관하고 AI는 관리되는 임시 파일을 성공·실패 후 정리한다.
+백엔드가 원본을 보관하고 AI는 관리되는 임시 파일을 성공·실패 후 정리하는 안이다. 업로드 파일 처리는 구현하지 않았으며 정리 주체와 장애 후 처리는 아래 C10에서 다룬다.
 사용자가 임의 서버 경로·URL을 지정하도록 허용하지 않는다.
 
 | API 제안 | 목적 |
@@ -132,7 +142,7 @@ AI 추천 결과의 API field는 017의 musicId·audioRevision·rank·resultVers
 | DELETE /internal/v1/audio-embeddings/{music_id}?audioRevision=3 | 음악 자체 삭제와 삭제 기록 유지 |
 | 활성 전환 확인·이전 revision 정리 | 신규 계약 필요. 위 음악 삭제 API를 재사용하지 않음 |
 
-신규 revision 저장은 201, 동일 결과 재사용은 200을 제안하며 DB 커밋 이후 응답한다.
+신규 저장과 동일 결과 재사용의 성공 status는 019의 합의 원칙을 따른다. DB 커밋 이후 응답하는 것은 예전 AI 제안이다.
 오래된 요청·해시 충돌·유효한 processing 중복 요청은 구분 가능한 409를 제안한다.
 해시/디코딩 입력 오류·용량 제한·일시적 장애·예상치 못한 장애를 각각 구분한다.
 오류 응답에 비밀번호·DB 접속 문자열·원본 스택을 포함하지 않는다.
@@ -167,15 +177,17 @@ Text Embedding 생성·저장 기반(NSUAI-41·42)은 구현됐지만 Spring pre
 
 정확한 embedding이 있으면 ready이며 attempt가 없는 기존 embedding도 조회한다. 과거 failed 이력을 ready의 실패 사유로 표시하지 않는다. embedding이 없으면 현재 processing을 우선하며 processing이 없을 때 가장 최근 종료 attempt의 failed를 읽는다. ready attempt만 남고 embedding이 없으면 `ready_embedding_missing` 오류로 일관성 문제를 알린다. 결과는 identity·상태·관련 attempt의 시각·분류된 사유만 담으며 vector·metadata·로컬 경로·접속 정보를 담지 않는다. failure reason은 저장 경로에서 사용하는 분류 코드만 허용하고 그 밖의 값은 `unclassified_failure`로 표시한다.
 
-아래 문서는 서버 협의에 복사할 수 있는 **Proposed 초안**이다. HTTP route·schema는 구현하지 않았다. 기존 Accepted 결정의 지위는 유지하며 제안에 대한 양 서버 확인 후 별도 HTTP 구현을 진행한다.
+아래 문서는 예전 AI 측 **Proposed 초안**이다. 2026-12-01부터 이 주제는 [019](https://linear.app/nsu-capstone/document/019-audio-embedding-등록상태-조회논리-삭제-api-8428a04cba48)에서 협의한다. HTTP route·schema는 구현하지 않았다. 기존 Accepted 결정의 지위는 유지하며 제안에 대한 양 서버 확인 후 별도 HTTP 구현을 진행한다.
 
 ### 서버 협의 문서 초안
 
 제목은 `Audio Embedding 동기 등록 및 정확한 revision/profile 상태 조회 계약`을 제안한다. 상태는 Proposed다.
 
-확정 근거는 서버 협의 001~004의 identity·revision 보존·AI ready와 Backend ACTIVE 분리·동기 처리·timeout 후 상태 확인 원칙이다. 015에는 audioRevision의 Long/BIGINT·명칭·최초값 합의가 기록되어 있으나 문서 전체는 Proposed이며 musicId UUIDv7 등 잔여 항목은 확정으로 승격하지 않는다. 013의 MP3/M4A(AAC)·10MB는 검증 및 최종 동의 전 제안이다. 업로드 길이 56~60초는 별도 합의와 현재 구현 기준이다.
+확정 근거는 서버 협의 001~004의 identity·revision 보존·AI ready와 Backend ACTIVE 분리·동기 처리·timeout 후 상태 확인 원칙이다. 초안을 작성할 때 Proposed였던 015는 2026-12-01에 전체가 Accepted됐으며 musicId 형식도 확정됐다. 013의 MP3/M4A(AAC)·10MB는 검증 및 최종 동의 전 제안이다. 업로드 길이 56~60초는 별도 합의와 현재 구현 기준이다.
 
 ### 요청 제안
+
+> 아래 표와 예시는 예전 AI 제안이다. ID와 revision의 표현은 015, 등록 경로와 multipart 전달은 019의 합의 원칙을 따른다. 나머지 세부 항목은 확정되지 않았다. 이후 예시의 `music-example-001`은 015의 형식에 맞지 않는 구조 설명용 값이다.
 
 | 항목 | Proposed 검토안 |
 | --- | --- |
@@ -185,14 +197,14 @@ Text Embedding 생성·저장 기반(NSUAI-41·42)은 구현됐지만 Spring pre
 | 인증 Header | `Authorization: Bearer <service-token>`을 후보로 검토. 실제 인증·회전·공급 정책은 보안 협의 필요 |
 | 등록 Content-Type | `multipart/form-data` |
 | 파일 part | `audio`에 실제 파일 bytes. 서버 경로나 임의 URL은 입력받지 않는 안 |
-| revision part | `audioRevision`에 1 이상 signed BIGINT 십진수 문자열. multipart 수신 후 정수로 검증. JSON 응답에서는 integer 제안 |
+| revision part | `audioRevision`의 multipart·JSON 표현은 015에서 확정. multipart 수신 후 정수로 검증하는 처리는 미구현 |
 | source part | `sourceSha256`에 소문자 64자리 hex. AI가 받은 bytes의 SHA-256과 일치하는지 검사 |
 | 생성 profile | AI가 검증된 설정에서 구성. 등록 요청의 임의 모델/profile 지정은 허용하지 않는 안. 응답의 `generationProfileSha256`을 이후 조회에 사용 |
-| musicId | 문자열 전달. UUIDv7 강제 여부는 015 잔여 협의와 함께 결정 |
+| musicId | 형식과 API 경계 검사는 015에서 확정. 검사는 미구현 |
 
 파일 형식은 MP3/M4A(AAC)와 10MB 상한을 013의 제안으로 함께 검토한다. 확장자만 검사하지 않고 실제 내용·codec·decode를 확인해야 한다. 실제 Docker decoder와 모델 검증 전 지원 완료로 표현하지 않는다. 크기 산정의 decimal MB/MiB 및 multipart overhead 포함 여부도 결정해야 한다. 길이는 56~60초이고 분석은 처음 56초다.
 
-등록 입력 예시는 다음과 같다. multipart의 세 part 이름과 표현 모두 Proposed다.
+등록 입력 예시는 다음과 같다. `audioRevision`의 이름과 표현은 015를 따르며, 파일과 SHA의 part 이름·표현은 Proposed다.
 
 ```text
 PUT /internal/v1/audio-embeddings/music-example-001
@@ -207,7 +219,7 @@ audio = <actual file bytes>
 
 ### 성공·상태 응답 제안
 
-새 결과 저장은 201, 정확한 기존 결과 재사용은 200을 제안한다. 모두 DB 커밋 후 응답한다. 다음 JSON은 외부 계약 검토용이며 내부 dataclass를 그대로 직렬화하는 정책이 아니다. 내부 embedding UUID와 attempt UUID의 외부 노출은 제외하는 안이다.
+새 결과 저장과 기존 결과 재사용의 성공 status는 019의 합의 원칙을 따른다. 모두 DB 커밋 후 응답하는 안이며 응답 본문은 확정되지 않았다. 다음 JSON은 외부 계약 검토용이며 내부 dataclass를 그대로 직렬화하는 정책이 아니다. 내부 embedding UUID와 attempt UUID의 외부 노출은 제외하는 안이다.
 
 ```json
 {
@@ -250,9 +262,13 @@ ready는 해당 identity의 실제 embedding 저장 완료다. 기존 데이터�
 }
 ```
 
+**현재 구현과 제안의 차이(2026-12-01):** 내부 상태 조회에는 profile SHA가 필수다. 반면 Backend는 019에서 HTTP 조회 때 생략할 수 있게 하고, 생략하면 profile별 목록을 반환하자고 제안했다. AI 측은 아직 동의하지 않았으며 HTTP 조회 방식은 정해지지 않았다. 아래 문단은 예전 AI 제안이다.
+
 GET에는 profile SHA를 필수로 하여 여러 profile 중 하나를 임의 선택하지 않는 안을 권장한다. 없는 revision/profile은 404를 제안하고, profile 생략은 400을 제안한다. profile 목록 조회가 필요하면 별도 목록 계약을 정한다. 조회를 위해 모델을 로딩하지 않는다. timeout으로 등록 응답의 profile SHA를 받지 못한 경우가 남으므로, **profile 식별값을 사전에 공유할 방식 또는 별도 조회 방식**을 Backend와 결정해야 한다. 임의 최신 profile 선택으로 해결하지 않는다.
 
 ### 오류 응답 제안
+
+> 아래 표와 예시는 예전 AI 제안이다. Backend의 오류 제안과 남은 쟁점(C9)은 019에서 확인한다. `musicId` 형식 오류의 status는 015가 정하므로 아래 표의 "잘못된 ID"에 있는 400을 적용하지 않는다. 오류 본문과 code는 아직 정하지 않았다.
 
 | 상황 | Proposed HTTP / code | 검토할 동작 |
 | --- | --- | --- |
@@ -280,11 +296,15 @@ GET에는 profile SHA를 필수로 하여 여러 profile 중 하나를 임의 �
 
 등록은 동기 실행하며 접수만 성공한 202로 바꾸지 않는 기존 원칙을 따른다. timeout 이후 동일 identity의 상태를 먼저 확인하고 ready면 결과를 재사용한다. processing이면 즉시 중복 추론하지 않는다. stale timeout·polling 간격·재시도 횟수는 미확정이며 운영 자동 인수 기본값을 두지 않는다. 외부 클라이언트가 임의 stale cutoff를 지정하도록 노출하지 않는 안이다.
 
+**현재 상태와 미확정 문제(C10, 019):** HTTP 업로드 처리는 구현하지 않았다. 현재 생성·저장 경로는 원본을 따로 복사해 영구 보관하지 않지만 전달받은 원본을 삭제하지도 않는다. 분석용 임시 WAV는 정상 종료나 오류 때 정리하지만, 프로세스가 강제 종료되면 남을 수 있다. DB metadata에는 `source_path`가 저장되고 오류 메시지에도 경로가 들어간다. 파일 정리 주체, 장애 후 정리, 기존 경로 데이터의 처리는 아직 정하지 않았다. 아래 문단은 예전 AI 제안이다.
+
 AI는 관리되는 임시 디렉터리에 파일을 저장하고 성공·실패·연결 종료 후 finally에서 정리하는 안이다. 연결 종료가 작업 취소를 의미하는지, 프로세스 중단 시 orphan 파일 정리와 업로드 중단 처리, 최대 동시 요청·시간·용량은 추가 결정해야 한다. 원본 보존은 Backend 책임이다. 서비스 토큰·TLS·사설망 정책은 운영 보안 협의 후 구현한다.
 
 NSUAI-46 내부 기반은 tombstone과 삭제 경계 비교·진행 중 attempt fencing을 구현하고 get_status에서 deleted를 반환한다. 이 절의 외부 deleted 응답 및 HTTP 계약은 후속 협의 대상이다. 이전 revision 정리와 음악 삭제를 구분하고, Backend의 ACTIVE 전환 커밋 확인·유예·재검색 조건 확정 전 기존 벡터를 제거하지 않는다.
 
 ### Backend 검토 선택 사항
+
+아래는 예전 검토 목록이다. 1번 중 PUT 경로와 multipart 전달은 019의 합의 원칙으로, 2번은 015로 정해졌다(2026-12-01). 나머지는 019·020에서 협의하며, 인증은 019~021의 확정 범위에 없다.
 
 1. PUT/GET 경로와 camelCase 필드, multipart 전달 방식을 채택할지 확인한다.
 2. musicId의 UUIDv7 제약과 audioRevision wire 표현을 확정한다.
@@ -298,7 +318,7 @@ NSUAI-46 내부 기반은 tombstone과 삭제 경계 비교·진행 중 attempt 
 
 > NSUAI-43~45의 revision/source/profile 저장과 attempt 안전 처리를 바탕으로 Audio 등록·상태 조회 API 검토안을 준비했습니다. 현재 NSUAI-47 선행 범위는 읽기 전용 내부 상태 조회이며 HTTP는 구현 전입니다. PUT multipart 등록과 musicId+audioRevision+profile SHA GET 조회, 신규/재사용 응답, 오류 예시를 `docs/api/AUDIO_SYNC_BACKEND_HANDOFF.md`에 정리했습니다. Backend에서 경로·필드·타입·파일 전달·오류 매핑을 검토 부탁드립니다. 특히 등록 timeout으로 profile SHA 응답을 받지 못한 경우의 조회 식별 방식, 013의 실제 codec 지원·크기 제한, 46의 deleted 연결을 함께 결정해야 합니다. timeout/stale 수치와 인증 정책은 아직 제안 확정 범위에 넣지 않았습니다. 검토안은 Proposed이며 동의된 항목을 기록한 뒤 HTTP 구현으로 이어가겠습니다.
 
-이 초안의 Linear 등록과 Slack 전송은 수행하지 않았다. NSUAI-47 전체 AC는 외부 HTTP 구현과 검증까지 남아 있다.
+위 초안은 당시 작성한 그대로 보존하며, 이 초안의 Linear 등록과 Slack 전송은 수행하지 않았다. 현재 협의 상태는 019를 따른다. NSUAI-47 전체 AC는 외부 HTTP 구현과 검증까지 남아 있다.
 
 ## NSUAI-46 내부 논리 삭제 기반
 

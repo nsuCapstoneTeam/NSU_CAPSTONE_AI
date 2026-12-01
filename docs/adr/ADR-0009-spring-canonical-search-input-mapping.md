@@ -6,6 +6,12 @@
 - Linear 서버 협의 012의 검색 입력 처리 책임을 대체하는 새 협의가 승인된 것을 전제로 한다. 012의 다른 검색·랭킹·서버 책임은 이 ADR의 범위에서 변경하지 않는다.
 - Spring Mapping 및 AI 업무 HTTP API 구현은 아직 완료된 것으로 간주하지 않는다.
 
+### 2026-12-01 후속 확인
+
+- 이 ADR 작성 이후 서버 협의 [016](https://linear.app/nsu-capstone/document/016-spring-canonical-검색-입력-생성-및-ai-입력-책임-분리-29ac49c33ada)(2026-11-05)과 [017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)(2026-11-10)이 Accepted됐다. 본문에서 말한 검색 입력 책임에 관한 새 협의는 016이며, 요청·응답 계약은 017과 [OpenAPI](../api/openapi.yaml)를 따른다.
+- 017의 남은 TBD는 아직 정하지 않았다. AI 업무 HTTP API와 Spring-AI 연동도 구현하지 않았다.
+- 이 확인은 Decision을 바꾸지 않는다.
+
 ## Context
 
 [ADR-0004](ADR-0004-korean-input-english-msclap.md)는 현재 MSCLAP 2023 구성에서 영어 입력 경로를 검토할 근거를 기록한다. 그 결정은 영어 입력 경로의 적합성을 다루며, 한국어 요청을 어떤 구성요소가 변환할지는 별도 문제로 남았다.

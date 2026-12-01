@@ -3,7 +3,9 @@ info:
   title: Spring to AI Recommend Server Contract
   version: draft
   description: |
-    Draft contract based on Accepted Linear server agreement 017 (2026-11-10).
+    Draft contract based on Accepted Linear server agreements 017 (accepted
+    2026-11-10, further items confirmed 2026-12-01) and 015 (2026-12-01).
+    Topics listed in 017 under "추가 협의 중(현재 계약 아님)" are not included.
     info.version labels this document; it does not establish a deployed API version.
 
     The recommendation operation is contract-defined but implementation pending.
@@ -24,16 +26,17 @@ info:
     This applies 016 to input ownership and retains 012 policies not superseded
     by 016. Agreement 010's 503 RECOMMENDATION_UNAVAILABLE and 504
     RECOMMENDATION_TIMEOUT are Spring user-facing responses, not assertions
-    about this AI endpoint's HTTP status mapping. TBD wire types/schemas remain
+    about this AI endpoint's HTTP status mapping. Items still marked TBD remain
     unconstrained; typed recommendation JSON examples are omitted.
     Internal result assembly validation is implemented separately; HTTP, final
-    DTO/serializer and resultVersion issuance remain pending. Proposed JSON is
-    documented in RECOMMENDATION_RESPONSE_CONTRACT_PROPOSAL.md and is not applied
-    to these schemas.
+    DTO/serializer and resultVersion issuance remain pending.
+    RECOMMENDATION_RESPONSE_CONTRACT_PROPOSAL.md preserves the earlier proposed
+    JSON as history; it is not the source of these schemas.
   x-server-agreement:
     id: "017"
     status: Accepted
     acceptedDate: "2026-11-10"
+    lastConfirmedDate: "2026-12-01"
     url: https://linear.app/nsu-capstone/document/017-spring-canonical-%EA%B2%80%EC%83%89-%EC%9E%85%EB%A0%A5-%EA%B8%B0%EB%B0%98-ai-recommend-server-%EC%9A%94%EC%B2%AD%EC%9D%91%EB%8B%B5-%EA%B3%84%EC%95%BD-f96a57425124
   x-related-server-agreements:
     - id: "010"
@@ -42,6 +45,10 @@ info:
     - id: "012"
       status: Accepted
       url: https://linear.app/nsu-capstone/document/012-clap-%EC%9D%8C%EC%95%85-%EC%9C%A0%EC%82%AC%EB%8F%84-%EA%B8%B0%EB%B0%98-%EA%B3%A1-%EC%B6%94%EC%B2%9C-%ED%9D%90%EB%A6%84-c7c809f92cba
+    - id: "015"
+      status: Accepted
+      acceptedDate: "2026-12-01"
+      url: https://linear.app/nsu-capstone/document/015-audiorevision-타입이름증가-규칙과-musicid-타입-75e01dadc3f4
     - id: "016"
       status: Accepted
       url: https://linear.app/nsu-capstone/document/016-spring-canonical-%EA%B2%80%EC%83%89-%EC%9E%85%EB%A0%A5-%EC%83%9D%EC%84%B1-%EB%B0%8F-ai-%EC%9E%85%EB%A0%A5-%EC%B1%85%EC%9E%84-%EB%B6%84%EB%A6%AC-29ac49c33ada
@@ -116,18 +123,22 @@ paths:
         Successful result count is min(supplied candidate pair count, 100).
         AI must not substitute another audioRevision of the same musicId or
         fall back to an incompatible generation profile or replace a validated
-        embedding identity with another row. Empty-candidate behavior, detailed
-        duplicate input validation, AI HTTP status/code, retryable values, and
-        external invalid pair/reason schemas remain TBD.
+        embedding identity with another row. musicId must not repeat in the
+        request or the response, even with a different audioRevision, and
+        duplicates must not be silently removed. Spring checks that each result
+        matches a supplied candidate by the exact (musicId, audioRevision) pair.
+        Empty-candidate behavior, the external representation of duplicate
+        errors, AI HTTP status/code other than the 422 cases below, retryable
+        values, and external invalid pair/reason schemas remain TBD.
 
         AI uses canonicalText as MSCLAP Text Embedding input without translation,
         rewriting, or semantic reinterpretation. It ranks only within candidates
         supplied by Spring, by raw cosine descending. Spring must not reorder.
         Raw cosine is not part of the response.
 
-        No typed request example is included because musicId and audioRevision
-        wire types are TBD. X-Request-Id format is unconstrained; behavior when
-        absent remains TBD.
+        Typed examples are omitted so that sample values are not mistaken for
+        real scores or issued versions. X-Request-Id format is unconstrained;
+        behavior when absent remains TBD.
       operationId: searchRecommendationsByCanonicalText
       parameters:
         - name: X-Request-Id
@@ -143,8 +154,7 @@ paths:
         required: true
         description: >
           Request contains canonicalText and candidates. Candidate identity is
-          (musicId, audioRevision). Wire types for both candidate identifiers
-          are TBD and intentionally not asserted here.
+          (musicId, audioRevision), using the MusicId and AudioRevision schemas.
         content:
           application/json:
             schema:
@@ -152,8 +162,10 @@ paths:
       responses:
         "422":
           description: >
-            canonicalText exceeds 77 GPT-2 tokens including the appended end marker.
-            No automatic truncation. Exact error body remains TBD.
+            canonicalText exceeds 77 GPT-2 tokens including the appended end marker
+            (no automatic truncation), or a musicId is not a lowercase hyphenated
+            UUIDv7 string. Exact error body and code, duplicate errors, and the
+            classification of all other errors remain TBD.
         "200":
           description: >
             Search completed only after all supplied candidates pass validation.
@@ -216,11 +228,33 @@ components:
           type: string
           description: Readiness failure reason returned by current implementation.
 
+    MusicId:
+      type: string
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      description: |
+        Lowercase hyphenated UUIDv7 string issued by Spring (agreement 015). AI
+        checks this format at the API boundary and rejects a mismatch with HTTP
+        422. Error body and code remain TBD. The pattern follows ECMA regular
+        expressions, where $ matches only the end of the string, so a trailing
+        newline is invalid. Python re lets $ match before a trailing newline;
+        an implementation must reject that input too.
+
+    AudioRevision:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+      description: |
+        Source-audio revision issued by Spring (agreement 015). Must be a JSON
+        integer, never a JSON string. AI must not assume consecutive revisions.
+        The HTTP status for an invalid audioRevision remains TBD.
+
     RecommendationSearchRequest:
       type: object
       description: |
-        Contract-defined request for a pending operation. Candidate wire types
-        remain unresolved. Accepted canonical text constraints are defined below.
+        Contract-defined request for a pending operation. Candidate identifiers
+        use the shared MusicId and AudioRevision schemas. Accepted canonical
+        text constraints are defined below.
       required: [canonicalText, candidates]
       properties:
         canonicalText:
@@ -243,9 +277,11 @@ components:
             Eligibility. Every candidate must pass existence and embedding/profile
             compatibility validation before ranking; one invalid candidate fails
             the whole request without revision/profile fallback or partial success.
+            musicId must not repeat, even with a different audioRevision, and
+            duplicates must not be silently removed.
             Input maximum is TBD and independent of the 100-result maximum.
-            Empty-array behavior, detailed duplicate input validation, and the
-            HTTP/code/retryable/external diagnostic mapping for failures are TBD.
+            Empty-array behavior and the HTTP/code/retryable/external diagnostic
+            mapping for failures, including duplicates, are TBD.
           items:
             $ref: "#/components/schemas/RecommendationCandidate"
 
@@ -255,59 +291,63 @@ components:
       required: [musicId, audioRevision]
       properties:
         musicId:
-          description: |
-            Music identifier supplied by Spring. Wire type is TBD. Agreement
-            015 is Proposed and is not used to assign a type here.
-          x-contract-status: TBD
+          $ref: "#/components/schemas/MusicId"
         audioRevision:
-          description: |
-            Source-audio revision identifier. Wire type is TBD. Agreement 015
-            is Proposed and is not used to assign a type here.
-          x-contract-status: TBD
+          $ref: "#/components/schemas/AudioRevision"
 
     RecommendationSearchResponse:
       type: object
-      description: Result details and unresolved wire types remain TBD.
+      description: Search response for a pending operation. Some rules remain TBD as noted below.
       required: [resultVersion, results]
       properties:
         resultVersion:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z0-9._-]+$'
           description: |
-            Single version identifier for the response. Wire type/format
-            and issuance rules remain TBD. AI issues resultVersion for its result
-            semantics. Spring stores mappingVersion separately with canonicalText
-            and does not send mappingVersion in the AI request.
-          x-contract-status: TBD
+            Single top-level version of the recommendation processing criteria.
+            It does not change per request or candidate set. AI issues it, and
+            Spring stores it unchanged without interpreting its structure.
+            Issuance is not implemented; issuance rules and the mapping to
+            internal versions remain TBD. Spring stores mappingVersion
+            separately with canonicalText and does not send it in the AI request.
+            The pattern follows ECMA regular expressions, so a trailing newline
+            is invalid. Python re lets $ match before a trailing newline; an
+            implementation must reject that value too.
         results:
           type: array
           maxItems: 100
           description: >
             AI-ranked results after every supplied candidate passes validation.
             Count is min(supplied candidate pair count, 100); Spring preserves
-            raw cosine order. Partial success is not allowed. Empty-input policy
-            remains TBD.
+            raw cosine order. Partial success is not allowed. musicId must not
+            repeat, and each result must match a supplied candidate by the exact
+            (musicId, audioRevision) pair. Along this order, musicSimilarity
+            never increases; equal values are allowed. Empty-input policy and
+            the minimum result count remain TBD.
           items:
             $ref: "#/components/schemas/RecommendationResult"
 
     RecommendationResult:
       type: object
-      required: [rank, musicId, audioRevision, musicSimilarity]
+      required: [rank, musicId, audioRevision, musicSimilarity, details]
       properties:
         rank:
           type: integer
           minimum: 1
-          description: AI-assigned one-based rank.
+          maximum: 100
+          description: AI-assigned rank. Ranks start at 1, are consecutive, and match the array order.
         musicId:
-          description: Music identifier; wire type TBD.
-          x-contract-status: TBD
+          $ref: "#/components/schemas/MusicId"
         audioRevision:
-          description: Audio revision identifier; wire type TBD.
-          x-contract-status: TBD
+          $ref: "#/components/schemas/AudioRevision"
         musicSimilarity:
           type: number
           minimum: 0
           maximum: 100
           description: |
-            Candidate-independent fixed 0..100 display similarity. Not raw
+            Finite, candidate-independent fixed 0..100 display similarity. Not raw
             cosine, probability, or a candidate-relative score. Formula and
             calibration remain TBD. Numeric examples are omitted because they
             could be mistaken for an approved score mapping. AI transmits the
@@ -315,8 +355,14 @@ components:
             presentation rounds to an integer. Experiment 1dp displays do not
             establish transmission precision.
         details:
-          description: Structured detail schema and nullability are TBD.
-          x-contract-status: TBD
+          type: object
+          nullable: true
+          enum: [null]
+          description: |
+            Required key. Always null until the detail feature is provided.
+            This null means the feature is not provided, not that analysis
+            failed. The object schema and failure representation to use once
+            the feature is provided remain TBD.
 
     RecommendationSearchError:
       type: object

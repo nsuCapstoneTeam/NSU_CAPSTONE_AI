@@ -51,15 +51,15 @@
 
 ### 현행 흐름과 서버 정책
 
-- 서비스 흐름은 행사 등록 후 발급된 `eventId`로 본문 없는 추천 요청을 보내는 방식이다. Spring이 등록자·상태를 확인하고 한 행사 snapshot에서 Eligibility와 AI 입력을 구성한다. 세부 흐름과 내부 DTO 경계는 [현재 AI 작업 기준](api/CLAP_RECOMMENDATION_DIRECTION.md)을 따른다.
+- Spring의 추천 진입 경로는 행사 추천과 검색창 즉시 추천(NSU-122, 메인 SSOT v1.17) 두 가지다. 행사 추천은 등록 후 발급된 `eventId`로 본문 없는 요청을 보내며, Spring이 등록자·상태를 확인하고 한 행사 snapshot에서 Eligibility와 AI 입력을 구성한다. 검색창 즉시 추천의 세부 정책은 NSU-122 설계에서 정한다. 두 경로의 AI 계약은 같다. 세부 흐름과 AI 계약 경계는 [현재 AI 작업 기준](api/CLAP_RECOMMENDATION_DIRECTION.md)을 따른다.
 - Spring은 입력 ACTIVE 후보를 임의로 자르지 않는다. 숫자 입력 최대치는 NSUAI-15의 성능·메모리·동시성 실측 후 결정하며, 결과 반환 상한 100곡과 구분한다. 상한 초과 시 503/경보를 사용하며 임의 분할 호출을 하지 않는다.
 - Spring은 rank/order 연속성, 중복, 후보 범위, 결과 개수, 0~100 점수 및 표시 점수 단조성을 확인한다. raw cosine은 Spring 계약에 포함하지 않으므로 raw cosine 순위 검증은 AI 쪽이 담당한다.
-- 외부 결과 의미는 단일 `resultVersion`으로 식별한다. model/checkpoint, generation/preprocessing, transformation/calibration, 상세 분석, 요청 해석 버전은 AI 내부에서 나눠 추적한다.
+- 외부 결과 의미는 단일 `resultVersion`으로 식별한다. model/checkpoint, generation/preprocessing, transformation/calibration, 상세 분석 버전은 AI 내부에서 나눠 추적한다. 016에 따라 AI는 검색 입력을 해석하지 않으므로 예전의 요청 해석 항목은 추적 대상에서 제외한다. `mappingVersion`은 Spring이 따로 저장한다. `resultVersion`의 문자열 형식은 017에서 확정했고, 발급은 구현하지 않았으며 규칙은 미정이다.
 - 정책·용어는 [Linear 서버 협의](https://linear.app/nsu-capstone/document/000-server-agreements-목록-7e0bf3793fd3)의 Accepted 문서와 [용어집](https://linear.app/nsu-capstone/document/용어집-context-475370673105)을 먼저 확인한다.
 - [Accepted 009](https://linear.app/nsu-capstone/document/009-종합-적합도의-항목-구성-85e281c843cd)는 평균 순위 범위에서 Superseded다. BPM/Rhythm은 추출·요청 비교 상세 정보로 유지되며 음악 순위 점수가 아니다. 공연 형태 Hard Filter는 유지한다.
 - [Accepted 012](https://linear.app/nsu-capstone/document/012-clap-음악-유사도-기반-곡-추천-흐름-c7c809f92cba)는 005의 retrieval 50~100/Backend Top10과 008의 별도 AI Explanation API 범위도 대체한다. 005의 ACTIVE 후보 쌍·revision 비교·Trust/Risk 분리 원칙은 유지한다. 010은 유지한다. 011은 Superseded 상태를 유지하고, 013은 Proposed 별도 협의로 남는다.
 - Spring은 AI의 구조화된 근거로 템플릿 추천 이유를 생성한다. 별도 AI Explanation API 및 필수 LLM은 현행 흐름이 아니다.
-- 검색 입력의 의미와 canonical mapping은 Spring 책임이다. AI 업무 요청은 canonical English input을 받는 방향이며 정확한 DTO·입력 최대치·resource/timeout은 계약 및 실측 과제로 남는다. AI는 원문 Event Description에서 음악 의미를 재추출하지 않는다.
+- 검색 입력의 의미와 canonical mapping은 Spring 책임이다. AI 추천 요청·응답은 Accepted [015](https://linear.app/nsu-capstone/document/015-audiorevision-타입이름증가-규칙과-musicid-타입-75e01dadc3f4)·[017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)과 [OpenAPI](api/openapi.yaml)를 따르며 아직 구현하지 않았다. 017의 남은 TBD와 입력 최대치·resource/timeout은 협의 및 실측 과제로 남는다. AI는 원문 Event Description에서 음악 의미를 재추출하지 않는다.
 
 ---
 
@@ -224,7 +224,7 @@ Phase 3 전체 완료를 의미하지 않습니다.
 - [ ] 백엔드 연동 계약 확정: 음악 ID·파일 전달·버전·오류·타임아웃
 - [ ] 음악 수정·삭제 처리와 오래된 요청의 덮어쓰기·재등록 방지
 - [ ] Spring predefined mapping 및 canonical English input 생성 구현
-- [ ] canonical input 업무 DTO/API를 확정·구현하고 Text Embedding에 연결
+- [ ] 015·017에서 확정된 추천 DTO/API를 구현하고 Text Embedding에 연결(남은 TBD는 별도 합의 필요)
 - [ ] 동기 업무 HTTP API 구현: 등록·검색·수정·삭제
 - [ ] 실패 기록·재시도·중복 요청·시간 초과 후 재요청 정책
 - [ ] 실제 백엔드 음악 ID를 사용한 등록→검색→수정→삭제 통합 검증
@@ -284,7 +284,7 @@ Text Embedding
 - 생성된 벡터 저장 가능
 - 저장된 Embedding을 Similarity 계산에 사용 가능
 - ADR-0007의 길이 경계·분석 범위·고정 Chunk·aggregation·재현성을 검증하고 저장·검색에 동일 규칙이 적용됨을 확인
-- 과거 개발/검증 Dataset 입력·대상 매핑 및 새 방식 벡터 생성은 당시 60~80초 기준으로 완료했다. 현재 56~60초 AI 입력 범위에도 포함되는 정확한 60초 fixture는 그대로 유효하며, 운영 ACTIVE revision 정책과 구분한다. Linear AI-033 / NSU-89의 60~80초 문구는 최신 사용자 결정과 불일치하므로 후속 동기화 대상이다.
+- 과거 개발/검증 Dataset 입력·대상 매핑 및 새 방식 벡터 생성은 당시 60~80초 기준으로 완료했다. 현재 56~60초 AI 입력 범위에도 포함되는 정확한 60초 fixture는 그대로 유효하며, 운영 ACTIVE revision 정책과 구분한다. 2026-12-01 확인 결과 AI-033의 "v1.17 변경"과 NSU-89도 56~60초(경계 포함)를 기준으로 한다.
 
 ---
 
@@ -336,6 +336,8 @@ Audio
 출처: Accepted Linear 서버 협의 012. 정책은 승인됐으며 HTTP 업무 흐름은 구현 전이다.
 관련 Issue: `NSUAI-15`, `NSUAI-16`. 입력 최대치는 NSUAI-15에서 실측 후 정한다.
 
+아래는 행사 추천 흐름이다. 검색창 즉시 추천(NSU-122)은 Spring의 진입 경로와 세부 정책이 다르지만 AI 요청·응답 계약은 같다.
+
 ```text
 저장 행사 등록 → eventId로 본문 없는 추천 요청
 → Spring 권한·상태 확인 및 단일 snapshot 고정
@@ -346,7 +348,7 @@ Audio
 → 사용자가 별도 버튼으로 해당 Artist와 매칭
 ```
 
-사용자→Spring endpoint와 행사 입력 규칙은 Spring 소유 계약이다. AI 내부 요청의 구체 DTO는 별도 계약 확정 전까지 미정으로 유지한다([현재 AI 작업 기준](api/CLAP_RECOMMENDATION_DIRECTION.md)).
+사용자→Spring endpoint와 두 경로의 입력 규칙은 Spring 소유 계약이다. Spring→AI 요청·응답은 015·017과 [OpenAPI](api/openapi.yaml)를 따르며, 남은 TBD는 미정으로 유지한다([현재 AI 작업 기준](api/CLAP_RECOMMENDATION_DIRECTION.md)).
 
 완료 기준:
 - ACTIVE 후보 쌍을 계산 전에 정확히 제한하고 결과 revision 반환.
@@ -535,7 +537,7 @@ ADR-0007 실제 음악 생성 경로 검증                    ✅
 Accepted 012 업무 API / Spring 연동·E2E               ⏳
 ```
 
-Accepted 012 응답에서는 곡별 `rank`, 후보 독립 0~100 음악 유사도, BPM/Rhythm 등 구조화된 상세 정보를 다룬다. API 문서에서 세부 DTO/schema는 구현 시 확정 대상으로 남아 있으므로 여기서 추가 field 이름을 정하지 않는다. raw cosine은 AI 내부 정렬 기준이며 Spring 응답 계약에 노출하지 않는다. Spring은 AI 순서를 유지하고 AI의 구조화 근거와 실제 통과 조건으로 템플릿 추천 이유를 만든다. BPM/Rhythm은 음악 순위 점수나 legacy 종합 Score가 아니다.
+Accepted 012 응답에서는 곡별 `rank`, 후보 독립 0~100 음악 유사도, BPM/Rhythm 등 구조화된 상세 정보를 다룬다. 확정된 응답 형식은 017과 [OpenAPI](api/openapi.yaml)를 따르며 구현은 남아 있다. 기능 제공 전의 `details` 처리도 017을 따른다. 제공 후의 객체 형식은 미정이므로 여기서 추가 field 이름을 정하지 않는다. raw cosine은 AI 내부 정렬 기준이며 Spring 응답 계약에 노출하지 않는다. Spring은 AI 순서를 유지하고 AI의 구조화 근거와 실제 통과 조건으로 템플릿 추천 이유를 만든다. BPM/Rhythm은 음악 순위 점수나 legacy 종합 Score가 아니다.
 
 ---
 
@@ -593,8 +595,10 @@ Canceled/Duplicate 이력은 현행 구현 backlog가 아니다: `NSUAI-10`, `NS
 
 # 5. 현재 다음 작업
 
+**2026-12-01 작업 순서:** Accepted 015·017에 맞춘 문서 정합화를 먼저 진행하고, 그동안 NSUAI-33의 외부 DTO 구현은 보류한다. DTO 구현은 문서 정합화 후 별도 승인을 받아 시작한다. 현재 완료된 부분은 내부 결과 조립기이며 외부 DTO, 업무 HTTP API, `resultVersion` 발급은 구현하지 않았다. 이 순서는 NSUAI-33의 Linear 상태를 바꾸지 않는다.
+
 MSCLAP PoC·Audio/Text 생성 및 저장 경로, Phase A 기술 검증과 전용 PostgreSQL/pgvector 통합 검증을 완료했다. 별도 50곡 calibration cohort의 raw cosine·청취 분석도 완료했으며 결과는 [calibration 기록](experiments/audio-similarity-calibration/README.md)에 있다. 최종 display calibration과 독립 validation, 운영 검색 품질의 일반화는 미완료다.
-다음 서비스 구현은 새 검색 입력 협의와 Accepted 012/014의 유지 범위에 따른 Spring 추천 API 연동(NSU-63)이다. Spring mapping과 canonical input DTO/API는 후속 구현이며, 기존 개발 벡터의 삭제·재생성은 소유권·mapping 확인과 별도 승인 후에만 수행한다.
+이후 서비스 구현은 Accepted 012·014의 유지 범위와 015~018에 따른 Spring 추천 API 연동(NSU-63)이다. 추천 DTO/API와 Spring-AI 연동은 후속 구현이며, 기존 개발 벡터의 삭제·재생성은 소유권·mapping 확인과 별도 승인 후에만 수행한다.
 
 ## 2026-10-07~10 정합화 이력
 
