@@ -221,7 +221,7 @@ def test_current_canonical_evidence_has_nonblank_required_identities(tmp_path, m
     artifact_relative_path = Path(artifact["path"])
     assert artifact_relative_path == tool.DEFAULT_EMBEDDING_PATH
     repo_root = DATA_PATH.parents[3]
-    assert (repo_root / "AGENTS.md").is_file()
+    assert (repo_root / "pytest.ini").is_file()
     artifact_path = repo_root / artifact_relative_path
     monkeypatch.chdir(tmp_path)
     assert artifact_path.is_file()
