@@ -135,7 +135,13 @@ def test_allowed_text_is_passed_unchanged(fakes, text):
     None, 1, b'calm', ['calm'], '', ' ', '   ', '\t', '\n', 'calm\tpiano', 'calm\npiano',
     'calm piano\n', '\ncalm piano', 'calm piano\r\n', 'calm\x00', '\x7fcalm', 'calm 90', 'calm.',
     "don't", 'a/b', 'a_b', '잔잔한 piano', 'café',
-    'cаlm', 'ｃalm', 'calm piano', 'lo‐fi', 'lo–fi', 'a，b', 'calm​',
+    'c\u0430lm',  # 키릴 문자 a
+    '\uff43alm',  # 전각 c
+    'calm\u00a0piano',  # NBSP
+    'lo\u2010fi',  # 유니코드 하이픈
+    'lo\u2013fi',  # en dash
+    'a\uff0cb',  # 전각 쉼표
+    'calm\u200b',  # 폭 없는 공백
 ])
 def test_invalid_text_is_rejected_before_generation(fakes, text):
     with pytest.raises(ValueError, match='^invalid_canonical_text$'):
