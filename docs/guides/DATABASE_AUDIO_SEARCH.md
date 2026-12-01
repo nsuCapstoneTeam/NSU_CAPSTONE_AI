@@ -64,7 +64,7 @@ NSUAI-30은 요청된 `(music_id, audio_revision)` pair를 한 번의 batch quer
 호환 profile이 하나인 후보는 `(music_id, audio_revision, embedding_id, generation_profile_sha256)`로
 전달하고, 누락·비호환·복수 profile 및 입력 중복은 내부 진단 상태로 돌려줍니다.
 이 검사는 Spring이 보낸 ACTIVE 후보를 새로 판정하거나 최신 revision을 선택하지 않습니다.
-NSUAI-30은 전체 요청의 성공/실패를 결정하지 않습니다. [Accepted 017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)에 따라 NSUAI-48 orchestration이 모든 진단을 확인하고, 하나라도 COMPATIBLE이 아니면 ranking을 호출하지 않고 전체 요청을 실패시켜야 합니다. 이 orchestration은 아직 구현 전입니다.
+NSUAI-30은 전체 요청의 성공/실패를 결정하지 않습니다. [Accepted 017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)에 따라 내부 서비스 `CandidateSearch`(NSUAI-48 선행 구현)가 모든 진단을 확인하고, 하나라도 COMPATIBLE이 아니면 ranking을 호출하지 않고 전체 요청을 실패시킵니다. 업무 HTTP 연결은 아직 구현 전입니다.
 100개 중 3개 invalid인 경우 97개 반환, 500개 중 일부 invalid인 경우 나머지에서 Top100 반환 모두 정상 부분 응답으로 허용하지 않습니다. 성공 응답 수는 min(전달 후보 pair 수, 100)이며 개수 검사로 전체 후보 검증을 대신하지 않습니다.
 AI HTTP status/code, retryable 값 및 invalid pair/reason의 외부 schema는 미확정입니다. Spring 사용자용 503과 AI 내부 오류 mapping을 구분합니다.
 
@@ -78,7 +78,7 @@ SQL은 `embedding_id`, `music_id`, `audio_revision`, `generation_profile_sha256`
 차원이 일치하는 행만 `MATERIALIZED` 후보 집합으로 확정한 뒤 pgvector `<=>`로 계산합니다.
 정확한 identity가 사라지거나 일치하지 않으면 대체 revision/profile을 선택하지 않습니다.
 전체 profile 호환성 판정은 NSUAI-30 책임이며 여기서 반복하지 않습니다.
-NSUAI-48에서 전체 후보 진단이 성공한 경우에만 이 ranking을 호출합니다. 검증 이후 identity 소실이나 차원 변경으로 행이 SQL 결과에서 빠져도 정상 부분 응답으로 취급하지 않도록 일관된 조회 전략과 최종 검사를 후속 구현에서 적용합니다. 구체 transaction/snapshot 구현은 이 문서에서 정하지 않습니다.
+`CandidateSearch`는 전체 후보 진단이 성공한 경우에만 이 ranking을 호출하며, 두 조회에 같은 REPEATABLE READ snapshot을 사용합니다. 이 SQL의 snapshot에서 identity 소실이나 차원 변경으로 요청한 행이 하나라도 빠지면 정상 부분 응답 대신 실패시킵니다. 자세한 내용은 [전체 후보 검증과 순위 연결](#전체-후보-검증과-순위-연결)을 참고하세요.
 
 `raw_cosine = 1 - cosine distance`를 변환·클램프 없이 내부 순위 값으로 보존합니다.
 `raw_cosine DESC`, `music_id COLLATE "C" ASC`, `audio_revision ASC`, `embedding_id ASC` 순으로 정렬합니다.
@@ -92,6 +92,61 @@ NSUAI-48에서 전체 후보 진단이 성공한 경우에만 이 ranking을 호
 
 SQL은 호환 후보를 `MATERIALIZED` CTE로 먼저 확정합니다. 차원이 다른 벡터가
 거리 계산에 들어오는 것을 막기 위해서입니다. 후보 수와 순위도 한 SQL 스냅샷에서 계산합니다.
+
+### 전체 후보 검증과 순위 연결
+
+`app/matching/candidate_search.py`의 `CandidateSearch.search(canonical_text, candidates)`는 검증과 순위를 잇는 NSUAI-48의 내부 선행 구현입니다. HTTP 업무 API와 NSUAI-48·49의 전체 완료를 뜻하지 않습니다.
+
+```text
+canonicalText 허용 문자 검사 + 후보 형식 검사와 불변 복사
+ → MSCLAP Text Embedding 생성 + 결과 구조 검사 (DB 연결 없음)
+ → DB 연결, SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY
+ → 전체 후보 진단 (이 첫 조회에서 snapshot 생성)
+ → 하나라도 COMPATIBLE이 아니면 CandidateValidationFailed, ranking 호출 안 함
+ → 같은 connection에서 ranking + 결과 검사
+ → 트랜잭션이 정상 종료되면 CandidateRankingResult 목록 반환
+```
+
+- canonicalText는 017의 허용 문자(ASCII 영문자, 공백, `&`, `-`, `,`)만 받으며 원문을 바꾸지 않고 전달합니다. 77토큰 초과는 기존 생성기가 자르지 않고 encode 전에 거부합니다. Text Embedding은 DB에 저장하지 않습니다.
+- `CandidateValidationFailed`의 메시지는 `candidate_validation_failed`로 고정하고, 전체 진단은 내부 속성 `diagnostics`에만 보존합니다. 같은 pair가 중복되면 Repository의 DUPLICATE 진단 때문에 전체 실패하며, 이것으로 외부 중복 정책을 정하지 않습니다.
+- 진단이 요청과 맞지 않으면 `candidate_diagnostics_mismatch`, 순위 결과의 개수·identity·중복·rank·순서가 맞지 않으면 `candidate_ranking_mismatch`로 실패합니다. 모두 HTTP 오류 코드가 아닌 내부 코드입니다.
+- 생성 오류와 DB 오류를 빈 결과로 바꾸지 않고, 자동으로 재시도하지 않습니다.
+
+삭제와 변경에 관한 보장은 두 가지로 나뉩니다.
+
+- **A. 한 요청의 일관성:** 진단과 ranking은 첫 후보 검증 SQL 시점의 같은 snapshot을 사용합니다. `SET TRANSACTION`만으로는 snapshot이 생기지 않습니다. snapshot 이후에 commit된 삭제, 벡터 변경, 새 revision·profile 등록은 진행 중인 요청에 영향을 주지 않습니다. 따라서 snapshot 이후 삭제된 곡이 그 요청의 결과에 포함될 수 있으며, 진행 중인 요청을 취소하지 않습니다.
+- **B. 삭제 이후 요청:** 삭제 commit 이후 **시작된 snapshot**은 그 곡을 DELETED로 진단해 전체 요청을 거부합니다. 요청이 먼저 들어왔더라도 추론 중 삭제가 commit됐다면 여기에 해당합니다.
+
+두 보장은 AI 응답 이후의 변경을 막지 못합니다. **Spring은 [012](https://linear.app/nsu-capstone/document/012-clap-음악-유사도-기반-곡-추천-흐름-c7c809f92cba) §5.2에 따라 AI 응답을 받은 뒤 삭제 여부와 ACTIVE revision을 확인해, 해당 곡을 제외하고 순위를 다시 매겨야 합니다.** Spring을 포함한 이 전체 흐름은 아직 검증되지 않았습니다.
+
+검색은 행 잠금을 잡지 않아 삭제·등록 writer의 행 잠금과 서로 기다리지 않습니다. 다만 일반 SELECT처럼 조회한 relation에는 트랜잭션이 끝날 때까지 `AccessShareLock`을 잡으므로 `ACCESS EXCLUSIVE` 잠금이 필요한 DDL과는 충돌합니다. 공통 연결의 SQL별 30초(`statement_timeout`)와 lock 대기 5초(`lock_timeout`) 제한은 모델 추론까지 포함한 요청 전체의 timeout이 아닙니다.
+
+#### 수치 안전성과 남은 위험
+
+`raw_cosine`이 NaN, Infinity 또는 [-1, 1] 범위 밖이면 `invalid_database_cosine`으로 전체 요청을 실패시킵니다. 허용 오차를 두거나 값을 보정하지 않으며, 테스트의 `1e-6`은 비교에만 사용합니다. 저장 벡터와 query가 모두 `1e30` 성분을 가지면 pgvector 결과가 NaN이 되고 내림차순에서 1위가 되는 것을 합성 벡터로 확인했습니다.
+
+**유한하지만 틀린 cosine은 찾지 못합니다.** 별도의 합성 벡터 실험에서 `1e30` 크기의 벡터와 일반 벡터를 비교한 값은 올바른 약 0.707 대신 0.0이었고, `1e-30` 크기의 query에서는 1.0이 나왔습니다. 실제 MSCLAP 출력에서 관측된 현상은 아닙니다. norm 정책은 바꾸지 않았으므로 잔여 위험으로 남아 있습니다.
+
+### 후속 연동(NSUAI-33·34·40)
+
+`CandidateSearch`는 `CandidateRankingResult` 목록만 반환합니다. 아래는 후속 작업에 필요한 정보의 현재 위치이며, 이 연동은 아직 구현하지 않았습니다.
+
+| 정보 | 출처 | DB snapshot | 현재 반환 여부 |
+| --- | --- | --- | --- |
+| 전체 진단 | `check_candidate_compatibility()` | 안 | 성공 시 반환하지 않음. 후보 검증 실패 시에만 `CandidateValidationFailed.diagnostics`에 보존 |
+| Text profile | 추론 결과에서 `prepare_text_embedding()`으로 파생 | 밖(무관) | 반환하지 않음. 진단과 ranking에 쓴 같은 query 객체에서 얻어야 함 |
+| 선택된 Audio identity | COMPATIBLE 진단의 `compatible_candidate` | 안 | ranking 결과의 identity만 반환. 최대 100개이므로 선택된 전체 후보보다 적을 수 있음 |
+| Audio generation profile 원문 | `audio_embeddings.generation_profile` | 안 | 반환하지 않음. 진단 SQL이 읽어 호환성과 SHA를 확인하지만 Repository는 SHA만 반환 |
+| Recommendation Result 조립용 provenance | 위 Text profile과 **전체 후보**의 Audio profile 원문으로 구성 | Text는 밖, Audio는 안 | 만들거나 반환하지 않음. Top100의 SHA만으로는 구성할 수 없음 |
+
+`assemble_recommendation_result()`는 Top100이 아니라 검증된 **전체 후보**의 profile SHA 집합이 `audio_generations`와 일치해야 결과를 만듭니다. 요청 pair 전체, 전체 진단과 표시 점수도 필요합니다.
+
+Audio profile 원문을 추가로 읽는 확장 지점은 `CandidateSearch`에서 **검색에 쓴 connection과 트랜잭션이 닫히기 전**입니다. 선택된 모든 후보에 대해 `embedding_id`, `(music_id, audio_revision)` pair, `generation_profile_sha256`이 전부 일치하는 행의 profile 원문을 읽고, 원문의 SHA를 다시 계산해 대조합니다.
+
+- 트랜잭션이 끝난 뒤 새 connection으로 다시 조회하지 않습니다. snapshot이 달라져 삭제되거나 변경된 다른 데이터를 볼 수 있습니다.
+- 최신 revision이나 다른 profile로 다시 찾지 않습니다.
+- Text Embedding을 다시 생성해 provenance로 쓰지 않습니다. 실제 검색에 쓴 query의 생성 정보가 아니기 때문입니다.
+- `resultVersion`, registry, DTO 형식은 여기서 정하지 않습니다.
 
 ### 순위와 표시 점수
 
@@ -187,7 +242,7 @@ FMA Historical 집계는 과거 의사결정 설명용이며 향후 calibration 
 
 ## NSUAI-43 저장 구조와 검색 경계
 
-현재 저장소는 같은 music_id의 여러 audio_revision과 generation profile을 보존한다. 기존 개발용 Audio/Text 검색은 호환 profile의 저장 행을 조회하므로 같은 music_id가 여러 번 나타날 수 있다. 이를 운영 후보 정책으로 사용하지 않는다. 정확한 쌍·profile 조회는 repository의 get()으로 제공한다. NSUAI-30의 후보/profile 진단과 NSUAI-31의 정확한 embedding identity 제한 순위는 구현됐으며, 전체 후보 검증 성공을 전제로 연결하는 NSUAI-48 orchestration은 후속 범위다. 최신 revision 자동 선택·ACTIVE filtering·profile fallback은 하지 않는다.
+현재 저장소는 같은 music_id의 여러 audio_revision과 generation profile을 보존한다. 기존 개발용 Audio/Text 검색은 호환 profile의 저장 행을 조회하므로 같은 music_id가 여러 번 나타날 수 있다. 이를 운영 후보 정책으로 사용하지 않는다. 정확한 쌍·profile 조회는 repository의 get()으로 제공한다. NSUAI-30의 후보/profile 진단과 NSUAI-31의 정확한 embedding identity 제한 순위는 구현됐으며, 전체 후보 검증 성공을 전제로 둘을 잇는 내부 `CandidateSearch`(NSUAI-48 선행 구현)도 구현됐다. 업무 HTTP 연결은 후속 범위다. 최신 revision 자동 선택·ACTIVE filtering·profile fallback은 하지 않는다.
 
 
 ## NSUAI-32 성능 측정 기록

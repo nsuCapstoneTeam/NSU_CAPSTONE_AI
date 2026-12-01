@@ -5,7 +5,7 @@
 > 현행 추천 HTTP 계약은 [Accepted 017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)을 따른다. 012의 ranking 원칙과 016의 Spring canonical 입력 책임을 유지하며, 업무 HTTP 구현 완료를 뜻하지 않는다.
 
 
-상태: **NSUAI-43 저장 identity·NSUAI-44 기존 revision 보존·NSUAI-45 attempt 안전 처리·NSUAI-30 후보 진단·NSUAI-31 내부 ranking 구현 완료. 업무 HTTP와 ACTIVE lifecycle은 후속 구현**.
+상태: **NSUAI-43 저장 identity·NSUAI-44 기존 revision 보존·NSUAI-45 attempt 안전 처리·NSUAI-30 후보 진단·NSUAI-31 내부 ranking 구현 완료. NSUAI-48은 진단과 ranking을 잇는 내부 `CandidateSearch`만 선행 구현. 업무 HTTP와 ACTIVE lifecycle은 후속 구현**.
 기존 벡터 단일 교체안은 revision별 보관·ACTIVE 전환 확인 후 정리 방식으로 대체한다.
 아래 처리 원칙과 미정인 API 세부 제안을 구분한다. 현재 CLI가 이 계약을 구현한 것은 아니다.
 
@@ -95,7 +95,7 @@ AI는 요청 revision이 없거나 사용할 수 없어도 같은 musicId의 다
 
 NSUAI-30은 모든 입력 후보의 상태를 진단한다. 전체 요청 성공/실패는 NSUAI-48 orchestration의 책임이며, 하나라도 정상 진단이 아니면 NSUAI-31 ranking을 호출하지 않고 전체 요청을 실패시킨다. invalid 후보만 제외한 정상 부분 응답은 허용하지 않는다.
 100개 중 3개 invalid일 때 97개 정상 반환, 500개 중 3개 invalid일 때 나머지의 Top100 정상 반환 모두 금지한다.
-성공 응답 수는 `min(전달 후보 pair 수, 100)`이다. 검증과 ranking 사이 변경으로 partial success가 생기지 않도록 일관된 조회 전략을 후속 구현에서 적용하며 구체 transaction/snapshot 방식은 아직 정하지 않는다.
+성공 응답 수는 `min(전달 후보 pair 수, 100)`이다. 검증과 ranking 사이 변경으로 partial success가 생기지 않도록 내부 `CandidateSearch`는 하나의 REPEATABLE READ, READ ONLY 트랜잭션에서 두 조회를 실행한다. snapshot은 첫 후보 검증 SQL에서 생긴다. 그 뒤 commit된 삭제는 진행 중인 요청의 결과에 포함될 수 있으므로, Spring은 012 §5.2에 따라 AI 응답을 받은 뒤 삭제 여부와 ACTIVE revision을 확인해 해당 곡을 제외하고 순위를 다시 매긴다. Spring을 포함한 전체 흐름은 아직 검증되지 않았다.
 AI 후보 오류의 HTTP status/code·retryable 값·invalid pair 및 reason의 외부 schema는 TBD다. Spring 사용자 응답의 `503 RECOMMENDATION_UNAVAILABLE`을 AI 내부 오류 mapping으로 간주하지 않는다.
 내부 primitive는 빈 후보에 빈 목록을 반환하지만 HTTP 빈 후보 정책은 017의 TBD로 유지한다. 후보 제한을 생략하거나 전체 DB 검색으로 fallback하지 않는다.
 Spring의 호출 중 ACTIVE 변경 등 사후 재검증은 AI 응답 자체의 후보 범위·개수 검사 이후 수행하는 책임과 구분한다.
@@ -142,7 +142,7 @@ AI 추천 결과의 API field는 017의 musicId·audioRevision·rank·resultVers
 
 1. NSUAI-43: revision/source/profile 저장 identity와 정확 조회 완료. 처리 상태·시도 소유권은 NSUAI-45, 내부 삭제 기록은 NSUAI-46에서 구현했다. 외부 lifecycle 연동은 후속 범위
 2. NSUAI-44/45/46: ACTIVE 확인·기존 revision 보존·재시도·음악 삭제·이전 revision 정리
-3. NSUAI-30 진단·NSUAI-31 ranking은 완료. NSUAI-48 전체 성공/실패 제어와 동기 업무 API는 후속 범위
+3. NSUAI-30 진단·NSUAI-31 ranking은 완료. NSUAI-48은 내부 `CandidateSearch`의 전체 성공/실패 제어를 선행 구현했고, 동기 업무 API는 후속 범위
 4. 동시 갱신/삭제·stale·timeout·전환 확인 실패·검색 중 정리 테스트
 5. 실제 등록→v2 ready→ACTIVE 커밋 확인→검색→v1 정리→음악 삭제 통합 검증
 
@@ -308,7 +308,7 @@ NSUAI-46 내부 기반은 tombstone과 삭제 경계 비교·진행 중 attempt 
 
 모든 Repository Audio 변경은 guard INSERT ON CONFLICT와 row lock으로 최초 생성부터 직렬화한다. 잠금 순서는 lifecycle guard → source → attempt → embedding이다. complete가 save를 호출할 때는 같은 트랜잭션에서 이미 확보한 guard를 재확인하며 새 guard를 뒤늦게 기다리지 않는다. 추론 중에는 DB 연결·잠금을 유지하지 않는다. 명시적인 savepoint는 최초 DB 작업에서도 외부 트랜잭션을 commit하지 않으며, 예외를 호출자가 잡고 commit해도 부분 guard·상태·벡터 변경을 취소한다. 높은 격리 수준의 serialization failure는 호출자에게 전달하며 자동 재시도하지 않는다.
 
-정확 조회·후보 호환성·ranking·Audio 검색·Text→Audio 검색은 삭제 경계를 적용한다. 삭제 후보는 내부 DELETED 진단이며 정상 후보만 골라 정상 부분 결과를 반환할 수 없다. ranking도 같은 SQL snapshot에서 요청 identity 전체와 eligible 수를 대조해 진단 이후 삭제·소실을 거절한다. NSUAI-48은 모든 후보 진단 성공 후 ranking을 호출하고 일관된 snapshot·오류 경계를 연결해야 한다.
+정확 조회·후보 호환성·ranking·Audio 검색·Text→Audio 검색은 삭제 경계를 적용한다. 삭제 후보는 내부 DELETED 진단이며 정상 후보만 골라 정상 부분 결과를 반환할 수 없다. ranking은 요청 identity 전체와 eligible 수를 한 SQL에서 대조해 **그 SQL의 snapshot에서 보이는** 삭제·소실을 거절한다. 내부 `CandidateSearch`는 REPEATABLE READ를 사용하고 모든 후보 진단이 성공한 경우에만 ranking을 호출한다. 따라서 ranking도 첫 후보 검증 SQL의 snapshot을 사용하며, 그 뒤 commit된 삭제·소실은 진행 중인 요청에서 보이지 않는다. 이 변경에 대한 응답 후 확인은 위 5절의 Spring 책임이다.
 
 get_status는 단일 SELECT에서 tombstone을 먼저 판정한다. 삭제 대상은 이전 ready·processing·failed보다 deleted를 우선하며 과거 attempt·실패 사유를 노출하지 않는다. source가 없는 경우 SHA와 처리 시작·종료 시각은 null이다. 이력 보존은 삭제 attempt 재사용을 허용하지 않는다. 조회는 읽기 전용이며 모델·attempt 생성과 저장을 유발하지 않는다.
 
