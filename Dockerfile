@@ -29,7 +29,7 @@ COPY app ./app
 COPY scripts ./scripts
 COPY tests ./tests
 COPY docs ./docs
-COPY pytest.ini AGENTS.md ./
+COPY pytest.ini ./
 COPY compose.yaml compose.dev.yaml ./
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
