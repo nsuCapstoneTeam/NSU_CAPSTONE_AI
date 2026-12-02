@@ -2,7 +2,7 @@
 
 > **2026-12-01 갱신 — 내용의 상태를 다음과 같이 구분한다.**
 >
-> - **합의:** `musicId`와 `audioRevision`은 Accepted [015](https://linear.app/nsu-capstone/document/015-audiorevision-타입이름증가-규칙과-musicid-타입-75e01dadc3f4)를 따른다. Audio 등록·상태·삭제는 [019](https://linear.app/nsu-capstone/document/019-audio-embedding-등록상태-조회논리-삭제-api-8428a04cba48), ACTIVE 통지와 이전 revision 정리는 [020](https://linear.app/nsu-capstone/document/020-active-전환-통지와-이전-revision-정리-600c19112960), Health는 [021](https://linear.app/nsu-capstone/document/021-ai-서버-health와-readiness-e447c70d8054)에서 협의한다. 세 문서는 Proposed이며 각 문서의 "기존 합의 원칙"만 합의된 내용이다.
+> - **합의:** `musicId`와 `audioRevision`은 Accepted [015](https://linear.app/nsu-capstone/document/015-audiorevision-타입이름증가-규칙과-musicid-타입-75e01dadc3f4)를 따른다. Audio 등록·상태·삭제는 [019](https://linear.app/nsu-capstone/document/019-audio-embedding-등록상태-조회논리-삭제-api-8428a04cba48), ACTIVE 통지와 이전 revision 정리는 [020](https://linear.app/nsu-capstone/document/020-active-전환-통지와-이전-revision-정리-600c19112960), Health는 [021](https://linear.app/nsu-capstone/document/021-ai-서버-health와-readiness-e447c70d8054)에서 협의한다. 세 문서는 Proposed이며 각 문서의 "기존 합의 원칙"만 합의된 내용이다. 021의 Readiness 모델 준비 확인과 Liveness 유지는 "1-1"에 있다. 이 방향은 양측 의견이 일치했지만 공식적인 최종 합의는 확인되지 않았다. 세부 조건은 협의 중이며 Accepted 계약이 아니다.
 > - **Backend 제안:** 019~021의 "Backend 신규 제안"은 AI 측 동의를 기다리고 있다. 임시값은 구현 기준이 아니므로 여기에 옮기지 않는다.
 > - **예전 AI 제안:** 이 문서의 경로·필드·오류·조회 방식 가운데 위 합의에 포함되지 않은 내용은 예전 AI 제안이며 계약이 아니다.
 >
