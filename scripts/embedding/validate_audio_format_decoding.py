@@ -425,6 +425,19 @@ def torchaudio_ffmpeg_diagnosis():
     return result
 
 
+def select_repeat_cases(entries_by_id, vectors, cases=REPEAT_CASES):
+    """반복 표본 중 이번 실행에 포함되고 첫 벡터가 있는 것만 고른다. 나머지는 사유와 함께 반환한다."""
+    selected, skipped = [], []
+    for fid, kind in cases:
+        if fid not in entries_by_id:
+            skipped.append({'fixture': fid, 'path': kind, 'reason': 'fixture_not_in_this_run'})
+        elif f'{fid}|{kind}|vector' not in vectors or f'{fid}|{kind}|raw' not in vectors:
+            skipped.append({'fixture': fid, 'path': kind, 'reason': 'first_generation_has_no_vector'})
+        else:
+            selected.append((fid, kind))
+    return selected, skipped
+
+
 def run_main(args):
     import numpy as np
 
@@ -441,9 +454,10 @@ def run_main(args):
         print(f"[{index}/{len(entries)}] {entry['id']}: P1={row['P1']['status']}"
               f"({row['P1'].get('reason')}) P2={row['P2'].get('status')}({row['P2'].get('reason')})", flush=True)
     by_id = {e['id']: e for e in entries}
-    # 같은 process 반복
+    # 같은 process 반복. `--only`로 빠졌거나 첫 생성이 실패한 표본은 건너뛰고 기록한다.
+    repeat_cases, repeat_skipped = select_repeat_cases(by_id, vectors)
     same_process = []
-    for fid, kind in REPEAT_CASES:
+    for fid, kind in repeat_cases:
         first = vectors.get(f'{fid}|{kind}|vector')
         vec, wav_sha, _ = repeat_vector(by_id[fid], kind, generator, holder)
         comparison = compare_vectors(first, vec['vector'])
@@ -478,7 +492,8 @@ def run_main(args):
         'generator_sha256': sha256_file(ROOT / 'app/embedding/audio_embedding.py'),
         'manifest_sha256': sha256_file(MANIFEST), 'environment': environment_info(args.cache),
         'peak_rss_mib': max_rss_mib(), 'rows': rows,
-        'same_process_repeat': same_process, 'cosine_vs_lossless': cosines,
+        'same_process_repeat': same_process, 'same_process_repeat_skipped': repeat_skipped,
+        'cosine_vs_lossless': cosines,
         'codec_vs_codec_cosine_58s_M1': codec_matrix,
         'local_vectors': {'run': npz.relative_to(ROOT).as_posix(), 'run_sha256': sha256_file(npz),
                           'git_tracked': False},
@@ -665,37 +680,61 @@ def path_category(row):
     return CATEGORY['fail']
 
 
+DURATION_REASONS = ('audio_duration_below_minimum', 'audio_duration_above_maximum')
+
+
+def summarize_path(statuses):
+    """한 경로의 (status, reason) 목록을 성공 / decode 성공·길이 거절 / decode 단계 실패로 나눠 요약한다."""
+    total = len(statuses)
+    success = sum(1 for status, _ in statuses if status == 'success')
+    duration, decode = {}, {}
+    for status, reason in statuses:
+        if status == 'success':
+            continue
+        bucket = duration if reason in DURATION_REASONS else decode
+        bucket[reason] = bucket.get(reason, 0) + 1
+    if success == total:
+        text, outcome = f'처리 확인 {success}/{total}(합성 fixture 한정)', 'all_success'
+    elif success == 0 and not duration:
+        text, outcome = f'미지원(decode 단계 실패 {total}/{total})', 'unsupported_decode_failure'
+    else:
+        parts = [f'decode 성공·길이 검사 거절 {reason} {count}건' for reason, count in sorted(duration.items())]
+        parts += [f'decode 단계 실패 {reason} {count}건' for reason, count in sorted(decode.items())]
+        text, outcome = f'일부 성공 {success}/{total}(실패: ' + ', '.join(parts) + ')', 'partial_success'
+    return {'total': total, 'success': success, 'outcome': outcome,
+            'duration_rejections': duration, 'decode_failures': decode, 'text': text}
+
+
 def format_summary(rows):
-    """제안 형식 group별 P1/P2 결과 요약(in-range 길이만)."""
-    groups = {}
+    """제안 형식 group별 P1/P2 결과 요약(입력 PCM이 56–60초인 fixture만). 운영 지원 계약은 항상 미확정이다."""
+    grouped = {}
     for row in rows:
         if row['role'] not in ('length_matrix', 'codec_breadth', 'lossless_baseline'):
             continue
         if row['expected_verdict_from_source_pcm'] != 'accept':
             continue
-        group = groups.setdefault(row['format_group'], {'fixtures': 0, 'p1_success': 0, 'p2_success': 0,
-                                                        'p1_reasons': {}, 'p2_reasons': {}})
-        group['fixtures'] += 1
-        group['p1_success'] += row['P1']['status'] == 'success'
-        if row['P1']['status'] != 'success':
-            group['p1_reasons'][row['P1']['reason']] = group['p1_reasons'].get(row['P1']['reason'], 0) + 1
-        p2 = row.get('P2', {})
-        if p2.get('status') == 'success':
-            group['p2_success'] += 1
-        elif p2.get('status') not in (None, 'not_applicable'):
-            group['p2_reasons'][p2.get('reason')] = group['p2_reasons'].get(p2.get('reason'), 0) + 1
-    for name, group in groups.items():
-        p1_all = group['p1_success'] == group['fixtures']
-        p2_all = group['p2_success'] == group['fixtures']
-        if name == 'wav_lossless_baseline':
-            group['report'] = 'P3 기준(WAV): 현재 운영 경로 처리'
-        elif p1_all:
-            group['report'] = '현재 운영 경로: 처리 확인(합성 fixture 한정) / 운영 지원 계약: 미확정'
+        grouped.setdefault(row['format_group'], []).append(row)
+    summary = {}
+    for name, members in grouped.items():
+        failed = {}
+        for row in members:
+            for kind in ('P1', 'P2'):
+                result = row.get(kind) or {}
+                if result.get('status') not in ('success', 'not_applicable', None):
+                    failed.setdefault(kind, {}).setdefault(result.get('reason'), []).append(row['id'])
+        p1 = summarize_path([(row['P1']['status'], row['P1'].get('reason')) for row in members])
+        p2_rows = [row.get('P2') or {} for row in members]
+        if all(p2.get('status') == 'not_applicable' for p2 in p2_rows):
+            p2 = {'outcome': 'not_applicable', 'text': '해당 없음(P3 기준)'}
         else:
-            group['report'] = ('현재 운영 경로: 미지원 / 후보 Decoder 경로: '
-                               + ('처리 가능 확인(합성 fixture 한정)' if p2_all else '일부 또는 전체 실패')
-                               + ' / 운영 지원 계약: 미확정')
-    return groups
+            p2 = summarize_path([(p2.get('status'), p2.get('reason')) for p2 in p2_rows])
+        prefix = 'P3 기준(WAV) — ' if name == 'wav_lossless_baseline' else ''
+        summary[name] = {
+            'fixtures': len(members), 'P1': p1, 'P2': p2, 'failed_fixtures': failed,
+            'operational_support_contract': '미확정',
+            'report': f"{prefix}현재 운영 경로: {p1['text']} / 후보 Decoder 경로: {p2['text']} / 운영 지원 계약: 미확정",
+        }
+    return summary
 
 
 def cross_process_comparison():
@@ -708,14 +747,21 @@ def cross_process_comparison():
     first, second = np.load(run_npz), np.load(reload_npz)
     meta = json.loads(Path(str(reload_npz) + '.json').read_text(encoding='utf-8'))
     rows = []
+    skipped = []
     for fid, kind in REPEAT_CASES:
         key = f'{fid}|{kind}'
+        if key + '|vector' not in first.files or key + '|vector' not in second.files:
+            skipped.append({'fixture': fid, 'path': kind, 'reason': 'vector_missing_in_run_or_reload'})
+            continue
         comparison = compare_vectors(first[key + '|vector'], second[key + '|vector'])
         comparison['chunk_raw_bitwise_equal'] = bool(np.array_equal(first[key + '|raw'], second[key + '|raw']))
         comparison.update(fixture=fid, path=kind, reload_converted_wav_sha256=meta['converted_wav_sha256'].get(key))
         rows.append(comparison)
-    return {'status': 'RUN', 'reload_pid': meta['pid'], 'comparisons': rows,
-            'reload_vectors_sha256': sha256_file(reload_npz)}
+    result = {'status': 'RUN', 'reload_pid': meta['pid'], 'comparisons': rows,
+              'reload_vectors_sha256': sha256_file(reload_npz)}
+    if skipped:
+        result['skipped'] = skipped
+    return result
 
 
 def run_aggregate(args):
@@ -756,7 +802,17 @@ def run_aggregate(args):
         'decode_bomb': {'p1': extra['bomb-p1'], 'p2': extra['bomb-p2']},
         'container_wrappers': wrappers, 'local_vectors': run['local_vectors'],
     }
-    write_json(DOC_ROOT / 'validation-result.json', result)
+    if 'same_process_repeat_skipped' in run:
+        result['same_process_repeat_skipped'] = run['same_process_repeat_skipped']
+    output = DOC_ROOT / 'validation-result.json'
+    if output.exists():
+        # 모델 실행 없이 별도로 계산해 넣은 참고 섹션은 재집계 때 보존한다.
+        previous = json.loads(output.read_text(encoding='utf-8'))
+        if 'pcm_snr_reference_only' in previous:
+            result['pcm_snr_reference_only'] = previous['pcm_snr_reference_only']
+    # 측정 시점 tool_sha256과 섞지 않도록 집계 시점 harness hash를 별도 필드로 둔다.
+    result['aggregate_tool_sha256'] = sha256_file(Path(__file__))
+    write_json(output, result)
     print('aggregate written', flush=True)
     return 0
 

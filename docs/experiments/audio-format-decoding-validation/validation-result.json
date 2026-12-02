@@ -103,45 +103,147 @@
  "format_summary": {
   "wav_lossless_baseline": {
    "fixtures": 11,
-   "p1_success": 11,
-   "p2_success": 0,
-   "p1_reasons": {},
-   "p2_reasons": {},
-   "report": "P3 기준(WAV): 현재 운영 경로 처리"
+   "P1": {
+    "total": 11,
+    "success": 11,
+    "outcome": "all_success",
+    "duration_rejections": {},
+    "decode_failures": {},
+    "text": "처리 확인 11/11(합성 fixture 한정)"
+   },
+   "P2": {
+    "outcome": "not_applicable",
+    "text": "해당 없음(P3 기준)"
+   },
+   "failed_fixtures": {},
+   "operational_support_contract": "미확정",
+   "report": "P3 기준(WAV) — 현재 운영 경로: 처리 확인 11/11(합성 fixture 한정) / 후보 Decoder 경로: 해당 없음(P3 기준) / 운영 지원 계약: 미확정"
   },
   "mp3": {
    "fixtures": 24,
-   "p1_success": 23,
-   "p2_success": 24,
-   "p1_reasons": {
-    "audio_duration_below_minimum": 1
+   "P1": {
+    "total": 24,
+    "success": 23,
+    "outcome": "partial_success",
+    "duration_rejections": {
+     "audio_duration_below_minimum": 1
+    },
+    "decode_failures": {},
+    "text": "일부 성공 23/24(실패: decode 성공·길이 검사 거절 audio_duration_below_minimum 1건)"
    },
-   "p2_reasons": {},
-   "report": "현재 운영 경로: 미지원 / 후보 Decoder 경로: 처리 가능 확인(합성 fixture 한정) / 운영 지원 계약: 미확정"
+   "P2": {
+    "total": 24,
+    "success": 24,
+    "outcome": "all_success",
+    "duration_rejections": {},
+    "decode_failures": {},
+    "text": "처리 확인 24/24(합성 fixture 한정)"
+   },
+   "failed_fixtures": {
+    "P1": {
+     "audio_duration_below_minimum": [
+      "M1-58.0s-mp3_vbr_v2_noxing"
+     ]
+    }
+   },
+   "operational_support_contract": "미확정",
+   "report": "현재 운영 경로: 일부 성공 23/24(실패: decode 성공·길이 검사 거절 audio_duration_below_minimum 1건) / 후보 Decoder 경로: 처리 확인 24/24(합성 fixture 한정) / 운영 지원 계약: 미확정"
   },
   "m4a_aac_lc": {
    "fixtures": 12,
-   "p1_success": 0,
-   "p2_success": 10,
-   "p1_reasons": {
-    "audio_decode_or_preprocessing_failed": 12
+   "P1": {
+    "total": 12,
+    "success": 0,
+    "outcome": "unsupported_decode_failure",
+    "duration_rejections": {},
+    "decode_failures": {
+     "audio_decode_or_preprocessing_failed": 12
+    },
+    "text": "미지원(decode 단계 실패 12/12)"
    },
-   "p2_reasons": {
-    "audio_duration_above_maximum": 2
+   "P2": {
+    "total": 12,
+    "success": 10,
+    "outcome": "partial_success",
+    "duration_rejections": {
+     "audio_duration_above_maximum": 2
+    },
+    "decode_failures": {},
+    "text": "일부 성공 10/12(실패: decode 성공·길이 검사 거절 audio_duration_above_maximum 2건)"
    },
-   "report": "현재 운영 경로: 미지원 / 후보 Decoder 경로: 일부 또는 전체 실패 / 운영 지원 계약: 미확정"
+   "failed_fixtures": {
+    "P1": {
+     "audio_decode_or_preprocessing_failed": [
+      "M1-56.0s-aac_lc_128k",
+      "M1-56.1s-aac_lc_128k",
+      "M1-58.0s-aac_lc_128k",
+      "M1-59.9s-aac_lc_128k",
+      "M1-60.0s-aac_lc_128k",
+      "M2-56.0s-aac_lc_128k",
+      "M2-56.1s-aac_lc_128k",
+      "M2-58.0s-aac_lc_128k",
+      "M2-59.9s-aac_lc_128k",
+      "M2-60.0s-aac_lc_128k",
+      "M1-58.0s-aac_lc_256k",
+      "M3-58.0s-aac_lc_128k"
+     ]
+    },
+    "P2": {
+     "audio_duration_above_maximum": [
+      "M1-60.0s-aac_lc_128k",
+      "M2-60.0s-aac_lc_128k"
+     ]
+    }
+   },
+   "operational_support_contract": "미확정",
+   "report": "현재 운영 경로: 미지원(decode 단계 실패 12/12) / 후보 Decoder 경로: 일부 성공 10/12(실패: decode 성공·길이 검사 거절 audio_duration_above_maximum 2건) / 운영 지원 계약: 미확정"
   },
   "m4a_he_aac_v1": {
    "fixtures": 10,
-   "p1_success": 0,
-   "p2_success": 8,
-   "p1_reasons": {
-    "audio_decode_or_preprocessing_failed": 10
+   "P1": {
+    "total": 10,
+    "success": 0,
+    "outcome": "unsupported_decode_failure",
+    "duration_rejections": {},
+    "decode_failures": {
+     "audio_decode_or_preprocessing_failed": 10
+    },
+    "text": "미지원(decode 단계 실패 10/10)"
    },
-   "p2_reasons": {
-    "audio_duration_above_maximum": 2
+   "P2": {
+    "total": 10,
+    "success": 8,
+    "outcome": "partial_success",
+    "duration_rejections": {
+     "audio_duration_above_maximum": 2
+    },
+    "decode_failures": {},
+    "text": "일부 성공 8/10(실패: decode 성공·길이 검사 거절 audio_duration_above_maximum 2건)"
    },
-   "report": "현재 운영 경로: 미지원 / 후보 Decoder 경로: 일부 또는 전체 실패 / 운영 지원 계약: 미확정"
+   "failed_fixtures": {
+    "P1": {
+     "audio_decode_or_preprocessing_failed": [
+      "M1-56.0s-he_aac_v1_mf64k",
+      "M1-56.1s-he_aac_v1_mf64k",
+      "M1-58.0s-he_aac_v1_mf64k",
+      "M1-59.9s-he_aac_v1_mf64k",
+      "M1-60.0s-he_aac_v1_mf64k",
+      "M2-56.0s-he_aac_v1_mf64k",
+      "M2-56.1s-he_aac_v1_mf64k",
+      "M2-58.0s-he_aac_v1_mf64k",
+      "M2-59.9s-he_aac_v1_mf64k",
+      "M2-60.0s-he_aac_v1_mf64k"
+     ]
+    },
+    "P2": {
+     "audio_duration_above_maximum": [
+      "M1-60.0s-he_aac_v1_mf64k",
+      "M2-60.0s-he_aac_v1_mf64k"
+     ]
+    }
+   },
+   "operational_support_contract": "미확정",
+   "report": "현재 운영 경로: 미지원(decode 단계 실패 10/10) / 후보 Decoder 경로: 일부 성공 8/10(실패: decode 성공·길이 검사 거절 audio_duration_above_maximum 2건) / 운영 지원 계약: 미확정"
   }
  },
  "rows": [
@@ -12487,5 +12589,6 @@
     "representative_cosine_vs_lossless": 0.9826054560247278
    }
   ]
- }
+ },
+ "aggregate_tool_sha256": "8f19989464eb769ab151e8e24b10e48f4786778f8c01745f22d39455ab528c83"
 }

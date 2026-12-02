@@ -236,6 +236,71 @@ class TestManifestSchema:
         assert manifest['synthetic_only'] is True
 
 
+def success():
+    return {'status': 'success', 'reason': None}
+
+
+def failure(reason):
+    return {'status': 'failure', 'reason': reason}
+
+
+def summary_row(fid, group, p1, p2):
+    return {'id': fid, 'role': 'length_matrix', 'format_group': group,
+            'expected_verdict_from_source_pcm': 'accept', 'P1': p1, 'P2': p2}
+
+
+class TestRepeatSelection:
+    def test_only_filter_skips_missing_repeat_fixtures(self):
+        cases = [('in-run', 'P1'), ('not-run', 'P2'), ('failed-first', 'P2')]
+        entries = {'in-run': {}, 'failed-first': {}}
+        vectors = {'in-run|P1|vector': 1, 'in-run|P1|raw': 1}
+        selected, skipped = harness.select_repeat_cases(entries, vectors, cases)
+        assert selected == [('in-run', 'P1')]
+        assert skipped == [
+            {'fixture': 'not-run', 'path': 'P2', 'reason': 'fixture_not_in_this_run'},
+            {'fixture': 'failed-first', 'path': 'P2', 'reason': 'first_generation_has_no_vector'},
+        ]
+
+    def test_run_main_with_only_does_not_touch_missing_repeat(self, monkeypatch, tmp_path):
+        """모델 없이 stub으로 `run --only` 경로가 KeyError 없이 건너뛴 표본을 기록하는지 확인한다."""
+        import argparse
+        import numpy as np
+
+        entry = {'id': 'M1-58.0s-wav_f32', 'role': 'lossless_baseline', 'generated': True,
+                 'master': 'M1', 'intended_length': '58.0'}
+        monkeypatch.setattr(harness, 'load_manifest', lambda: {'fixtures': [entry]})
+        monkeypatch.setattr(harness, 'configure_offline_cache', lambda cache: None)
+        monkeypatch.setattr(harness, 'make_generator', lambda: (None, {}))
+
+        def fake_process(entry, generator, holder, vectors, keep_wav=False):
+            vectors[f"{entry['id']}|P1|vector"] = np.ones((1, 4), dtype=np.float32)
+            vectors[f"{entry['id']}|P1|raw"] = np.ones((8, 4), dtype=np.float32)
+            return {'id': entry['id'], 'role': entry['role'], 'master': 'M1', 'intended_length': '58.0',
+                    'P1': {'status': 'success'}, 'P2': {'status': 'not_applicable'}}
+
+        repeated = []
+
+        def fake_repeat(entry, kind, generator, holder):
+            repeated.append((entry['id'], kind))
+            return {'vector': np.ones((1, 4), dtype=np.float32), 'raw': np.ones((8, 4), dtype=np.float32)}, None, {}
+
+        written = {}
+        monkeypatch.setattr(harness, 'process_fixture', fake_process)
+        monkeypatch.setattr(harness, 'repeat_vector', fake_repeat)
+        monkeypatch.setattr(harness, 'DATA_ROOT', tmp_path)
+        monkeypatch.setattr(harness, 'ROOT', tmp_path)
+        monkeypatch.setattr(harness, 'environment_info', lambda cache: {})
+        monkeypatch.setattr(harness, 'sha256_file', lambda path: '0' * 64)
+        monkeypatch.setattr(harness, 'write_json', lambda path, value: written.setdefault('value', value))
+        args = argparse.Namespace(cache=tmp_path, only='M1-58.0s-wav_f32')
+        assert harness.run_main(args) == 0
+        assert repeated == [('M1-58.0s-wav_f32', 'P1')]
+        evidence = written['value']
+        assert [c['fixture'] for c in evidence['same_process_repeat']] == ['M1-58.0s-wav_f32']
+        assert {s['reason'] for s in evidence['same_process_repeat_skipped']} == {'fixture_not_in_this_run'}
+        assert len(evidence['same_process_repeat_skipped']) == len(harness.REPEAT_CASES) - 1
+
+
 class TestBoundaryAndVerdict:
     def test_duration_verdict_uses_exact_frames(self):
         assert harness.duration_verdict(56 * 44100, 44100) == 'accept'
@@ -268,13 +333,52 @@ class TestBoundaryAndVerdict:
         assert harness.path_category({'role': 'length_matrix', 'P1': {'status': 'failure'},
                                       'P2': {'status': 'failure'}}) == '실패'
 
-    def test_format_summary_report_wording(self):
-        rows = [{'role': 'length_matrix', 'format_group': 'm4a_aac_lc', 'expected_verdict_from_source_pcm': 'accept',
-                 'P1': {'status': 'failure', 'reason': 'audio_decode_or_preprocessing_failed'},
-                 'P2': {'status': 'success'}}]
-        summary = harness.format_summary(rows)['m4a_aac_lc']
-        assert summary['report'].startswith('현재 운영 경로: 미지원 / 후보 Decoder 경로: 처리 가능 확인')
-        assert summary['report'].endswith('운영 지원 계약: 미확정')
+    def test_format_summary_partial_p1_is_not_unsupported(self):
+        # MP3: P1 23/24 (1건 길이 거절), P2 24/24
+        rows = [summary_row(f'mp3-{i}', 'mp3', success(), success()) for i in range(23)]
+        rows.append(summary_row('mp3-noxing-vbr', 'mp3', failure('audio_duration_below_minimum'), success()))
+        group = harness.format_summary(rows)['mp3']
+        assert group['P1']['outcome'] == 'partial_success'
+        assert group['P1']['success'] == 23 and group['P1']['total'] == 24
+        assert group['P1']['duration_rejections'] == {'audio_duration_below_minimum': 1}
+        assert group['P1']['decode_failures'] == {}
+        assert '일부 성공 23/24' in group['report']
+        assert 'decode 성공·길이 검사 거절 audio_duration_below_minimum 1건' in group['report']
+        assert '미지원' not in group['report']
+        assert group['P2']['outcome'] == 'all_success' and '처리 확인 24/24' in group['report']
+        assert group['failed_fixtures'] == {'P1': {'audio_duration_below_minimum': ['mp3-noxing-vbr']}}
+        assert group['operational_support_contract'] == '미확정'
+        assert group['report'].endswith('운영 지원 계약: 미확정')
+
+    def test_format_summary_decode_failure_vs_duration_rejection(self):
+        # M4A AAC-LC: P1 0/12 (전부 decode 실패), P2 10/12 (above 2건)
+        decode_fail = failure('audio_decode_or_preprocessing_failed')
+        rows = [summary_row(f'aac-{i}', 'm4a_aac_lc', decode_fail, success()) for i in range(10)]
+        rows += [summary_row(f'aac-60-{i}', 'm4a_aac_lc', decode_fail, failure('audio_duration_above_maximum'))
+                 for i in range(2)]
+        group = harness.format_summary(rows)['m4a_aac_lc']
+        assert group['P1']['outcome'] == 'unsupported_decode_failure'
+        assert group['report'].startswith('현재 운영 경로: 미지원(decode 단계 실패 12/12)')
+        assert group['P2']['outcome'] == 'partial_success'
+        assert group['P2']['duration_rejections'] == {'audio_duration_above_maximum': 2}
+        assert '후보 Decoder 경로: 일부 성공 10/12(실패: decode 성공·길이 검사 거절 audio_duration_above_maximum 2건)' \
+            in group['report']
+        assert group['report'].endswith('운영 지원 계약: 미확정')
+
+    def test_format_summary_mixed_zero_success_and_baseline(self):
+        rows = [summary_row('a', 'x', failure('audio_decode_or_preprocessing_failed'),
+                            failure('ffmpeg_decode_failed')),
+                summary_row('b', 'x', failure('audio_duration_above_maximum'), failure('audio_duration_above_maximum'))]
+        rows.append(summary_row('w', 'wav_lossless_baseline', success(), {'status': 'not_applicable'}))
+        rows.append(dict(summary_row('out', 'x', success(), success()), expected_verdict_from_source_pcm='below'))
+        summary = harness.format_summary(rows)
+        group = summary['x']
+        assert group['fixtures'] == 2  # 범위 밖 입력은 요약에서 제외
+        assert group['P1']['outcome'] == 'partial_success' and '일부 성공 0/2' in group['P1']['text']
+        assert 'decode 단계 실패 ffmpeg_decode_failed 1건' in group['P2']['text']
+        baseline = summary['wav_lossless_baseline']
+        assert baseline['P2']['outcome'] == 'not_applicable'
+        assert baseline['report'].startswith('P3 기준(WAV) — 현재 운영 경로: 처리 확인 1/1')
 
     def test_compare_vectors_separates_bitwise_from_tolerance(self):
         import numpy as np

@@ -92,7 +92,7 @@ HE-AAC v1 판정 근거(옵션·확장자를 신뢰하지 않음): `esds` AudioS
 
 | 범주 | 대상 |
 | --- | --- |
-| **현재 운영 경로 지원 확인** | MP3 (CBR 128k/320k, VBR V2, 44.1/48 kHz, mono, Xing 없는 CBR), WAV. 단, **Xing 없는 VBR MP3는 실패**(아래) |
+| **현재 운영 경로 지원 확인** | MP3 (CBR 128k/320k, VBR V2, 44.1/48 kHz, mono, Xing 없는 CBR), WAV. MP3 형식 전체로는 **일부 성공 23/24**이며 Xing 없는 VBR MP3 1건이 실패한다(아래) |
 | **후보 Decoder 경로 지원 확인** | M4A AAC-LC(128k/256k, 44.1/48 kHz, mono), M4A HE-AAC v1, Xing 없는 VBR MP3 — 길이가 decode 후 범위 안일 때 |
 | **실패** | 범위 밖 길이(정상 거절), P2에서 60.0초 AAC-LC·HE-AAC(decoder 출력이 60초 초과), P1의 모든 M4A |
 | **미검증** | HE-AAC v2, AAC-LD, 실제 음악, HTTP 업로드 제한, AWS 환경 |
@@ -100,13 +100,22 @@ HE-AAC v1 판정 근거(옵션·확장자를 신뢰하지 않음): `esds` AudioS
 
 형식 요약(입력 PCM이 56–60초인 길이 matrix·codec 폭 fixture 기준, `validation-result.json` `format_summary`):
 
-| 형식 | fixture | P1 성공 | P2 성공 | 보고 |
-| --- | --- | --- | --- | --- |
-| MP3 | 24 | 23 | 24 | 현재 운영 경로: 처리 확인(합성 한정) — 단 Xing 없는 VBR 1건 실패 / 운영 지원 계약: 미확정 |
-| M4A AAC-LC | 12 | 0 | 10 | 현재 운영 경로: 미지원 / 후보 Decoder 경로: 처리 가능(60.0초 2건 제외) / 운영 지원 계약: 미확정 |
-| M4A HE-AAC v1 | 10 | 0 | 8 | 현재 운영 경로: 미지원 / 후보 Decoder 경로: 처리 가능(60.0초 2건 제외) / 운영 지원 계약: 미확정 |
-| M4A HE-AAC v2 | 0 | — | — | 미검증(BLOCKED) |
-| WAV(P3) | 11 | 11 | — | 기준 |
+표기 규칙(`format_summary` 자동 생성):
+- **처리 확인 n/n**: 전부 성공
+- **일부 성공 s/n**: 성공 수와 함께 실패 사유별 건수를 적는다. `audio_duration_*` 사유는 "decode 성공·길이 검사 거절", 그 밖의 사유는 "decode 단계 실패"로 구분한다.
+- **미지원**: decode 단계 실패로 한 건도 처리하지 못한 경우
+- 운영 지원 계약은 결과와 관계없이 항상 "미확정"이다. 후보 Decoder 경로 결과는 운영 지원이 아니다.
+
+| 형식 | fixture | 보고 (`format_summary.report`) |
+| --- | --- | --- |
+| MP3 | 24 | 현재 운영 경로: 일부 성공 23/24(실패: decode 성공·길이 검사 거절 `audio_duration_below_minimum` 1건) / 후보 Decoder 경로: 처리 확인 24/24(합성 fixture 한정) / 운영 지원 계약: 미확정 |
+| M4A AAC-LC | 12 | 현재 운영 경로: 미지원(decode 단계 실패 12/12) / 후보 Decoder 경로: 일부 성공 10/12(실패: decode 성공·길이 검사 거절 `audio_duration_above_maximum` 2건) / 운영 지원 계약: 미확정 |
+| M4A HE-AAC v1 | 10 | 현재 운영 경로: 미지원(decode 단계 실패 10/10) / 후보 Decoder 경로: 일부 성공 8/10(실패: decode 성공·길이 검사 거절 `audio_duration_above_maximum` 2건) / 운영 지원 계약: 미확정 |
+| M4A HE-AAC v2 | 0 | 미검증(BLOCKED) |
+| WAV(P3) | 11 | P3 기준(WAV) — 현재 운영 경로: 처리 확인 11/11(합성 fixture 한정) / 후보 Decoder 경로: 해당 없음(P3 기준) / 운영 지원 계약: 미확정 |
+
+- MP3 P1의 실패 1건은 Xing 없는 VBR MP3다. 사유 코드로는 "decode 성공·길이 검사 거절"로 분류되지만, 실제로는 libsndfile이 58초 중 25.4초(1,119,319 sample)만 반환해 길이 검사에서 거절된 것이다. 즉 decoder가 불완전하게 읽은 결과다(§6).
+- M4A P2의 실패는 모두 정확히 60.0초로 인코딩한 파일이다. decode 후 길이가 60초를 넘어 길이 검사에서 거절됐다(§6).
 
 P1의 M4A 실패 사유는 모두 `audio_decode_or_preprocessing_failed`(원인 `LibsndfileError: Format not recognised`)다. ALAC·fMP4·2 track·ADTS도 P1에서 같은 사유로 실패하고, P2에서는 모두 decode된다. 따라서 후보 Decoder 경로를 쓰면 이 형식들의 **거절 책임이 decoder 이전 단계(Spring 또는 AI 식별 단계)로 옮겨간다**. P2는 2 track 파일에서 첫 audio stream(`-map 0:a:0`)만 사용했다.
 
@@ -235,6 +244,11 @@ process가 강제 종료되면 `TemporaryDirectory` cleanup이 실행되지 않�
 - HTTP·multipart 크기 제한, Spring 검증, 422 응답 계약은 검증하지 않았다. 크기 경계 파일은 decoder 입력 확인용이다.
 - Docker Desktop(WSL2) 위의 한 번 실행으로 측정했다. AWS free tier 성능·메모리를 대표하지 않는다. 시간 측정 반복 수는 5회다.
 - `timing` 하위 명령의 단계별 진행 출력(`stage_done`)은 정상 timing 측정 뒤에 추가했다. 출력만 달라지고 측정 방법은 같다.
+- 측정 이후(PR #103 리뷰 반영) harness에서 바뀐 것은 두 가지다. 측정·decode·embedding 알고리즘은 바뀌지 않았다.
+  1. `aggregate`의 `format_summary` 표기 로직: 전부 성공, 일부 성공, decode 단계 실패를 구분하고 길이 거절을 분리한다.
+  2. `run --only`에서 실행 목록에 없는 반복 표본을 건너뛰고 기록하는 처리(`same_process_repeat_skipped`). aggregate의 별도 process 비교도 없는 벡터를 건너뛴다.
+- 그래서 `validation-result.json`의 `tool_sha256`(`3bcf97d4…`, 측정 시점 harness)은 최종 commit의 harness와 일치하지 않는다. 측정 시점 기록(`repository_commit`, `tool_sha256`, `generator_sha256`, `manifest_sha256`)은 그대로 두었다. 재집계에 쓴 harness hash는 별도 필드 `aggregate_tool_sha256`에 기록했다.
+- 재집계는 기존 run·reload 결과로 `aggregate`만 다시 실행했다(모델 추론·측정 재실행 없음). 재집계 전후 `validation-result.json` 차이는 `format_summary` 변경과 `aggregate_tool_sha256` 추가뿐이다. `aggregate`는 기존 `pcm_snr_reference_only` 섹션을 보존한다.
 
 ## 15. 운영 decoder 변경 필요성 (finding, 결정 아님)
 
