@@ -12469,5 +12469,23 @@
   "run": "datasets/audio-format-validation/run-vectors.npz",
   "run_sha256": "661e099c65ffc432cf47b66fbc752b09bb1077a8aafee907b4940f0799bc5776",
   "git_tracked": false
+ },
+ "pcm_snr_reference_only": {
+  "note": "Embedding 재실행 없이 기존 fixture PCM을 numpy로 비교한 참고값. cosine 해석 caveat 근거이며 threshold가 아니다.",
+  "method": "soundfile float64 read, 전체 길이·전체 channel, SNR = 10*log10(sum(ref^2)/sum((test-ref)^2))",
+  "rows": [
+   {
+    "fixture": "M1-58.0s-neg_wav_pcm16",
+    "reference": "M1-58.0s-wav_f32",
+    "sample_rate": 44100,
+    "frames": 2557800,
+    "channels": 2,
+    "snr_db": 76.81293963737805,
+    "max_abs_error": 1.52587890625e-05,
+    "reference_peak": 0.5,
+    "test_clipped_samples": 0,
+    "representative_cosine_vs_lossless": 0.9826054560247278
+   }
+  ]
  }
 }

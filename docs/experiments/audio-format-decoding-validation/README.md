@@ -151,6 +151,8 @@ fixture별 전체 값(container duration, stream duration, nb_frames, LAME tag, 
 | ALAC | — / 1.0000 | 1.0 | — |
 | WAV PCM16 | 0.9826 / 0.9826 | 0.980–0.983 | — |
 
+**cosine 해석 caveat:** WAV PCM16(`M1-58.0s-neg_wav_pcm16`)은 float32 원본 대비 SNR 76.8 dB, 최대 절대 오차 1.53e-5(16-bit LSB 수준), 원본 peak 0.5, clipping 0이다. 그런데도 대표 cosine은 0.9826으로 MP3 320k(0.9999)보다 낮다. 이 합성 신호에서 cosine은 codec 손실 크기와 단조 관계가 아니며, 모델이 작은 PCM 섭동에도 민감하게 반응할 수 있다. 따라서 **이 표의 cosine 값을 codec 품질 순위나 실제 음악에서의 차이로 해석하지 않는다.** 원인은 분석하지 않았다. 합성 신호의 특성(넓은 대역 noise 성분, 정확히 반복되는 패턴)이나 모델의 입력 민감도가 원인일 수 있으나 이는 **추정**이다. SNR 계산값은 `validation-result.json` `pcm_snr_reference_only`에 참고값으로 기록했다(모델 재실행 없이 numpy로 계산).
+
 같은 파일의 P1과 P2 cosine은 소수 4자리까지 같다(MP3). stereo 128k MP3의 cosine이 mono 128k MP3나 320k보다 크게 낮은 원인은 분석하지 않았다. 합성 신호(좌우 비상관 noise hi-hat)와 joint stereo 부호화의 영향일 수 있으나 **추정**이며, 실제 음악에 일반화하지 않는다. 58초 M1 codec 간 cosine 행렬은 `validation-result.json` `codec_vs_codec_cosine_reference_only`에 있다.
 
 ## 8. 시간·메모리
