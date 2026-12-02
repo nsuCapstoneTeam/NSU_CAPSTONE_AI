@@ -24,6 +24,14 @@ v1·v2를 함께 보관하고 Backend v2 ACTIVE 커밋 확인 후 v1을 정리�
 로컬 서버 기록은 현행 계약의 기준으로 사용하지 않는다. Linear 011은 Superseded이며 012는 2026-10-10 Accepted다. 013은 별도 Proposed 협의이며 MP3/M4A 실제 검증은 미수행이다.
 012 Accepted는 정책 합의이며 업무 API 구현 완료를 뜻하지 않는다. 최신 책임·적용 범위는 [AI 작업 기준](CLAP_RECOMMENDATION_DIRECTION.md#상태와-출처)을 참조한다.
 
+## 현재 계약 문서 (2026-12-01)
+
+- **ID와 revision:** Accepted [015](https://linear.app/nsu-capstone/document/015-audiorevision-타입이름증가-규칙과-musicid-타입-75e01dadc3f4)를 따른다.
+- **추천 요청·응답:** Accepted [017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)과 [OpenAPI](openapi.yaml)를 따른다. 017의 "추가 협의 중(현재 계약 아님)"은 계약이 아니다.
+- **Audio 등록·상태·삭제, ACTIVE 통지, Health 변경:** [019](https://linear.app/nsu-capstone/document/019-audio-embedding-등록상태-조회논리-삭제-api-8428a04cba48)·[020](https://linear.app/nsu-capstone/document/020-active-전환-통지와-이전-revision-정리-600c19112960)·[021](https://linear.app/nsu-capstone/document/021-ai-서버-health와-readiness-e447c70d8054)은 Proposed다. 각 문서의 "기존 합의 원칙"만 합의된 내용이며, OpenAPI에는 새 경로나 Health 변경을 추가하지 않았다. 021의 Readiness 모델 준비 확인과 Liveness 유지는 "1-1"에 있다. 이 방향은 양측 의견이 일치했지만 공식적인 최종 합의는 확인되지 않았다. 세부 조건은 협의 중이며 Accepted 계약이 아니다.
+
+합의는 구현 완료를 뜻하지 않는다. 업무 HTTP API는 아직 구현하지 않았다.
+
 ## 책임 경계
 
 Spring Eligibility 이후 모든 통과 ACTIVE 후보 쌍을 AI에 전달한다. AI는 raw cosine 순으로 최대 100곡을 반환하고 Spring은 그 순서를 재정렬하지 않는다.
@@ -42,7 +50,7 @@ Python AI 서버는 전달된 canonical text의 검증·전처리·임베딩·pg
 | --- | --- | --- |
 | 동기 처리 방향 | NSUAI-17 | 사용자 동기 결정 반영 |
 | Audio revision·수정/삭제·전환 후 정리 | NSUAI-25 / NSUAI-26 | 결정 반영, 구현 전 |
-| 요청·응답·오류·타임아웃 | NSUAI-27 / NSU-63 | 초안 검토·업무 API 구현 필요 |
+| 요청·응답·오류·타임아웃 | NSUAI-27 / NSU-63 | 추천 요청·응답은 015·017의 확정 범위 반영. 오류·타임아웃 등 남은 TBD 협의와 업무 API 구현 필요 |
 
 저장 책임은 [ADR 0001](../adr/ADR-0001-pgvector-adoption.md),
 처리 방식은 [ADR 0006](../adr/ADR-0006-asynchronous-audio-processing.md)을 참고한다.
@@ -53,8 +61,8 @@ Python AI 서버는 전달된 canonical text의 검증·전처리·임베딩·pg
 ## NSUAI-33 내부 결과 기반과 계약 제안
 
 전체 후보 진단·exact embedding identity·raw cosine 순서·결과 개수와 명시 점수를 검증하는
-내부 불변 결과 조립 기반을 구현했다. [추천 응답 계약 제안](RECOMMENDATION_RESPONSE_CONTRACT_PROPOSAL.md)에
-Accepted 경계, Proposed JSON, 미결정 항목과 미발송 Slack 초안을 정리했다.
+내부 불변 결과 조립 기반을 구현했다. [추천 응답 계약 제안](RECOMMENDATION_RESPONSE_CONTRACT_PROPOSAL.md)에는
+내부 조립기 설명, 대체된 과거 제안, 남은 미결정 항목과 미발송 Slack 초안이 있다. 확정된 계약은 015·017과 [OpenAPI](openapi.yaml)를 따른다.
 업무 HTTP API·serializer·최종 DTO·resultVersion 발급은 구현 전이다.
 점수 변환이나 반올림 없이 명시 값을 보존하며 내부 provenance와 안전한 field 투영을 분리한다.
 Accepted 018은 Spring 내부 저장·행사 snapshot 정책이며 AI wire field를 새로 확정하지 않는다.

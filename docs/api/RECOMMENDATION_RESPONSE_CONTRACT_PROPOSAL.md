@@ -2,6 +2,10 @@
 
 ## 상태와 범위
 
+> **2026-12-01 갱신:** 확정된 계약은 Accepted [015](https://linear.app/nsu-capstone/document/015-audiorevision-타입이름증가-규칙과-musicid-타입-75e01dadc3f4), [017](https://linear.app/nsu-capstone/document/017-spring-canonical-검색-입력-기반-ai-recommend-server-요청응답-계약-f96a57425124)의 "2026-12-01 확정 내용"과 [OpenAPI](openapi.yaml)를 따른다.
+> 자유 형식 `musicId`, 문자열 `audioRevision`, `details` 생략, `resultVersion` 형식 미정은 **대체된 과거 제안**이다.
+> 이 문서는 내부 조립기 설명, 남은 TBD와 당시 제안의 이력을 보존한다. 업무 HTTP API와 `resultVersion` 발급은 여전히 구현하지 않았다.
+
 **PROPOSED / 검토용**. 이 문서는 Accepted 서버 협의의 미정 상세를 검토하기 위한 제안이다.
 JSON의 타입·예시 값·새 field를 Accepted 계약으로 승격하지 않는다.
 업무 HTTP endpoint, serializer, 최종 HTTP DTO, `resultVersion` 발급·registry는 구현하지 않았다.
@@ -32,7 +36,7 @@ JSON의 타입·예시 값·새 field를 Accepted 계약으로 승격하지 않�
   반올림하지 않은 소수를 전달하고 Spring은 그대로 저장하며 화면에서만 정수 반올림한다.
   실험의 1dp 표시는 전달 정밀도 계약이 아니다. 최종 변환식·calibration은 미정이다.
 - AI는 결과 의미의 `resultVersion`을 담당하고 Spring은 `mappingVersion`을 별도로 저장한다.
-  `mappingVersion`은 AI 요청 입력이 아니다. version의 구체 형식·발급·registry는 미정이다.
+  `mappingVersion`은 AI 요청 입력이 아니다. `resultVersion`의 문자열 형식은 017에서 확정했고(2026-12-01), 발급·registry는 미정이다.
 - Spring 사용자 응답의 503/504를 AI endpoint의 확정 오류 매핑으로 간주하지 않는다.
 
 ## 이번 내부 구현
@@ -51,7 +55,7 @@ JSON의 타입·예시 값·새 field를 Accepted 계약으로 승격하지 않�
 → 불변 내부 결과 / 별도의 안전한 field 투영
 ```
 
-내부 `music_id`는 기존 TEXT이며 UUID wire type을 선언하지 않는다. 내부 `audio_revision` 검증은 기존 BIGINT 기준을 재사용한다.
+내부 `music_id`는 기존 TEXT이며 UUID 형식을 검사하지 않는다. 015의 API 경계 검사는 아직 구현하지 않았다. 내부 `audio_revision` 검증은 기존 BIGINT 기준을 재사용한다.
 embedding UUID는 기존 ranking과 동일하게 대소문자를 정규화해 비교한다.
 100개를 넘는 입력에서도 나머지 진단을 생략하거나 실패 후보를 무시하지 않는다.
 점수 누락/초과/중복/잘못된 identity 검증은 ranking 결과 개수 검증과 독립적이다.
@@ -68,7 +72,7 @@ Text generation version은 실제 Text profile에서 읽어 중복 version의 �
 `safe_items()`는 `rank`, `music_id`, `audio_revision`, `music_similarity`만 가진 별도 불변 값을 반환한다.
 raw cosine, vector, embedding PK, profile 상세/hash, 경로, 인증정보, 내부 오류, DB 정보를 노출하지 않는다.
 이 값은 미래 외부 projection의 안전한 재료이며 실제 JSON serializer나 확정 HTTP DTO가 아니다.
-`details`는 미정이므로 자유형 dict로 추가하지 않는다.
+`details`는 내부 결과에 없으며 자유형 dict로 추가하지 않는다. 외부 응답의 `details` 처리는 017을 따르며 아직 구현하지 않았다.
 
 ## 검증 한계
 
@@ -85,6 +89,8 @@ caller가 실제 profile/실행 근거와 일치하는 metadata 및 고정 변�
 조립기는 반환된 exact identity·개수·순서만 검증한다.
 
 ## Proposed JSON 예시
+
+> **과거 제안(2026-12-01 일부 대체):** 예시의 `musicId`·`audioRevision` 표현과 `details` 생략은 현재 계약과 다르다. 구현이나 테스트 예시로 쓰지 않고 [OpenAPI](openapi.yaml)를 따른다. 오류 예시는 계속 미확정 제안이며, 그 안의 식별자 표현도 과거 형식이다.
 
 **다음 JSON은 전부 제안이다.** 예시의 문자열 revision·music ID·version과 숫자 점수는 타입/변환의 합의가 아니다.
 score 값은 임의 설명용이며 특정 cosine에서 계산한 값이 아니다. OpenAPI schema나 런타임 구현에 반영하지 않는다.
@@ -111,11 +117,11 @@ score 값은 임의 설명용이며 특정 cosine에서 계산한 값이 아니�
 }
 ```
 
-`details`는 schema/nullability가 미정이므로 예시에서 생략했다. 생략 허용 여부도 추가 합의가 필요하다.
-Accepted 012 §4.3에 따라 결과 기준 변경 시 새 `resultVersion`을 사용하고 세부 기준 대응관계를 덮어쓰지 않고 보존한다. opaque 식별자 형식과 registry 운영 방식은 제안이다.
+당시에는 `details`의 schema/nullability가 미정이어서 예시에서 생략했다. 이 생략은 2026-12-01에 확정된 017로 대체됐다.
+Accepted 012 §4.3에 따라 결과 기준 변경 시 새 `resultVersion`을 사용하고 세부 기준 대응관계를 덮어쓰지 않고 보존한다. 문자열 형식은 017에서 확정했고(2026-12-01), registry 운영 방식은 제안이다.
 model/checkpoint, generation/preprocessing, ranking, 고정 transformation/calibration 또는 details 의미가 바뀌면
 새 외부 의미 version에 연결하고 과거 세부 기준 대응관계를 보존해야 한다.
-발급 책임은 AI지만 실제 format·발급 절차·registry·내부 version과의 연결 및 배포 시점은 후속 합의/구현이다.
+발급 책임은 AI지만 실제 발급 절차·registry·내부 version과의 연결 및 배포 시점은 후속 합의/구현이다.
 
 오류 응답 예시(PROPOSED, 미구현):
 
@@ -139,6 +145,8 @@ HTTP status는 이 예시로 정하지 않는다. Accepted 010의 최대 1회 re
 
 ## 결정용 선택안 — 모두 Proposed
 
+> **당시 선택안(2026-12-01 일부 대체):** `musicId`/`audioRevision` 타입, 중복 판단 기준, 기능 제공 전 `details`, `resultVersion` 문자열 형식은 015·017에서 확정했다. 해당 행의 권장안은 이력이며, 확정되지 않은 나머지만 제안으로 남는다.
+
 | 항목 | 선택안과 권장 근거 |
 | --- | --- |
 | musicId/audioRevision | 문자열/정수 중 서버 합의 필요. musicId는 opaque string 권장(UUID 강제 없음). revision은 JSON integer 또는 decimal string 중 선택하며 BIGINT 정밀도 유지를 위해 decimal string 검토 권장. 범위는 별도 합의 |
@@ -154,12 +162,12 @@ HTTP status는 이 예시로 정하지 않는다. Accepted 010의 최대 1회 re
 
 | 항목 | 현재 상태 |
 | --- | --- |
-| musicId/audioRevision wire type·범위 | TBD. 내부 TEXT/BIGINT가 wire 합의를 대신하지 않음 |
+| musicId/audioRevision wire type·범위 | 2026-12-01 확정(015·017). API 경계 검사는 미구현. 내부 TEXT/BIGINT 규칙과 별개 |
 | 입력 후보 최대치·자원 제한 | TBD. NSUAI-15 실측 후 결정, 결과 상한 100과 별개 |
-| 빈 후보·중복 입력 HTTP 정책 | TBD |
-| details fields/schema/nullability/생략 | TBD. BPM/Rhythm은 이번 응답 기반 범위 밖 |
+| 빈 후보·중복 입력 HTTP 정책 | 중복 기준은 2026-12-01 확정(017). 빈 후보 처리와 중복 오류의 HTTP 표현은 TBD |
+| details fields/schema/nullability/생략 | 기능 제공 전 표현은 2026-12-01 확정(017), 미구현. 기능 제공 후 객체 schema와 실패 표현은 TBD. BPM/Rhythm은 이번 응답 기반 범위 밖 |
 | musicSimilarity 고정 변환·calibration | TBD. 후보 독립성 검증·독립 validation 필요 |
-| resultVersion | 기준 변경 시 새 version과 불변 세부 대응 보존은 Accepted. type/format/발급절차/registry는 TBD. 이번 발급 구현 없음 |
+| resultVersion | 기준 변경 시 새 version과 불변 세부 대응 보존은 Accepted. 문자열 형식은 2026-12-01 확정(017). 발급절차/registry는 TBD. 이번 발급 구현 없음 |
 | invalid candidate 외부 identity/reason·HTTP/code/retryable | TBD. 내부 진단을 그대로 노출하지 않음 |
 | 공통 오류 | Accepted 010의 code/retryable/requestId 공통 원칙 유지. message 포함 구체 body는 Proposed. 상세 codes/status/schema·timeout은 TBD, Spring 사용자 503/504와 별도 |
 | requestId 누락 시 생성/전달 규칙 | TBD. UUID 전제 없음 |
@@ -175,6 +183,8 @@ Sigmoid 포화 0, 1dp 평균 동점 비율 0.137755%를 관찰했다.
 기존 normalization 및 experiment artifact는 변경하지 않았다.
 
 ## Slack 협의 초안 — 미발송
+
+**당시 작성한 초안이며 보내지 않았다.** 아래 미정 항목 가운데 일부는 2026-12-01에 015·017에서 확정됐다. 현재 상태는 위 표를 따른다.
 
 > NSUAI-33 내부 추천 결과 검증 기반과 계약 제안 검토 부탁드립니다.
 > 012/016/017의 canonicalText 책임, 전체 ACTIVE 후보 exact validation, raw cosine 순서,
