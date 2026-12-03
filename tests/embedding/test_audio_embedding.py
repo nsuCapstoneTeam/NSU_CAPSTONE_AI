@@ -413,3 +413,55 @@ def test_preflight_profile_uses_verified_model_config_before_inference(tmp_path)
     model.args.d_proj = None
     with pytest.raises(AudioEmbeddingError, match='audio_projection_dimension_unavailable'):
         generator.generation_profile(path)
+
+
+def test_injected_inference_guard_replaces_module_lock(tmp_path, monkeypatch):
+    events = []
+
+    class RecordingGuard:
+        def __enter__(self):
+            events.append('enter')
+            return self
+
+        def __exit__(self, *exc_info):
+            events.append('exit')
+            return False
+
+    class ForbiddenLock:
+        def __enter__(self):
+            raise AssertionError('module lock must not be used when a guard is injected')
+
+        def __exit__(self, *exc_info):
+            return False
+
+    monkeypatch.setattr(audio_embedding_module, '_generation_lock', ForbiddenLock())
+    path = write_audio(tmp_path / 'guarded.wav', 56)
+    model, observed = audio_reading_model()
+    model.args.d_proj = 3
+    generator = AudioEmbeddingGenerator(model, inference_guard=RecordingGuard())
+
+    generator.generation_profile(path)
+    generator.generate(path)
+
+    assert events == ['enter', 'exit', 'enter', 'exit']
+    assert len(observed['calls']) == 1
+
+
+def test_default_generator_still_uses_module_lock(tmp_path, monkeypatch):
+    events = []
+
+    class RecordingLock:
+        def __enter__(self):
+            events.append('enter')
+            return self
+
+        def __exit__(self, *exc_info):
+            events.append('exit')
+            return False
+
+    monkeypatch.setattr(audio_embedding_module, '_generation_lock', RecordingLock())
+    path = write_audio(tmp_path / 'default.wav', 56)
+    model, _ = audio_reading_model()
+    AudioEmbeddingGenerator(model).generate(path)
+
+    assert events == ['enter', 'exit']

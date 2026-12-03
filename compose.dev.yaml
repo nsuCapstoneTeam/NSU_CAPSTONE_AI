@@ -4,6 +4,8 @@ services:
     build:
       context: .
       target: dev
+    environment:
+      AI_MODEL_PRELOAD: "false"
     volumes:
       - ./app:/workspace/app:ro
       - ./scripts:/workspace/scripts:ro

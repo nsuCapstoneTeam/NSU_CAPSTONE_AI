@@ -1,3 +1,4 @@
+import math
 import os
 from dataclasses import dataclass, field
 
@@ -39,4 +40,56 @@ class DatabaseSettings:
             user=os.environ.get("DB_USER", "capstone"),
             password=password,
             connect_timeout=timeout,
+        )
+
+
+def _boolean_environment(name, default):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if normalized == "true":
+        return True
+    if normalized == "false":
+        return False
+    raise ValueError(f"{name}는 true 또는 false여야 합니다.")
+
+
+@dataclass(frozen=True)
+class ModelRuntimeSettings:
+    """프로세스당 MSCLAP 모델 1개를 소유하는 ModelRuntime 설정이다."""
+
+    preload: bool = True
+    # None이면 torch.set_num_threads를 호출하지 않아 torch 기본값을 그대로 쓴다.
+    torch_num_threads: int | None = None
+    # None이면 추론 guard를 무제한으로 기다린다.
+    inference_lock_timeout_seconds: float | None = None
+    load_failure_exit: bool = True
+
+    @classmethod
+    def from_environment(cls):
+        """설정되지 않은 값은 기본값을 쓰고, 잘못된 값은 모델 로드 전에 거부한다."""
+        threads = os.environ.get("AI_TORCH_NUM_THREADS")
+        if threads is not None:
+            try:
+                threads = int(threads.strip())
+            except ValueError:
+                raise ValueError("AI_TORCH_NUM_THREADS는 1 이상의 정수여야 합니다.") from None
+            if threads < 1:
+                raise ValueError("AI_TORCH_NUM_THREADS는 1 이상의 정수여야 합니다.")
+
+        timeout = os.environ.get("AI_INFERENCE_LOCK_TIMEOUT_SECONDS")
+        if timeout is not None:
+            try:
+                timeout = float(timeout.strip())
+            except ValueError:
+                raise ValueError("AI_INFERENCE_LOCK_TIMEOUT_SECONDS는 0보다 큰 유한한 숫자여야 합니다.") from None
+            if not math.isfinite(timeout) or timeout <= 0:
+                raise ValueError("AI_INFERENCE_LOCK_TIMEOUT_SECONDS는 0보다 큰 유한한 숫자여야 합니다.")
+
+        return cls(
+            preload=_boolean_environment("AI_MODEL_PRELOAD", True),
+            torch_num_threads=threads,
+            inference_lock_timeout_seconds=timeout,
+            load_failure_exit=_boolean_environment("AI_MODEL_LOAD_FAILURE_EXIT", True),
         )

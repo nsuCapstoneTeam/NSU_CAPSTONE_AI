@@ -7,6 +7,7 @@ import importlib
 import importlib.metadata
 import os
 import sys
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -306,10 +307,107 @@ def validate_text_embedding(
     return tensor
 
 
+def load_pinned_msclap_model(implementation_identity: dict[str, Any] | None = None):
+    """Load the calibration-pinned MSCLAP wrapper offline from verified local cache files.
+
+    The caller owns the returned ``ClapModel`` wrapper and may inject it into the Text and
+    Audio generators. ``implementation_identity`` defaults to a fresh source/config check.
+    """
+    if implementation_identity is None:
+        implementation_identity = _verify_msclap_implementation_identity()
+    model_snapshot, checkpoint_path, expected_files = _verified_text_encoder_snapshot()
+    try:
+        from transformers import AutoModel, AutoTokenizer
+        from msclap import CLAP
+        from app.inference.clap_model import ClapModel
+
+        model_loader = _PinnedHuggingFaceLoader(AutoModel, model_snapshot.parents[2])
+        tokenizer_loader = _PinnedHuggingFaceLoader(AutoTokenizer, model_snapshot.parents[2])
+
+        class PinnedMSCLAP(CLAP):
+            """Text-only MSCLAP initialization with instance-scoped HF loaders."""
+
+            def __init__(self, *, model_fp, model_loader, tokenizer_loader):
+                self._text_model_loader = model_loader
+                self._tokenizer_loader = tokenizer_loader
+                super().__init__(model_fp=model_fp, version=MODEL_VERSION, use_cuda=False)
+
+            def load_clap(self):
+                import math
+                import torch
+
+                core = importlib.import_module("msclap.models.clap")
+                args = self.read_config_as_args(self.config_as_str, is_config_str=True)
+                if "gpt" not in args.text_model:
+                    raise TextEmbeddingError("MSCLAP config no longer selects the pinned GPT-2 encoder")
+                self.token_keys = ["input_ids", "attention_mask"]
+
+                clap = core.CLAP.__new__(core.CLAP)
+                torch.nn.Module.__init__(clap)
+                clap.audio_encoder = core.AudioEncoder(
+                    args.audioenc_name,
+                    args.out_emb,
+                    args.d_proj,
+                    args.sampling_rate,
+                    args.window_size,
+                    args.hop_size,
+                    args.mel_bins,
+                    args.fmin,
+                    args.fmax,
+                    args.num_classes,
+                )
+                base_model = self._text_model_loader.from_pretrained(args.text_model)
+                tokenizer = self._tokenizer_loader.from_pretrained(args.text_model)
+                tokenizer.add_special_tokens({"pad_token": "!"})
+
+                class PinnedTextEncoder(core.TextEncoder):
+                    def __init__(self):
+                        torch.nn.Module.__init__(self)
+                        self.text_model = args.text_model
+                        self.base = base_model
+                        self.projection = core.Projection(
+                            args.transformer_embed_dim, args.d_proj
+                        )
+
+                clap.caption_encoder = PinnedTextEncoder()
+                clap.logit_scale = torch.nn.Parameter(torch.ones([]) * math.log(1 / 0.07))
+                state = torch.load(self.model_fp, map_location=torch.device("cpu"))["model"]
+                clap.load_state_dict(state, strict=False)
+                clap.eval()
+                if self.use_cuda and torch.cuda.is_available():
+                    clap = clap.cuda()
+                return clap, tokenizer, args
+
+        pinned_model = PinnedMSCLAP(
+            model_fp=str(checkpoint_path),
+            model_loader=model_loader,
+            tokenizer_loader=tokenizer_loader,
+        )
+        pinned_model.verified_checkpoint_sha256 = expected_files["checkpoint_sha256"]
+        pinned_model.msclap_implementation_identity = implementation_identity
+        model = ClapModel.from_model_instance(pinned_model)
+        _validate_loaded_text_resources(model, expected_files)
+        return model
+    except TextEmbeddingError:
+        raise
+    except Exception as exc:
+        raise TextEmbeddingError("pinned MSCLAP text encoder could not be initialized offline") from exc
+
+
 class TextEmbeddingGenerator:
     """Generate one MSCLAP 2023 Text Embedding from validated CLAP query text."""
 
-    def __init__(self, model: Any | None = None, *, expected_dimension: int | None = None):
+    def __init__(
+        self,
+        model: Any | None = None,
+        *,
+        expected_dimension: int | None = None,
+        inference_guard: Any | None = None,
+    ):
+        """``inference_guard`` is an optional context manager shared with other model users.
+
+        When omitted, Text generation keeps its previous behavior and takes no lock.
+        """
         if expected_dimension is not None:
             _positive_int(expected_dimension, "expected_dimension")
         self._msclap_implementation_identity = _verify_msclap_implementation_identity()
@@ -319,6 +417,7 @@ class TextEmbeddingGenerator:
             else self._load_pinned_model(self._msclap_implementation_identity)
         )
         self.dimension = expected_dimension
+        self._inference_guard = inference_guard
         self._checkpoint_path, self._checkpoint_sha256 = self._initialize_checkpoint_identity(self._model)
         self._initialize_msclap_implementation_identity(self._model)
         self._text_encoder_identity = self._initialize_text_encoder_identity(self._model)
@@ -376,83 +475,7 @@ class TextEmbeddingGenerator:
 
     @staticmethod
     def _load_pinned_model(implementation_identity: dict[str, Any]):
-        model_snapshot, checkpoint_path, expected_files = _verified_text_encoder_snapshot()
-        try:
-            from transformers import AutoModel, AutoTokenizer
-            from msclap import CLAP
-            from app.inference.clap_model import ClapModel
-
-            model_loader = _PinnedHuggingFaceLoader(AutoModel, model_snapshot.parents[2])
-            tokenizer_loader = _PinnedHuggingFaceLoader(AutoTokenizer, model_snapshot.parents[2])
-
-            class PinnedMSCLAP(CLAP):
-                """Text-only MSCLAP initialization with instance-scoped HF loaders."""
-
-                def __init__(self, *, model_fp, model_loader, tokenizer_loader):
-                    self._text_model_loader = model_loader
-                    self._tokenizer_loader = tokenizer_loader
-                    super().__init__(model_fp=model_fp, version=MODEL_VERSION, use_cuda=False)
-
-                def load_clap(self):
-                    import math
-                    import torch
-
-                    core = importlib.import_module("msclap.models.clap")
-                    args = self.read_config_as_args(self.config_as_str, is_config_str=True)
-                    if "gpt" not in args.text_model:
-                        raise TextEmbeddingError("MSCLAP config no longer selects the pinned GPT-2 encoder")
-                    self.token_keys = ["input_ids", "attention_mask"]
-
-                    clap = core.CLAP.__new__(core.CLAP)
-                    torch.nn.Module.__init__(clap)
-                    clap.audio_encoder = core.AudioEncoder(
-                        args.audioenc_name,
-                        args.out_emb,
-                        args.d_proj,
-                        args.sampling_rate,
-                        args.window_size,
-                        args.hop_size,
-                        args.mel_bins,
-                        args.fmin,
-                        args.fmax,
-                        args.num_classes,
-                    )
-                    base_model = self._text_model_loader.from_pretrained(args.text_model)
-                    tokenizer = self._tokenizer_loader.from_pretrained(args.text_model)
-                    tokenizer.add_special_tokens({"pad_token": "!"})
-
-                    class PinnedTextEncoder(core.TextEncoder):
-                        def __init__(self):
-                            torch.nn.Module.__init__(self)
-                            self.text_model = args.text_model
-                            self.base = base_model
-                            self.projection = core.Projection(
-                                args.transformer_embed_dim, args.d_proj
-                            )
-
-                    clap.caption_encoder = PinnedTextEncoder()
-                    clap.logit_scale = torch.nn.Parameter(torch.ones([]) * math.log(1 / 0.07))
-                    state = torch.load(self.model_fp, map_location=torch.device("cpu"))["model"]
-                    clap.load_state_dict(state, strict=False)
-                    clap.eval()
-                    if self.use_cuda and torch.cuda.is_available():
-                        clap = clap.cuda()
-                    return clap, tokenizer, args
-
-            pinned_model = PinnedMSCLAP(
-                model_fp=str(checkpoint_path),
-                model_loader=model_loader,
-                tokenizer_loader=tokenizer_loader,
-            )
-            pinned_model.verified_checkpoint_sha256 = expected_files["checkpoint_sha256"]
-            pinned_model.msclap_implementation_identity = implementation_identity
-            model = ClapModel.from_model_instance(pinned_model)
-            _validate_loaded_text_resources(model, expected_files)
-            return model
-        except TextEmbeddingError:
-            raise
-        except Exception as exc:
-            raise TextEmbeddingError("pinned MSCLAP text encoder could not be initialized offline") from exc
+        return load_pinned_msclap_model(implementation_identity)
 
     def generate(self, query_text: str) -> TextEmbeddingResult:
         """Encode an already interpreted query using MSCLAP's official text path."""
@@ -466,17 +489,26 @@ class TextEmbeddingGenerator:
                 f"configured MSCLAP dimension mismatch: expected {self.dimension}, got {configured_dimension}"
             )
 
-        token_count, token_limit, text_model = _token_count_without_truncation(query_text, model)
-        clap_module = getattr(inner, "clap", None)
-        training = getattr(clap_module, "training", None)
-        if not isinstance(training, bool) or training:
-            raise TextEmbeddingError("MSCLAP must be initialized in evaluation mode")
+        guard = self._inference_guard if self._inference_guard is not None else nullcontext()
+        # The shared guard covers only tokenizer/model use; validation and metadata run outside it.
+        with guard:
+            token_count, token_limit, text_model = _token_count_without_truncation(query_text, model)
+            clap_module = getattr(inner, "clap", None)
+            training = getattr(clap_module, "training", None)
+            if not isinstance(training, bool) or training:
+                raise TextEmbeddingError("MSCLAP must be initialized in evaluation mode")
+
+            try:
+                import torch
+
+                with torch.inference_mode():
+                    raw = model.encode_text([query_text])
+            except TextEmbeddingError:
+                raise
+            except Exception as exc:
+                raise TextEmbeddingError("MSCLAP Text Embedding generation failed") from exc
 
         try:
-            import torch
-
-            with torch.inference_mode():
-                raw = model.encode_text([query_text])
             vector = validate_text_embedding(raw, expected_count=1, expected_dimension=configured_dimension)
         except TextEmbeddingError:
             raise

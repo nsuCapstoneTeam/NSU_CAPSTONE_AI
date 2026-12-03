@@ -41,6 +41,8 @@ class ComposeConfigurationTests(unittest.TestCase):
         self.assertTrue(all(item["type"] == "volume" for item in ai["volumes"]))
         self.assertTrue(ai["volumes"][0]["read_only"])
         self.assertEqual(ai["environment"]["DB_HOST"], "test-db")
+        # 운영 compose는 모델 preload 기본값(true)을 바꾸지 않는다.
+        self.assertNotIn("AI_MODEL_PRELOAD", ai["environment"])
 
     def test_development_merges_writable_cache_and_readonly_sources(self):
         result = self.compose(development=True)
@@ -49,6 +51,8 @@ class ComposeConfigurationTests(unittest.TestCase):
         self.assertEqual(ai["image"], "nsu-capstone-ai:dev")
         self.assertEqual(ai["build"]["target"], "dev")
         self.assertIn("--reload", ai["command"])
+        self.assertEqual(ai["environment"]["AI_MODEL_PRELOAD"], "false")
+        self.assertEqual(ai["environment"]["DB_HOST"], "test-db")
         mounts = {item["target"]: item for item in ai["volumes"]}
         for folder in ("app", "scripts", "tests", "docs", "samples"):
             self.assertTrue(mounts[f"/workspace/{folder}"]["read_only"])
