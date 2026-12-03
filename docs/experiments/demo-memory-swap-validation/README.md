@@ -41,7 +41,7 @@ B는 container에 VM swap 전체를 허용한다. 다른 container가 swap을 �
 
 | 항목 | 값 |
 | --- | --- |
-| Repository | base `bf2690694e913b1cb1d93d94f9fe15b9a941465c`. harness는 commit 전 측정했다. 13개 run 모두 harness SHA-256 `6a30f582ddd3a6e566fcfa9b3450df0db14b97f99bc17144920ca94a41e38f30`이 commit된 파일과 같다. |
+| Repository | base `bf2690694e913b1cb1d93d94f9fe15b9a941465c`. 1차 13개 run의 harness SHA-256은 `6a30f582ddd3a6e566fcfa9b3450df0db14b97f99bc17144920ca94a41e38f30`이며 commit a296041의 파일과 같다. 동시성 재측정 3개 run은 commit `b882ee6f42ba0adf98d44ee7a94e6d36a328c38f`의 harness(SHA-256 `ed0ef4d6fb95b300c08ed1231ca3c330dee8b26d0b961f2012d29d0813297360`)로 실행했다. |
 | AI image | `nsu-capstone-ai:dev` `sha256:b39ae3956a28e7e8c84a013be0c35298e4dd950ae3608e9493b2dac866b15bda` (Python 3.11.18). worktree source를 read-only bind mount했다. |
 | Packages | msclap 1.3.3, torch 2.1.2+cpu, torchaudio 2.1.2+cpu, transformers 4.35.2, tokenizers 0.15.2, numpy 1.26.4, psycopg 3.3.8 (container 안에서 확인, 불일치 0) |
 | Model cache | NSUAI-54 recovery `supplement-v2/model-cache`를 read-only mount했다. `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`로 다운로드하지 않았다. |
@@ -82,7 +82,12 @@ B는 container에 VM swap 전체를 허용한다. 다른 container가 swap을 �
 - **동시성**: `TextEmbeddingGenerator` 하나를 N개 thread가 공유한다.
   - 생성 호출은 harness 수준 `threading.Lock` 하나로 직렬화했다. 제안 단계의 ModelRuntime 직렬화를 흉내 낸 것이다. **이 구조는 harness에만 있고 production 코드가 아니다.** 현재 production Text 경로에는 lock이 없다.
   - 각 요청은 `CandidateSearch.search()` 전체이며 요청마다 자기 DB 접속을 연다.
-  - barrier로 동시에 출발시킨다. lock 대기(`lock_wait`), lock 안 Text 생성(`text_in_lock`), 이후 DB·검증(`after_text`), 요청 총시간, round 시작부터 마지막 요청 완료까지(`round_total`)를 기록했다.
+  - barrier로 동시에 출발시킨다. lock 대기(`lock_wait`), lock 안 Text 생성(`text_in_lock`), 이후 DB·검증(`after_text`), 요청 총시간, 마지막 요청 완료까지의 시간(`round_total`)을 기록했다.
+  - **`round_total` 기준은 두 가지다(§6.6).**
+    - 1차 측정(commit a296041 harness)은 각 요청이 스스로 찍은 시작 시각을 기준으로 한 요청 총시간의 최대값이었다. 늦게 깨어난 thread의 대기가 빠지므로 과소 추정될 수 있다(PR #104 지적).
+    - 재측정(commit b882ee6 harness)은 main thread가 `barrier.wait()`를 호출하기 직전에 찍은 공통 시작 시각(`common_start`)부터 가장 늦은 완료 시각까지다.
+  - 공통 시작 시각은 worker thread들이 barrier에 도착하기 전에 찍힐 수 있다. 따라서 새 `round_total`에는 그 도착 시간이 포함될 수 있고, 실제보다 **약간 크게(보수적으로)** 나올 수 있다.
+  - 요청별 `schedule_delay`(자기 시작 − 공통 시작)와 절대 `start`/`end`는 raw에 남겨 다시 계산할 수 있게 했다.
 - **통계**: percentile은 NSUAI-32와 같은 `(n-1)q` 선형 보간이다. 표본 80개 이하의 p95는 **탐색값**이다. 이 실험에서는 동시성 N=4의 요청 표본(80개)을 포함해 모든 p95가 탐색값이다. 실패 요청은 `failed`로 따로 센다. 실제 실패는 0건이었다.
 - **중단 cap**: model load 20분, 요청 60초. 실험을 끊기 위한 값이며 운영 timeout이 아니다. 실제로 걸린 적은 없다.
 - **Postgres 메모리**: AI container와 분리해 run 전후 snapshot을 기록했다.
@@ -100,7 +105,11 @@ B는 container에 VM swap 전체를 허용한다. 다른 container가 swap을 �
 
 - cold load 표본은 B: 38.73 / 36.06 / 33.78 s, C: 31.04 / 30.37 / 30.40 s, D: 32.23 / 30.66 / 26.52 s이다.
 - Stage 3 보조 load는 B 33.53 s, C 25.44 s, D 25.45 s였다.
+- 동시성 재측정 보조 load는 B 30.08 s, C 23.68 s, D 22.39 s였다. 이 run의 memory.peak는 B 1,024.0 MiB(swap peak 618.1 MiB), C 1,724.1 MiB, D 1,612.0 MiB였다(§6.6.3).
+- 표의 memory.peak 범위는 n=3 cold load run만 사용한 것이다. 보조 run은 포함하지 않았다.
 - A는 이전 evidence(`audio-format-decoding-validation` §10, 1GiB OOM)를 1회 재확인했다.
+  - process가 OOM으로 죽어 중간 저장 status가 `running`으로 남았다.
+  - 수정한 aggregate는 `oom_kill 1`과 exit 137을 근거로 `status: OOM_KILLED`로 판정하고, 원래 값은 `checkpoint_status: running`에 보존한다. raw는 수정하지 않았다.
 - memory.peak와 swap peak는 **같은 시점 값이 아니다.** 두 값을 더해 동시 최대 사용량이라고 하지 않는다.
 - B에서는 load 중 `memory.events max`가 7,834–8,056회 발생했다. 이는 한도에 닿아 reclaim이 일어났다는 뜻이며 OOM은 아니다.
 - B의 `pgmajfault` 증가는 약 10만–13만 회였고, C/D는 약 240회였다. B에서 swap-in이 실제로 일어났다는 근거다.
@@ -156,6 +165,15 @@ B는 container에 VM swap 전체를 허용한다. 다른 container가 swap을 �
 
 ### 6.6 공유 model 동시 요청 (harness lock, 요청 = full search 32 REAL, 20 round, 실패 0, timeout 0)
 
+두 차례 측정했다. 두 측정의 요청 구성, 반복 수, CPU·메모리 한도는 같다.
+
+- **기존 측정**(`core-1`, commit a296041 harness): 공통 시작 시각을 적용하지 않았다. 같은 container에서 Text·DB·단일 검색 단계를 먼저 실행한 뒤 동시성을 측정했다.
+- **재측정**(`concurrency-2`, commit b882ee6 harness): 공통 시작 시각을 적용했다. 새 container에서 model load 직후 동시성만 측정했다(`--concurrency-only`).
+
+#### 6.6.1 기존 측정 (공통 시작 시각 미적용, `core-1`)
+
+`마지막 완료까지` 열은 요청별 자기 시작 기준 total의 round 내 최대값이다.
+
 | 조건 | N | 요청 n | 요청 total p50 / p95* / max | lock 대기 p50 / max | Text(lock 안) p50 | 마지막 완료까지 p50 / max (n=20) |
 | --- | --- | --- | --- | --- | --- | --- |
 | B | 1 | 20 | 0.353 / 0.494 / 0.506 s | 0 / 0 | 0.318 | 0.353 / 0.506 s |
@@ -168,15 +186,60 @@ B는 container에 VM swap 전체를 허용한다. 다른 container가 swap을 �
 | D | 2 | 40 | 0.599 / 1.085 / 1.131 s | 0.103 / 0.490 | 0.381 | 0.871 / 1.131 s |
 | D | 4 | 80 | 1.097 / 2.083 / 2.202 s | 0.536 / 1.585 | 0.495 | **1.995 / 2.202 s** |
 
-N=4에서 lock 획득 순서별 요청 총시간 p50은 다음과 같다.
+#### 6.6.2 재측정 (공통 시작 시각 적용, `concurrency-2`)
 
-| 조건 | 1번째 | 2번째 | 3번째 | 4번째 |
+`마지막 완료까지` 열은 공통 시작 시각부터 가장 늦은 완료까지의 시간이다(§5, 보수적 기준).
+
+| 조건 | N | 요청 n | 요청 total p50 / p95* / max | lock 대기 p50 / max | Text(lock 안) p50 | schedule_delay max | 마지막 완료까지 p50 / max (n=20) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| B | 1 | 20 | 0.247 / 0.312 / 0.373 s | 0 / 0 | 0.196 | <0.001 s | 0.247 / 0.373 s |
+| B | 2 | 40 | 0.439 / 0.606 / 0.607 s | 0.091 / 0.293 | 0.286 | 0.001 s | 0.588 / 0.608 s |
+| B | 4 | 80 | 0.748 / 1.305 / 1.379 s | 0.339 / 1.071 | 0.302 | 0.002 s | **1.250 / 1.380 s** |
+| C | 1 | 20 | 0.285 / 0.394 / 0.398 s | 0 / 0 | 0.206 | <0.001 s | 0.285 / 0.398 s |
+| C | 2 | 40 | 0.381 / 0.656 / 0.704 s | 0.041 / 0.292 | 0.253 | 0.001 s | 0.511 / 0.705 s |
+| C | 4 | 80 | 0.673 / 1.199 / 1.283 s | 0.331 / 0.897 | 0.278 | 0.001 s | **1.094 / 1.283 s** |
+| D | 1 | 20 | 0.239 / 0.352 / 0.379 s | 0 / 0 | 0.203 | <0.001 s | 0.239 / 0.379 s |
+| D | 2 | 40 | 0.441 / 0.687 / 0.775 s | 0.088 / 0.377 | 0.275 | 0.001 s | 0.530 / 0.775 s |
+| D | 4 | 80 | 0.784 / 1.296 / 1.319 s | 0.413 / 1.048 | 0.300 | 0.002 s | **1.273 / 1.319 s** |
+
+#### 6.6.3 비교 (N=4 마지막 완료까지, n=20 round)
+
+| 조건 | 기존 p50 / max | 재측정 p50 / max | 재측정 Text(lock 안) p50 (기존) |
+| --- | --- | --- | --- |
+| B | 1.718 / 2.181 s | 1.250 / 1.380 s | 0.302 s (0.397 s) |
+| C | 1.870 / 2.132 s | 1.094 / 1.283 s | 0.278 s (0.487 s) |
+| D | 1.995 / 2.202 s | 1.273 / 1.319 s | 0.300 s (0.495 s) |
+
+N=4에서 lock 획득 순서별 요청 총시간 p50:
+
+| 조건 | 측정 | 1번째 | 2번째 | 3번째 | 4번째 |
+| --- | --- | --- | --- | --- | --- |
+| B | 기존 | 0.42 s | 0.86 s | 1.24 s | 1.72 s |
+| B | 재측정 | 0.31 s | 0.64 s | 0.98 s | 1.25 s |
+| C | 기존 | 0.38 s | 0.92 s | 1.39 s | 1.87 s |
+| C | 재측정 | 0.29 s | 0.56 s | 0.83 s | 1.09 s |
+| D | 기존 | 0.47 s | 0.94 s | 1.50 s | 2.00 s |
+| D | 재측정 | 0.30 s | 0.64 s | 0.97 s | 1.27 s |
+
+해석:
+
+- **공통 시작 시각 보정의 영향은 작았다.** 재측정의 요청별 `schedule_delay`는 최대 2 ms였다. 따라서 기존 방식이 이 환경에서 과소 추정한 정도도 ms 수준이었을 것으로 **추정**한다. 기존 raw에는 요청별 절대 시작 시각이 없어 직접 다시 계산할 수는 없다.
+- **재측정 값은 기존보다 27–42% 작았다.** 보정은 값을 키우는 방향이므로 이 차이는 보정 때문이 아니다. 차이의 대부분은 lock 안 Text 시간(재측정 p50 0.28–0.30 s, 기존 0.40–0.50 s)에서 나왔다.
+- run 구성(기존은 앞선 Text·DB·단일 검색 단계 뒤, 재측정은 load 직후)이나 host 상태처럼 run마다 달라지는 요인이 원인일 수 있다. 원인은 분석하지 않았다.
+- sizing 판단에는 두 측정 중 **큰 값(기존: N=4 마지막 완료 max 2.2 s)**을 보수적으로 사용한다.
+- Text 생성은 lock으로 직렬화된다. 따라서 N번째 요청은 앞 요청들의 Text 시간만큼 기다리고, 마지막 요청 완료 시간은 대략 N × 단일 Text 시간에 비례했다. 이 경향은 두 측정 모두 같았다.
+
+재측정 run의 메모리(sampler 최대값, RAM / swap):
+
+| 조건 | model load 중 | 동시성 4 중 | memory.peak | swap peak |
 | --- | --- | --- | --- | --- |
-| B | 0.42 s | 0.86 s | 1.24 s | 1.72 s |
-| C | 0.38 s | 0.92 s | 1.39 s | 1.87 s |
-| D | 0.47 s | 0.94 s | 1.50 s | 2.00 s |
+| B | 1,024.0 / 611.4 MiB | 744.7 / 579.8 MiB | 1,024.0 MiB | 618.1 MiB |
+| C | 1,724.1 / 0 MiB | 1,183.9 / 0 MiB | 1,724.1 MiB | 0 |
+| D | 1,605.0 / 0 MiB | 1,074.4 / 0 MiB | 1,612.0 MiB | 0 |
 
-Text 생성은 lock으로 직렬화되므로 N번째 요청은 앞 요청들의 Text 시간만큼 기다린다. 마지막 요청 완료 시간은 대략 N × 단일 Text 시간에 비례했다.
+- C의 재측정 run에서는 load 중 최대값이 1,724.1 MiB로, 다른 C/D run(1,611–1,612 MiB)보다 약 112 MiB 컸다. `memory.current`에는 page cache가 포함된다. 원인은 분석하지 않았다.
+- 재측정 run의 cold load는 B 30.08 s, C 23.68 s, D 22.39 s였다. 보조 관측이며 §6.1의 n=3에는 포함하지 않았다.
+- 측정 전후 VM swap 사용량은 0이었다. 다른 container는 `nsuai47-9701-db`(약 70 MiB) 하나뿐이었고, W2 container는 실행되지 않았다(Main 확인).
 
 ## 7. Sizing 해석 (근거이며 보장이 아니다)
 
@@ -188,12 +251,15 @@ Text 생성은 lock으로 직렬화되므로 N번째 요청은 앞 요청들의 
    - load는 C/D보다 약 3–6 s 길었다(p50 36.1 s, C 30.4 s, D 30.7 s).
    - B가 성공한 이유는 **VM swap 2GiB 전체를 이 container가 쓸 수 있었고, 로컬 VM disk 기반 swap이 빨랐기 때문**일 수 있다. 다른 process가 swap을 쓰거나 swap 장치가 느리면(EBS 등) 결과가 달라질 수 있다.
 3. **2GiB(C)와 4GiB(D) 사이에 차이는 관측되지 않았다.**
-   - 이 경로의 최대 메모리는 load 중 약 1,612 MiB(≈1.57GiB)였다.
-   - warm Text·검색과 4 동시 요청은 약 1,067 MiB, Audio 생성은 약 1,411 MiB였다.
-   - 2GiB 한도에서 load 최대값까지 남은 여유는 약 436 MiB다. 이 값에는 HTTP server, 추가 Python 객체, 여러 worker는 포함되지 않았다.
+   - 이 경로의 최대 메모리는 load 중 대부분의 run에서 약 1,612 MiB(≈1.57GiB)였다. C 재측정 run 1회는 1,724 MiB였다(§6.6.3).
+   - warm Text·검색과 4 동시 요청은 약 1,067 MiB(C 재측정 run에서는 1,184 MiB), Audio 생성은 약 1,411 MiB였다.
+   - 2GiB 한도에서 load 최대값까지 남은 여유는 약 436 MiB였다. C 재측정 run에서는 약 324 MiB였다. 이 값에는 HTTP server, 추가 Python 객체, 여러 worker는 포함되지 않았다.
 4. **Backend 참고값(검색 read timeout 5 s, 전체 10 s)과 비교**:
    - warm 상태의 단일 내부 검색은 p50 0.35–0.38 s, max 0.57 s였다.
-   - 4 동시 요청의 마지막 완료는 p50 1.7–2.0 s, max 2.2 s로 세 조건 모두 5 s 아래였다.
+   - 4 동시 요청의 마지막 완료는 세 조건 모두 5 s 아래였다.
+     - 기존 측정: p50 1.7–2.0 s, max 2.2 s
+     - 공통 시작 시각을 적용한 재측정: p50 1.1–1.3 s, max 1.4 s
+     - 보수적으로는 큰 값(max 2.2 s)을 기준으로 본다.
    - **cold start**는 process 시작에서 ready까지 33–41 s로 10 s를 크게 넘는다. 시작 직후나 재시작 중 요청이 들어올 때의 처리는 측정하지 않았고 서버 간 결정이 필요하다.
    - HTTP 직렬화, 네트워크, Spring 측 시간은 포함되지 않았다.
 
@@ -212,7 +278,8 @@ Text 생성은 lock으로 직렬화되므로 N번째 요청은 앞 요청들의 
 
 ## 9. 한계
 
-- **unit test 통과 ≠ 실제 측정.** 실제 측정은 위 13개 container run이다.
+- **unit test 통과 ≠ 실제 측정.** 실제 측정은 위 13개 container run과 동시성 재측정 3개 run이다.
+- 동시성 기존 측정과 재측정 사이의 Text 시간 차이(약 0.1–0.2 s) 원인은 분석하지 않았다. 같은 조건 안에서도 run마다 이 정도 차이가 날 수 있다.
 - **SYNTHETIC ≠ REAL.** 100·1,000개 규모의 968개 행과 Audio fixture는 합성 데이터다.
 - **내부 경로 ≠ HTTP.**
 - **로컬 ≠ AWS.**
@@ -230,13 +297,16 @@ Text 생성은 lock으로 직렬화되므로 N번째 요청은 앞 요청들의 
 
 | 파일 | 내용 |
 | --- | --- |
-| `results.json` | run 13개의 요약: 상태, cgroup 한도, memory/swap peak, phase별 최대값, 통계, model 생성 횟수 |
+| `results.json` | run 16개(1차 13개와 동시성 재측정 3개)의 요약: 상태(`status`, `checkpoint_status`), cgroup 한도, memory/swap peak, phase별 최대값, 통계, model 생성 횟수. 수정한 aggregate(commit b882ee6)로 같은 raw를 다시 집계했다. 1차 13개 run의 수치는 이전 집계와 같고, 바뀐 것은 A의 상태 판정과 추가 필드뿐이다. |
 | `summary.csv` | 조건·run·지표별 n / failed / p50 / p95 / max / mean / p95_exploratory |
 | `db-setup.json` | 격리 DB 적재 결과: 실제 32행, SYNTHETIC 968행, 입력 SHA, 저장 profile |
 | `scripts/experiments/measure_demo_memory.py` | harness (`sample`, `prepare-db`, `run`, `aggregate`) |
 | `tests/experiments/test_measure_demo_memory.py` | model 없는 unit test |
 
 raw 데이터(100ms 샘플, 요청별 기록, stdout, VM/PG snapshot)는 Git에 포함하지 않았다. 위치는 `.codex-runs/demo-memory-swap/runs/<조건>/<run>/`이다.
+
+- 1차 집계는 `aggregate/`에 보존했다. 재집계는 `aggregate-v2/`에 있다.
+- 재측정 때 격리 DB를 같은 절차로 다시 만들었다. 적재 결과(`prepare-db-2.json`)는 1차와 같다.
 
 ```bash
 # 격리 DB (이미 로컬에 있는 image만 사용)
@@ -260,8 +330,10 @@ docker run --rm --network w1-demo-mem-net --cpus=2 --memory=1g --memory-swap=3g 
   timeout -s KILL 3600 python -m scripts.experiments.measure_demo_memory run --condition $COND --mode $MODE --label $LABEL --output $D
   echo $? > $D/exit_code; touch $D/stop; wait'
 
+# 동시성 재측정: 위 run 명령에서 MODE=core, LABEL=concurrency-2로 두고 run 인자에 --concurrency-only를 추가
+
 # 집계
-python -m scripts.experiments.measure_demo_memory aggregate --runs /out/runs --output /out/aggregate
+python -m scripts.experiments.measure_demo_memory aggregate --runs /out/runs --output /out/aggregate-v2
 ```
 
-실행 순서는 B(core, load ×2) → A(load 1회) → C(core, load ×2) → D(core, load ×2) → B/C/D extended였다. model process는 한 번에 하나만 실행했고, 각 조건 전에 VM 메모리와 swap을 확인했다.
+실행 순서는 B(core, load ×2) → A(load 1회) → C(core, load ×2) → D(core, load ×2) → B/C/D extended였다. 동시성 재측정은 B → C → D(`concurrency-2`) 순서로 실행했다. model process는 한 번에 하나만 실행했고, 각 조건 전에 VM 메모리와 swap을 확인했다.
