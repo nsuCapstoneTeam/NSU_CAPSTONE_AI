@@ -304,17 +304,42 @@ def test_wait_limit_raises_inference_busy_and_recovers(tmp_path):
     assert text.generate("third").vector.shape == (1, 3)
 
 
+class AcquireCountingLock:
+    """guard lock 획득 시도 횟수를 세어 다른 스레드가 lock 대기에 들어갔는지 확인한다."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._count_lock = threading.Lock()
+        self.attempts = 0
+
+    def acquire(self, *args, **kwargs):
+        with self._count_lock:
+            self.attempts += 1
+        return self._lock.acquire(*args, **kwargs)
+
+    def release(self):
+        self._lock.release()
+
+    def locked(self):
+        return self._lock.locked()
+
+
 def test_waiting_request_is_rejected_when_shutdown_starts(tmp_path):
     runtime, recorder = ready_runtime(tmp_path)
+    counting_lock = AcquireCountingLock()
+    runtime._inference_guard._lock = counting_lock
     text = runtime.text_generator()
     recorder.block = threading.Event()
     with ThreadPoolExecutor(max_workers=2) as pool:
         running = pool.submit(text.generate, "running")
-        assert recorder.entered.wait(5)
-        waiting = pool.submit(text.generate, "waiting")
-        time.sleep(0.05)
-        runtime.shutdown()
-        recorder.block.set()
+        try:
+            assert recorder.entered.wait(5)
+            waiting = pool.submit(text.generate, "waiting")
+            # 두 번째 요청이 실제로 guard 대기에 들어간 뒤에 shutdown한다.
+            assert wait_until(lambda: counting_lock.attempts == 2)
+            runtime.shutdown()
+        finally:
+            recorder.block.set()
         # 이미 시작된 추론은 끝까지 실행되고, 대기 중이던 요청은 새로 시작하지 않는다.
         assert running.result(timeout=5).vector.shape == (1, 3)
         with pytest.raises(ModelNotReady):
@@ -353,14 +378,18 @@ def test_concurrent_registrations_admit_only_one(tmp_path):
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         futures = [pool.submit(register) for _ in range(6)]
-        assert inside.wait(5)
-        busy_results = [future.result(timeout=5) for future in futures if future.done()]
-        release.set()
+        try:
+            assert inside.wait(5)
+            # 첫 등록이 slot을 쥔 동안 나머지 5개가 모두 판정을 끝낸 뒤에만 slot을 반환한다.
+            assert wait_until(lambda: sum(future.done() for future in futures) == 5)
+            busy_results = [future.result() for future in futures if future.done()]
+        finally:
+            release.set()
         results = [future.result(timeout=5) for future in futures]
 
+    assert busy_results == ["busy"] * 5
     assert results.count("registered") == 1
     assert results.count("busy") == 5
-    assert all(result == "busy" for result in busy_results)
 
 
 def test_thread_setting_absent_does_not_call_set_num_threads(tmp_path, monkeypatch):
