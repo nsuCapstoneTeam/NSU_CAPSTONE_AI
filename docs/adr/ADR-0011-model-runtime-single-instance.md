@@ -8,7 +8,7 @@ Proposed — W2 model-runtime 구현과 함께 제안한다. Main 리뷰와 사�
 
 - 서버 협의(Linear, 읽기 전용): 010(모델 준비 중 업무 API는 503 + retryable 원칙), 017(Accepted, 일부 항목 미결), 019(Proposed), 021 "AI 서버 Health와 Readiness"(Proposed)
 - 관련 AI 결정: [ADR-0003](ADR-0003-embedding-and-scoring-policy.md), [ADR-0006](ADR-0006-asynchronous-audio-processing.md), [ADR-0007](ADR-0007-audio-highlight-embedding-strategy.md), [ADR-0010](ADR-0010-audio-revision-and-embedding-generation-identity.md)
-- 실험 근거: W1 PR #104 `docs/experiments/demo-memory-swap-validation/README.md` (**미merge**, `experiment/demo-memory-swap` 브랜치)
+- 실험 근거: W1 PR #104(`main` `006bfab`로 merge됨) `docs/experiments/demo-memory-swap-validation/README.md`
 - 사용 규칙: [MODEL_RUNTIME 가이드](../guides/MODEL_RUNTIME.md)
 
 ## 배경
@@ -104,7 +104,8 @@ CPU 2개에서 torch intra-op thread 4개가 동작하므로(W1 `torch.get_num_t
 - 대기 상한이 없으면 guard를 기다리는 요청이 AnyIO threadpool을 모두 차지해 다른 `def` 엔드포인트가 늦어질 수 있다.
 - 운영에서 `AI_MODEL_PRELOAD=false`나 `AI_MODEL_LOAD_FAILURE_EXIT=false`를 잘못 쓰면 모델이 준비되지 않았어도 외부 readiness로 드러나지 않는다.
 - 실패 종료는 `os._exit`를 쓰므로 atexit 처리기는 실행되지 않는다. 그 전에 로그를 flush한다.
-- W1 근거는 로컬 Docker Desktop 측정이며 HTTP·AWS 성능이 아니다. PR #104는 아직 merge되지 않았다.
+- W1 근거는 로컬 Docker Desktop 측정이며 HTTP·AWS 성능이 아니다. 측정 근거는 `docs/experiments/demo-memory-swap-validation/`에 있다.
+- `torch.set_num_threads`는 로더 스레드에서 호출된다. dev 이미지에서 확인한 결과, 호출 뒤 새로 만든 스레드는 `torch.get_num_threads()`가 설정값(예: 1)이지만, 그 전에 이미 torch 스레드 상태가 초기화된 스레드(예: main thread)는 기존 값(4)으로 남는다. 따라서 이 설정은 로드 이후 처음 torch를 쓰는 스레드에만 적용된다. 실제 요청 스레드에 적용되는지는 runtime-perf 실험에서 측정한다.
 
 ## 미확정
 

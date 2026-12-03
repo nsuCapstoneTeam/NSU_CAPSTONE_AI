@@ -23,6 +23,7 @@ Text·Audio Embedding 생성기는 이 모델을 주입받고, 모델 추론 구
 ## 로드 절차
 
 1. `AI_TORCH_NUM_THREADS`가 있으면 로드 전에 `torch.set_num_threads(n)`을 호출한다. 없으면 호출하지 않는다.
+   - 적용 범위 한계: `torch.set_num_threads`는 로더 스레드에서 호출된다. dev 이미지에서 확인한 결과, 호출 뒤 새로 만든 스레드는 `torch.get_num_threads()`가 설정값(예: 1)이지만, 그 전에 이미 torch 스레드 상태가 초기화된 스레드(예: main thread)는 기존 값(4)으로 남는다. 따라서 이 설정은 로드 이후 처음 torch를 쓰는 스레드에만 적용된다. 실제 요청 스레드에 적용되는지는 runtime-perf 실험에서 측정한다.
 2. `torch.random.fork_rng(devices=[])`와 Python `random` 상태 저장·복원 안에서 다음을 실행한다. Audio 기본 로드 경로와 같은 방식이다.
    - `load_pinned_msclap_model()`로 calibration-pinned `ClapModel` wrapper를 만든다. 이 함수는 기존 `TextEmbeddingGenerator._load_pinned_model`의 본문을 옮긴 것이며 로드 절차는 바꾸지 않았다.
    - `TextEmbeddingGenerator(model=wrapper, inference_guard=guard)`
@@ -100,7 +101,7 @@ uvicorn 0.54는 graceful shutdown 뒤 받은 signal을 다시 발생시키지만
 
 ## W1 실험 참고값
 
-PR #104(미merge)의 `docs/experiments/demo-memory-swap-validation/` 측정(로컬 Docker Desktop, `--cpus=2`, HTTP·AWS 아님) 기준이다.
+PR #104(`main` `006bfab`로 merge됨)의 `docs/experiments/demo-memory-swap-validation/` 측정(로컬 Docker Desktop, `--cpus=2`, HTTP·AWS 아님) 기준이다.
 cold load 약 30~39초, 모델 1개 warm 약 1.0GiB, Audio 생성 중 약 1.4GiB, 로드 중 최대 약 1.6GiB, `torch.get_num_threads()=4`였다.
 이 값은 참고값이며 운영 SLA나 instance 크기를 보장하지 않는다.
 
