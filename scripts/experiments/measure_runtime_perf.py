@@ -305,12 +305,22 @@ class StatePoller:
             self._stop.wait(self._interval)
 
 
+def wait_for(predicate, timeout, interval=0.005):
+    deadline = time.monotonic() + timeout
+    while not predicate():
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(interval)
+    return True
+
+
 def ready_crosscheck(log_ready_time, polled_ready_time, tolerance=READY_CROSSCHECK_TOLERANCE_SECONDS):
     if log_ready_time is None or polled_ready_time is None:
         return {'ok': False, 'difference_seconds': None}
     difference = polled_ready_time - log_ready_time
-    # polling은 로그 뒤에만 볼 수 있다. 앞서거나 polling 간격+여유보다 늦으면 판정 근거가 어긋난다.
-    return {'ok': -0.01 <= difference <= tolerance, 'difference_seconds': difference}
+    # state 전이 직후 lock 밖에서 로그를 남기므로 polling이 로그보다 약간 앞설 수도 있다.
+    # 차이가 polling 간격+여유를 넘으면 두 판정 근거가 어긋난 것으로 본다.
+    return {'ok': abs(difference) <= tolerance, 'difference_seconds': difference}
 
 
 # ---------------------------------------------------------------- health probe (separate process)
@@ -643,6 +653,10 @@ def _measure(server, recorder, context, args):
         time.sleep(STATE_POLL_SECONDS)
     watchdog.disarm()
     poller.poll_once()
+    # READY 전이는 _load 안 lock 블록에서 일어나고, READY 로그와 _load wrapper 종료 기록은 그 직후다.
+    # state를 먼저 본 경우 두 기록이 남을 때까지 기다린다(1차 run에서 경쟁으로 누락됨).
+    wait_for(lambda: 'end' in context['load'] and (
+        runtime.state.value != 'READY' or context['log'].first_time(READY_LOG_MESSAGE) is not None), 10.0)
     log_ready = context['log'].first_time(READY_LOG_MESSAGE)
     result['startup'] = {
         'process_start_time': result['process_start_time'], 'load': dict(context['load']),

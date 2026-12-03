@@ -151,6 +151,13 @@ def test_log_recorder_and_ready_crosscheck():
     assert not perf.ready_crosscheck(None, ready)['ok']
 
 
+def test_wait_for_returns_when_predicate_holds_or_times_out():
+    flag = threading.Event()
+    threading.Timer(0.05, flag.set).start()
+    assert perf.wait_for(flag.is_set, 2.0)
+    assert not perf.wait_for(lambda: False, 0.02)
+
+
 def test_state_poller_records_first_seen_once():
     states = iter(['LOADING', 'LOADING', 'READY'])
     clock = iter([1.0, 2.0, 3.0])
