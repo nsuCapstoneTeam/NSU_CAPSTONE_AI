@@ -267,27 +267,30 @@ def run_concurrent_round(request, concurrency, timeout, clock=time.perf_counter)
 
     request(index)는 dict를 반환해야 한다. 예외는 실패로 기록하고 표본에서 버리지 않는다.
     timeout 안에 끝나지 않은 thread가 있으면 timed_out=True를 반환한다(thread 강제 종료는 불가).
+
+    round_total은 barrier 해제 직전 main thread가 찍은 공통 시작 시각부터 가장 늦은 완료 시각까지다.
+    thread 깨어남이 늦은 요청의 대기도 포함하려고 요청별 자기 시작 시각을 쓰지 않는다.
+    요청별로 절대 start/end(clock 값), 자기 시작 기준 total, schedule_delay(start - 공통 시작)를 남긴다.
     """
     barrier = threading.Barrier(concurrency + 1)
     results = [None] * concurrency
-    starts = [None] * concurrency
 
     def worker(index):
         barrier.wait()
-        starts[index] = clock()
+        start = clock()
         try:
             outcome = request(index)
-            results[index] = {'ok': True, **outcome, 'end': clock()}
+            results[index] = {'ok': True, **outcome, 'start': start, 'end': clock()}
         except Exception as error:  # 실험 기록용: 실패 유형을 남기고 계속 집계한다.
             results[index] = {'ok': False, 'error_type': type(error).__name__,
-                              'error': str(error)[:200], 'end': clock()}
+                              'error': str(error)[:200], 'start': start, 'end': clock()}
 
     threads = [threading.Thread(target=worker, args=(i,), daemon=True) for i in range(concurrency)]
     for thread in threads:
         thread.start()
+    common_start = clock()
     barrier.wait()
-    round_start = clock()
-    deadline = round_start + timeout
+    deadline = common_start + timeout
     for thread in threads:
         thread.join(max(0.0, deadline - clock()))
     timed_out = any(thread.is_alive() for thread in threads)
@@ -298,11 +301,13 @@ def run_concurrent_round(request, concurrency, timeout, clock=time.perf_counter)
             continue
         outcome = dict(outcome)
         outcome['index'] = index
-        outcome['total'] = outcome.pop('end') - (starts[index] if starts[index] is not None else round_start)
+        outcome['total'] = outcome['end'] - outcome['start']
+        outcome['schedule_delay'] = outcome['start'] - common_start
         requests.append(outcome)
-    finished = [r for r in requests if 'total' in r]
-    round_total = max((r['total'] for r in finished), default=None)
-    return {'concurrency': concurrency, 'timed_out': timed_out, 'round_total': round_total,
+    ends = [r['end'] for r in requests if 'end' in r]
+    round_total = max(ends) - common_start if ends else None
+    return {'concurrency': concurrency, 'timed_out': timed_out, 'common_start': common_start,
+            'round_total': round_total, 'round_total_basis': 'latest end - common start before barrier release',
             'requests': requests}
 
 
@@ -639,6 +644,7 @@ def run(args):
     recorder = RunRecorder(output / 'result.json', args.cgroup)
     result = recorder.result
     result.update(condition=args.condition, mode=args.mode, label=args.label,
+                  concurrency_only=getattr(args, 'concurrency_only', False),
                   repository_commit=os.environ.get('REPO_COMMIT'), process_start_time=process_start,
                   container_start_time=args.container_start_time, query_text=QUERY_TEXT,
                   harness_sha256=sha256_file(__file__),
@@ -726,10 +732,49 @@ def run(args):
 
 
 def run_core(generator, recorder, watchdog, args):
-    import torch
     from app.matching.candidate_search import CandidateSearch
     result = recorder.result
     pairs = candidate_pairs(32)
+
+    runtime = SharedModelRuntime(generator)
+    search = CandidateSearch(generator=runtime, repository=None)
+
+    def search_once():
+        started = time.perf_counter()
+        ranking = search.search(QUERY_TEXT, pairs)
+        total = time.perf_counter() - started
+        timing = runtime.pop_timing() or {}
+        if len(ranking) != 32:
+            raise ValueError('unexpected ranking length')
+        return {'total': total, 'lock_wait': timing.get('lock_wait'), 'text_in_lock': timing.get('in_lock'),
+                'lock_order': timing.get('lock_order'),
+                'after_text': total - (timing.get('lock_wait') or 0) - (timing.get('in_lock') or 0)}
+
+    # 동시성 재측정 전용: Text/DB/단일 검색 단계를 건너뛰고 같은 요청 구성으로 동시성만 측정한다.
+    if not args.concurrency_only:
+        run_core_sequential(generator, recorder, watchdog, args, pairs, search_once)
+    result['concurrency'] = {}
+    for concurrency in args.concurrency:
+        with recorder.phase(f'concurrency_{concurrency}'):
+            rounds = []
+            # round -1은 warm-up이며 통계에서 제외한다.
+            for round_index in range(-1, args.concurrency_rounds):
+                runtime.reset_order()
+                outcome = run_concurrent_round(lambda _index: search_once(), concurrency,
+                                               REQUEST_TIMEOUT_SECONDS)
+                outcome['round'] = round_index
+                rounds.append(outcome)
+                if outcome['timed_out']:
+                    result['concurrency'][str(concurrency)] = {'rounds': rounds}
+                    watchdog.fire(f'concurrency_{concurrency}#round{round_index}')
+            result['concurrency'][str(concurrency)] = {'rounds': rounds,
+                                                       'summary': summarize_rounds(rounds)}
+        recorder.write()
+
+
+def run_core_sequential(generator, recorder, watchdog, args, pairs, search_once):
+    import torch
+    result = recorder.result
 
     with recorder.phase('text_warm'):
         reference = generator.generate(QUERY_TEXT)
@@ -759,43 +804,11 @@ def run_core(generator, recorder, watchdog, args):
                                'top3': [row.music_id for row in ranking[:3]]}}
     recorder.write()
 
-    runtime = SharedModelRuntime(generator)
-    search = CandidateSearch(generator=runtime, repository=None)
-
-    def search_once():
-        started = time.perf_counter()
-        ranking = search.search(QUERY_TEXT, pairs)
-        total = time.perf_counter() - started
-        timing = runtime.pop_timing() or {}
-        if len(ranking) != 32:
-            raise ValueError('unexpected ranking length')
-        return {'total': total, 'lock_wait': timing.get('lock_wait'), 'text_in_lock': timing.get('in_lock'),
-                'lock_order': timing.get('lock_order'),
-                'after_text': total - (timing.get('lock_wait') or 0) - (timing.get('in_lock') or 0)}
-
     with recorder.phase('full_search'):
         samples = sequential_samples('search', search_once, args.search_warmup, args.search_repetitions, watchdog)
         result['full_search'] = {'samples': samples, 'summary': summarize_samples(
             samples, ('total', 'text_in_lock', 'after_text', 'lock_wait'))}
     recorder.write()
-
-    result['concurrency'] = {}
-    for concurrency in args.concurrency:
-        with recorder.phase(f'concurrency_{concurrency}'):
-            rounds = []
-            # round -1은 warm-up이며 통계에서 제외한다.
-            for round_index in range(-1, args.concurrency_rounds):
-                runtime.reset_order()
-                outcome = run_concurrent_round(lambda _index: search_once(), concurrency,
-                                               REQUEST_TIMEOUT_SECONDS)
-                outcome['round'] = round_index
-                rounds.append(outcome)
-                if outcome['timed_out']:
-                    result['concurrency'][str(concurrency)] = {'rounds': rounds}
-                    watchdog.fire(f'concurrency_{concurrency}#round{round_index}')
-            result['concurrency'][str(concurrency)] = {'rounds': rounds,
-                                                       'summary': summarize_rounds(rounds)}
-        recorder.write()
 
 
 def summarize_rounds(rounds):
@@ -805,6 +818,10 @@ def summarize_rounds(rounds):
     failures = len(requests) - len(ok)
     summary = {key: summarize([q[key] for q in ok], failures)
                for key in ('total', 'lock_wait', 'text_in_lock', 'after_text')}
+    # 공통 시작 시각 적용 이후 run에만 있는 필드다(이전 raw에는 없음).
+    delays = [q['schedule_delay'] for q in ok if 'schedule_delay' in q]
+    if delays:
+        summary['schedule_delay'] = summarize(delays, failures)
     summary['round_total_to_last_completion'] = summarize(
         [r['round_total'] for r in measured if r['round_total'] is not None and
          all(q.get('ok') for q in r['requests'])],
@@ -879,6 +896,22 @@ def window_max(samples, start, end, key):
     return max(values) if values else None
 
 
+def final_run_status(checkpoint_status, memory_events, exit_code):
+    """중간 저장 상태가 running/빈 값이면 종료 근거로 최종 상태를 판정한다.
+
+    oom_kill>0 또는 exit 137 → OOM_KILLED, 그 밖의 비정상 exit → FAILED, 근거 부족 → INCOMPLETE.
+    측정 process가 직접 기록한 최종 상태(COMPLETED, TIMEOUT 등)는 그대로 둔다.
+    """
+    if checkpoint_status not in (None, '', 'running'):
+        return checkpoint_status
+    exit_code = None if exit_code in (None, '') else str(exit_code).strip()
+    if (memory_events or {}).get('oom_kill', 0) > 0 or exit_code == '137':
+        return 'OOM_KILLED'
+    if exit_code is not None and exit_code != '0':
+        return 'FAILED'
+    return 'INCOMPLETE'
+
+
 def aggregate_run(directory):
     """run 디렉터리 하나를 요약한다. sampler 최대값과 memory.peak는 서로 더하지 않는다."""
     directory = Path(directory)
@@ -891,7 +924,9 @@ def aggregate_run(directory):
     events = final.get('memory.events', {})
     summary = {
         'run': directory.name, 'condition': result.get('condition'), 'mode': result.get('mode'),
-        'status': result.get('status') or ('OOM_KILLED' if events.get('oom_kill') else 'NO_RESULT'),
+        'status': final_run_status(result.get('status'), events, exit_code),
+        'checkpoint_status': result.get('status'),
+        'concurrency_only': result.get('concurrency_only', False),
         'exit_code': exit_code,
         'oom_kill': events.get('oom_kill'), 'oom': events.get('oom'), 'memory_events': events,
         'memory_peak_bytes': final.get('memory.peak'),
@@ -1025,6 +1060,8 @@ def build_parser():
     run_parser.add_argument('--search-repetitions', type=int, default=30)
     run_parser.add_argument('--concurrency', type=int, nargs='+', default=[1, 2, 4])
     run_parser.add_argument('--concurrency-rounds', type=int, default=20)
+    run_parser.add_argument('--concurrency-only', action='store_true',
+                            help='core mode에서 Text/DB/단일 검색 단계를 건너뛰고 동시성만 측정한다')
     run_parser.add_argument('--audio-warmup', type=int, default=1)
     run_parser.add_argument('--audio-repetitions', type=int, default=10)
     run_parser.add_argument('--scales', type=int, nargs='+', default=[32, 100, 1000])

@@ -264,3 +264,74 @@ def test_aggregate_writes_json_and_csv(tmp_path):
     payload = json.loads((tmp_path / 'out' / 'results.json').read_text())
     assert [run['run'] for run in payload['runs']] == ['load-2']
     assert (tmp_path / 'out' / 'summary.csv').read_text().startswith('condition,run,mode,metric')
+
+
+class PerThreadClock:
+    """main thread는 항상 0, worker thread는 첫 호출 순서대로 늦게 깨어난 것처럼 start 시각을 준다."""
+
+    def __init__(self, start_times, duration):
+        self.main = threading.main_thread()
+        self.start_times = list(start_times)
+        self.duration = duration
+        self.calls = {}
+        self.guard = threading.Lock()
+
+    def __call__(self):
+        thread = threading.current_thread()
+        if thread is self.main:
+            return 0.0
+        with self.guard:
+            if thread not in self.calls:
+                self.calls[thread] = self.start_times.pop(0)
+                return self.calls[thread]
+            return self.calls[thread] + self.duration
+
+
+def test_round_total_uses_common_start_so_late_wakeup_is_not_hidden():
+    clock = PerThreadClock([0.0, 5.0], duration=1.0)
+    outcome = harness.run_concurrent_round(lambda _i: {}, 2, timeout=10, clock=clock)
+    requests = outcome['requests']
+    # 요청별 자기 시작 기준 total은 둘 다 1초지만, 늦게 깨어난 요청의 5초 지연까지 round_total에 포함한다.
+    assert sorted(r['total'] for r in requests) == [1.0, 1.0]
+    assert sorted(r['schedule_delay'] for r in requests) == [0.0, 5.0]
+    assert outcome['common_start'] == 0.0
+    assert outcome['round_total'] == 6.0
+    assert max(r['total'] for r in requests) < outcome['round_total']
+    assert all({'start', 'end'} <= set(r) for r in requests)
+
+
+def test_summarize_rounds_reports_schedule_delay_when_present():
+    rounds = [{'round': 0, 'timed_out': False, 'round_total': 0.5, 'requests': [
+        {'ok': True, 'total': 0.2, 'lock_wait': 0.0, 'text_in_lock': 0.1, 'after_text': 0.1,
+         'lock_order': 1, 'schedule_delay': 0.3}]}]
+    assert harness.summarize_rounds(rounds)['schedule_delay']['max'] == 0.3
+
+
+@pytest.mark.parametrize('checkpoint, events, exit_code, expected', [
+    ('running', {'oom_kill': 1}, '137', 'OOM_KILLED'),
+    ('running', {'oom_kill': 0}, '137', 'OOM_KILLED'),
+    ('running', {'oom_kill': 1}, '0', 'OOM_KILLED'),
+    (None, {'oom_kill': 0}, '1', 'FAILED'),
+    ('', {}, '5', 'FAILED'),
+    ('running', {'oom_kill': 0}, '0', 'INCOMPLETE'),
+    ('running', {}, None, 'INCOMPLETE'),
+    ('COMPLETED', {'oom_kill': 0}, '0', 'COMPLETED'),
+    ('TIMEOUT', {}, '5', 'TIMEOUT'),
+])
+def test_final_run_status_branches(checkpoint, events, exit_code, expected):
+    assert harness.final_run_status(checkpoint, events, exit_code) == expected
+
+
+def test_concurrency_only_option_is_opt_in():
+    base = ['run', '--condition', 'B', '--mode', 'core', '--label', 'x', '--output', 'o']
+    assert harness.build_parser().parse_args(base).concurrency_only is False
+    assert harness.build_parser().parse_args([*base, '--concurrency-only']).concurrency_only is True
+
+
+def test_aggregate_run_resolves_running_checkpoint_after_oom(tmp_path):
+    write_run(tmp_path / 'A' / 'load-1', {'condition': 'A', 'mode': 'load-only', 'status': 'running',
+                                           'phases': [], 'errors': []}, events='oom 2\noom_kill 1')
+    (tmp_path / 'A' / 'load-1' / 'exit_code').write_text('137\n')
+    summary = harness.aggregate_run(tmp_path / 'A' / 'load-1')
+    assert summary['status'] == 'OOM_KILLED'
+    assert summary['checkpoint_status'] == 'running'
