@@ -1,0 +1,2689 @@
+{
+  "generated_time": 1796269533.2657726,
+  "runs": [
+    {
+      "run": "load-1",
+      "condition": "A",
+      "mode": "load-only",
+      "status": "running",
+      "exit_code": "137",
+      "oom_kill": 1,
+      "oom": 2,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 3107,
+        "oom": 2,
+        "oom_kill": 1,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1073741824,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1073741824.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1271205888.0,
+      "sample_count": 252,
+      "pgmajfault_delta": 344.0,
+      "cpu_usage_seconds": 20.53994,
+      "model_load_seconds": null,
+      "import_seconds": 2.4630387840152252,
+      "process_start_to_ready_seconds": null,
+      "clap_constructions": null,
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 1073741824,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.4718945026397705,
+          "max_memory_current_bytes": 194146304.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": false,
+          "seconds": 23.03442668914795,
+          "max_memory_current_bytes": 1073741824.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "run": "core-1",
+      "condition": "B",
+      "mode": "core",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 7834,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1073741824,
+      "swap_peak_bytes": 679264256,
+      "sampled_max_memory_current_bytes": 1073741824.0,
+      "sampled_max_swap_current_bytes": 679178240.0,
+      "sampled_max_rss_total_bytes": 1269075968.0,
+      "sample_count": 1403,
+      "pgmajfault_delta": 100407.0,
+      "cpu_usage_seconds": 201.625232,
+      "model_load_seconds": 38.730709490017034,
+      "import_seconds": 2.4754354809992947,
+      "process_start_to_ready_seconds": 41.464515924453735,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 1073741824,
+        "memory.swap.max": 2147483648,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.4824557304382324,
+          "max_memory_current_bytes": 193863680.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 38.74234747886658,
+          "max_memory_current_bytes": 1073741824.0,
+          "max_swap_current_bytes": 679178240.0,
+          "error": null
+        },
+        {
+          "name": "text_warm",
+          "completed": true,
+          "seconds": 19.22511911392212,
+          "max_memory_current_bytes": 772829184.0,
+          "max_swap_current_bytes": 481386496.0,
+          "error": null
+        },
+        {
+          "name": "db_32_real",
+          "completed": true,
+          "seconds": 0.7691593170166016,
+          "max_memory_current_bytes": 773332992.0,
+          "max_swap_current_bytes": 474918912.0,
+          "error": null
+        },
+        {
+          "name": "full_search",
+          "completed": true,
+          "seconds": 11.534127712249756,
+          "max_memory_current_bytes": 775081984.0,
+          "max_swap_current_bytes": 474914816.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_1",
+          "completed": true,
+          "seconds": 7.585383892059326,
+          "max_memory_current_bytes": 812015616.0,
+          "max_swap_current_bytes": 474914816.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_2",
+          "completed": true,
+          "seconds": 16.789376497268677,
+          "max_memory_current_bytes": 837312512.0,
+          "max_swap_current_bytes": 474910720.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_4",
+          "completed": true,
+          "seconds": 35.82303833961487,
+          "max_memory_current_bytes": 846884864.0,
+          "max_swap_current_bytes": 474898432.0,
+          "error": null
+        }
+      ],
+      "text": {
+        "seconds": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.3645919343359613,
+          "min": 0.21343601198168471,
+          "p50": 0.327313359521213,
+          "p95": 0.5238196352613158,
+          "max": 0.5767811709956732,
+          "p95_exploratory": true
+        }
+      },
+      "full_search": {
+        "total": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.3564592776344701,
+          "min": 0.24233936000382528,
+          "p50": 0.34608921949984506,
+          "p95": 0.4819183599960525,
+          "max": 0.5231724689947441,
+          "p95_exploratory": true
+        },
+        "text_in_lock": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.30336150856358773,
+          "min": 0.19748547399649397,
+          "p50": 0.2856554220052203,
+          "p95": 0.4152615873550529,
+          "max": 0.4636997350025922,
+          "p95_exploratory": true
+        },
+        "after_text": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.05309687440652245,
+          "min": 0.024722891015699133,
+          "p50": 0.044326882998575456,
+          "p95": 0.09790696455020224,
+          "max": 0.09802397401654162,
+          "p95_exploratory": true
+        },
+        "lock_wait": {
+          "n": 30,
+          "failed": 0,
+          "mean": 8.946643598998587e-07,
+          "min": 4.739849828183651e-07,
+          "p50": 8.17497493699193e-07,
+          "p95": 1.491099828854203e-06,
+          "max": 1.528009306639433e-06,
+          "p95_exploratory": true
+        }
+      },
+      "db": {
+        "32": {
+          "kind": "REAL (NSUAI-54 stored vectors)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.021024477330502122,
+            "min": 0.017513992002932355,
+            "p50": 0.021261519490508363,
+            "p95": 0.025154542743985073,
+            "max": 0.02734642499126494,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00859966766826498,
+            "min": 0.007134940009564161,
+            "p50": 0.008201426011510193,
+            "p95": 0.010342144942842423,
+            "max": 0.010803802986629307,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0067100725301619,
+            "min": 0.005430246994365007,
+            "p50": 0.006490353494882584,
+            "p95": 0.00839162225020118,
+            "max": 0.008941140986280516,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00536205260141287,
+            "min": 0.004190415987977758,
+            "p50": 0.00503919149923604,
+            "p95": 0.007034436201502103,
+            "max": 0.008087789989076555,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0003526845306623727,
+            "min": 0.00021381498663686216,
+            "p50": 0.0003126599913230166,
+            "p95": 0.0005870503970072603,
+            "max": 0.0006474260007962584,
+            "p95_exploratory": true
+          }
+        }
+      },
+      "concurrency": {
+        "1": {
+          "total": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.35950961184862534,
+            "min": 0.23355793100199662,
+            "p50": 0.35348303550563287,
+            "p95": 0.4937277788267238,
+            "max": 0.5063696730067022,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 20,
+            "failed": 0,
+            "mean": 1.383350172545761e-06,
+            "min": 8.689821697771549e-07,
+            "p50": 1.3179960660636425e-06,
+            "p95": 1.8677135813049975e-06,
+            "max": 2.2040039766579866e-06,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.32051637590047904,
+            "min": 0.20745081501081586,
+            "p50": 0.3177559469913831,
+            "p95": 0.45060569549823415,
+            "max": 0.46308665300603025,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.03897229174908716,
+            "min": 0.020604710996849462,
+            "p50": 0.02667330449912697,
+            "p95": 0.10099638131359825,
+            "max": 0.10459569000522606,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.35950961184862534,
+            "min": 0.23355793100199662,
+            "p50": 0.35348303550563287,
+            "p95": 0.4937277788267238,
+            "max": 0.5063696730067022,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.35950961184862534,
+              "min": 0.23355793100199662,
+              "p50": 0.35348303550563287,
+              "p95": 0.4937277788267238,
+              "max": 0.5063696730067022,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        },
+        "2": {
+          "total": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.5997948882984929,
+            "min": 0.2902204070123844,
+            "p50": 0.594811071510776,
+            "p95": 0.9007727526288363,
+            "max": 0.9955011639976874,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.15125463279837276,
+            "min": 9.67003870755434e-07,
+            "p50": 0.09788470251078252,
+            "p95": 0.3832728826004313,
+            "max": 0.46187979000387713,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.36736158527637597,
+            "min": 0.1959182709979359,
+            "p50": 0.3731751070008613,
+            "p95": 0.5019180004441296,
+            "max": 0.5208489829965401,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.08115243822539923,
+            "min": 0.022919342998648062,
+            "p50": 0.08947514551982749,
+            "p95": 0.12697248163458424,
+            "max": 0.16467504503089003,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.7935107483994216,
+            "min": 0.6185968420177232,
+            "p50": 0.8045993635023478,
+            "p95": 0.9262522269025795,
+            "max": 0.9955011639976874,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.4060790281975642,
+              "min": 0.2902204070123844,
+              "p50": 0.3802522440091707,
+              "p95": 0.5130450368436869,
+              "max": 0.5710253010038286,
+              "p95_exploratory": true
+            },
+            "2": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.7935107483994216,
+              "min": 0.6185968420177232,
+              "p50": 0.8045993635023478,
+              "p95": 0.9262522269025795,
+              "max": 0.9955011639976874,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        },
+        "4": {
+          "total": {
+            "n": 80,
+            "failed": 0,
+            "mean": 1.0585991456886403,
+            "min": 0.2872679599968251,
+            "p50": 1.0430435865127947,
+            "p95": 1.8712287284462945,
+            "max": 2.1806533609924372,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.5614826459634059,
+            "min": 8.969800546765327e-07,
+            "p50": 0.4784628340130439,
+            "p95": 1.353020530748472,
+            "max": 1.5417682930128649,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.4063976473618823,
+            "min": 0.20016988899442367,
+            "p50": 0.39711710350820795,
+            "p95": 0.5995758176446543,
+            "max": 0.6621675079804845,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.09069313014988438,
+            "min": 0.023265144001925364,
+            "p50": 0.09361522499239072,
+            "p95": 0.15491531724255764,
+            "max": 0.17531200899975374,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 1.695893311551481,
+            "min": 1.3149938900023699,
+            "p50": 1.7175741989922244,
+            "p95": 1.9967804068946864,
+            "max": 2.1806533609924372,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.41254753675457323,
+              "min": 0.2872679599968251,
+              "p50": 0.42284292650583666,
+              "p95": 0.5161460166462348,
+              "max": 0.5354129599872977,
+              "p95_exploratory": true
+            },
+            "2": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.8392413191468222,
+              "min": 0.5982042140094563,
+              "p50": 0.8570417235023342,
+              "p95": 1.0581151743564987,
+              "max": 1.082465390994912,
+              "p95_exploratory": true
+            },
+            "3": {
+              "n": 20,
+              "failed": 0,
+              "mean": 1.2867144153016852,
+              "min": 1.0094504739972763,
+              "p50": 1.239217052992899,
+              "p95": 1.5728389574505854,
+              "max": 1.6637461190111935,
+              "p95_exploratory": true
+            },
+            "4": {
+              "n": 20,
+              "failed": 0,
+              "mean": 1.695893311551481,
+              "min": 1.3149938900023699,
+              "p50": 1.7175741989922244,
+              "p95": 1.9967804068946864,
+              "max": 2.1806533609924372,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        }
+      },
+      "text_max_abs_diff_vs_first": 0.0,
+      "db32_max_cosine_abs_error": 5.207081132940772e-08,
+      "errors": []
+    },
+    {
+      "run": "extended-1",
+      "condition": "B",
+      "mode": "extended",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 8056,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1073741824,
+      "swap_peak_bytes": 662716416,
+      "sampled_max_memory_current_bytes": 1073741824.0,
+      "sampled_max_swap_current_bytes": 662700032.0,
+      "sampled_max_rss_total_bytes": 1270243328.0,
+      "sample_count": 1047,
+      "pgmajfault_delta": 129582.0,
+      "cpu_usage_seconds": 114.729003,
+      "model_load_seconds": 33.53085583698703,
+      "import_seconds": 2.3036309760063887,
+      "process_start_to_ready_seconds": 36.0783805847168,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 1073741824,
+        "memory.swap.max": 2147483648,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.3152029514312744,
+          "max_memory_current_bytes": 194506752.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 33.53933930397034,
+          "max_memory_current_bytes": 1073741824.0,
+          "max_swap_current_bytes": 662700032.0,
+          "error": null
+        },
+        {
+          "name": "audio_warm",
+          "completed": true,
+          "seconds": 48.77093744277954,
+          "max_memory_current_bytes": 1015484416.0,
+          "max_swap_current_bytes": 609394688.0,
+          "error": null
+        },
+        {
+          "name": "db_32",
+          "completed": true,
+          "seconds": 5.939245939254761,
+          "max_memory_current_bytes": 906846208.0,
+          "max_swap_current_bytes": 584892416.0,
+          "error": null
+        },
+        {
+          "name": "db_100",
+          "completed": true,
+          "seconds": 0.9073326587677002,
+          "max_memory_current_bytes": 906989568.0,
+          "max_swap_current_bytes": 584749056.0,
+          "error": null
+        },
+        {
+          "name": "db_1000",
+          "completed": true,
+          "seconds": 4.634780645370483,
+          "max_memory_current_bytes": 910819328.0,
+          "max_swap_current_bytes": 584749056.0,
+          "error": null
+        }
+      ],
+      "audio": {
+        "seconds": {
+          "n": 10,
+          "failed": 0,
+          "mean": 4.309584914502921,
+          "min": 3.603201788995648,
+          "p50": 4.375140215008287,
+          "p95": 4.821551323347375,
+          "max": 4.979973111010622,
+          "p95_exploratory": true
+        }
+      },
+      "db": {
+        "32": {
+          "kind": "REAL (NSUAI-54 stored vectors)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.01904791590059176,
+            "min": 0.01727912502246909,
+            "p50": 0.018668835502467118,
+            "p95": 0.021399565691535824,
+            "max": 0.023827892990084365,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.007606253932074954,
+            "min": 0.006955265998840332,
+            "p50": 0.007467842995538376,
+            "p95": 0.009144630296214014,
+            "max": 0.009730227990075946,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0063408382683216285,
+            "min": 0.005489587027113885,
+            "p50": 0.005978043511277065,
+            "p95": 0.007861355252680367,
+            "max": 0.008642497996333987,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.004776592466320532,
+            "min": 0.004301257984479889,
+            "p50": 0.004669857502449304,
+            "p95": 0.005668944241187999,
+            "max": 0.006192467990331352,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00032423123387464634,
+            "min": 0.0002621400053612888,
+            "p50": 0.0002935750089818612,
+            "p95": 0.0005221052575507196,
+            "max": 0.0007400019967462867,
+            "p95_exploratory": true
+          }
+        },
+        "100": {
+          "kind": "32 REAL + 68 SYNTHETIC (seed 20261203)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.026592301234874563,
+            "min": 0.024628896004287526,
+            "p50": 0.02600764500675723,
+            "p95": 0.029956661457254084,
+            "max": 0.030292232986539602,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.007632289168153269,
+            "min": 0.00700548299937509,
+            "p50": 0.007458533014869317,
+            "p95": 0.00855310694896616,
+            "max": 0.009863141982350498,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.01019272319972515,
+            "min": 0.00927743301144801,
+            "p50": 0.010026700008893386,
+            "p95": 0.011273969592002685,
+            "max": 0.012983147986233234,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.008414157166650208,
+            "min": 0.007457494008122012,
+            "p50": 0.00792430249566678,
+            "p95": 0.010460297550889662,
+            "max": 0.010754415998235345,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00035313170034593594,
+            "min": 0.0002777510089799762,
+            "p50": 0.0003224400134058669,
+            "p95": 0.0005606199119938534,
+            "max": 0.000670300010824576,
+            "p95_exploratory": true
+          }
+        },
+        "1000": {
+          "kind": "32 REAL + 968 SYNTHETIC (seed 20261203)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.14092916909818692,
+            "min": 0.10188497701892629,
+            "p50": 0.11705940100364387,
+            "p95": 0.2740912386434502,
+            "max": 0.2855211499845609,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.008431125464267098,
+            "min": 0.007218890998046845,
+            "p50": 0.008126920991344377,
+            "p95": 0.010118392543517983,
+            "max": 0.01141119102248922,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.06932904066537351,
+            "min": 0.05518643098184839,
+            "p50": 0.06226494901056867,
+            "p95": 0.08786173990374663,
+            "max": 0.2187311640009284,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0624283969324703,
+            "min": 0.036718435992952436,
+            "p50": 0.043374391985707916,
+            "p95": 0.18930613038974115,
+            "max": 0.2004207299905829,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0007406060360760117,
+            "min": 0.0005066640151198953,
+            "p50": 0.0006459659925894812,
+            "p95": 0.0010489134510862639,
+            "max": 0.0014092230121605098,
+            "p95_exploratory": true
+          }
+        }
+      },
+      "db32_max_cosine_abs_error": null,
+      "errors": []
+    },
+    {
+      "run": "load-2",
+      "condition": "B",
+      "mode": "load-only",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 7971,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1073741824,
+      "swap_peak_bytes": 707670016,
+      "sampled_max_memory_current_bytes": 1073741824.0,
+      "sampled_max_swap_current_bytes": 704835584.0,
+      "sampled_max_rss_total_bytes": 1270648832.0,
+      "sample_count": 538,
+      "pgmajfault_delta": 107726.0,
+      "cpu_usage_seconds": 30.5741,
+      "model_load_seconds": 36.05663321100292,
+      "import_seconds": 2.370194478018675,
+      "process_start_to_ready_seconds": 38.64981555938721,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 1073741824,
+        "memory.swap.max": 2147483648,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.3806028366088867,
+          "max_memory_current_bytes": 193572864.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 36.06730771064758,
+          "max_memory_current_bytes": 1073741824.0,
+          "max_swap_current_bytes": 704835584.0,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "run": "load-3",
+      "condition": "B",
+      "mode": "load-only",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 8044,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1073741824,
+      "swap_peak_bytes": 629329920,
+      "sampled_max_memory_current_bytes": 1073741824.0,
+      "sampled_max_swap_current_bytes": 626974720.0,
+      "sampled_max_rss_total_bytes": 1270595584.0,
+      "sample_count": 514,
+      "pgmajfault_delta": 116618.0,
+      "cpu_usage_seconds": 31.299791,
+      "model_load_seconds": 33.776606922008796,
+      "import_seconds": 2.527155899995705,
+      "process_start_to_ready_seconds": 36.539520263671875,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 1073741824,
+        "memory.swap.max": 2147483648,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.5364105701446533,
+          "max_memory_current_bytes": 193777664.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 33.78431797027588,
+          "max_memory_current_bytes": 1073741824.0,
+          "max_swap_current_bytes": 626974720.0,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "run": "core-1",
+      "condition": "C",
+      "mode": "core",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1690300416,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1690300416.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1877606400.0,
+      "sample_count": 1296,
+      "pgmajfault_delta": 233.0,
+      "cpu_usage_seconds": 205.566776,
+      "model_load_seconds": 31.036355315998662,
+      "import_seconds": 2.698005186015507,
+      "process_start_to_ready_seconds": 33.96412134170532,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 2147483648,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.7085158824920654,
+          "max_memory_current_bytes": 193822720.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 31.03846836090088,
+          "max_memory_current_bytes": 1690300416.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "text_warm",
+          "completed": true,
+          "seconds": 13.577942609786987,
+          "max_memory_current_bytes": 1040031744.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_32_real",
+          "completed": true,
+          "seconds": 0.8381500244140625,
+          "max_memory_current_bytes": 1040478208.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "full_search",
+          "completed": true,
+          "seconds": 12.021629095077515,
+          "max_memory_current_bytes": 1041985536.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_1",
+          "completed": true,
+          "seconds": 8.305176973342896,
+          "max_memory_current_bytes": 1077051392.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_2",
+          "completed": true,
+          "seconds": 18.21844482421875,
+          "max_memory_current_bytes": 1104748544.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_4",
+          "completed": true,
+          "seconds": 38.36269927024841,
+          "max_memory_current_bytes": 1119133696.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "text": {
+        "seconds": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.3893331559986109,
+          "min": 0.219062596996082,
+          "p50": 0.3939811549935257,
+          "p95": 0.5440525734549736,
+          "max": 0.5667304710077588,
+          "p95_exploratory": true
+        }
+      },
+      "full_search": {
+        "total": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.36971850086410996,
+          "min": 0.2675425209745299,
+          "p50": 0.37986762751825154,
+          "p95": 0.46945218223554547,
+          "max": 0.4875126369879581,
+          "p95_exploratory": true
+        },
+        "text_in_lock": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.3028661797996998,
+          "min": 0.1871039530087728,
+          "p50": 0.2972507134982152,
+          "p95": 0.3894230477992096,
+          "max": 0.4491247400001157,
+          "p95_exploratory": true
+        },
+        "after_text": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.06685118493138968,
+          "min": 0.020673861989052966,
+          "p50": 0.0799580554739805,
+          "p95": 0.09711794194736284,
+          "max": 0.09846000297693536,
+          "p95_exploratory": true
+        },
+        "lock_wait": {
+          "n": 30,
+          "failed": 0,
+          "mean": 1.1361330204332867e-06,
+          "min": 5.589972715824842e-07,
+          "p50": 8.594943210482597e-07,
+          "p95": 1.5612095012329519e-06,
+          "max": 7.7960139606148e-06,
+          "p95_exploratory": true
+        }
+      },
+      "db": {
+        "32": {
+          "kind": "REAL (NSUAI-54 stored vectors)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.023591625703071866,
+            "min": 0.019220640999265015,
+            "p50": 0.023302753019379452,
+            "p95": 0.029038062397739848,
+            "max": 0.02962555902195163,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.009229667735053227,
+            "min": 0.007372263993602246,
+            "p50": 0.009071283013327047,
+            "p95": 0.011571636394364756,
+            "max": 0.01223885899526067,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.007854446268174798,
+            "min": 0.005793488991912454,
+            "p50": 0.008075999008724466,
+            "p95": 0.010150654452445451,
+            "max": 0.01137168298009783,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.006112284668294402,
+            "min": 0.004429713997524232,
+            "p50": 0.005813688010675833,
+            "p95": 0.008937620787764892,
+            "max": 0.01147616800153628,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00039522703154943885,
+            "min": 0.0002446990110911429,
+            "p50": 0.00033262949727941304,
+            "p95": 0.0008188225910998862,
+            "max": 0.001511248992756009,
+            "p95_exploratory": true
+          }
+        }
+      },
+      "concurrency": {
+        "1": {
+          "total": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.3992518785002176,
+            "min": 0.27849831397179514,
+            "p50": 0.3999590675084619,
+            "p95": 0.5146890438496484,
+            "max": 0.5188822079799138,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 20,
+            "failed": 0,
+            "mean": 1.7978018149733543e-06,
+            "min": 1.1799857020378113e-06,
+            "p50": 1.664506271481514e-06,
+            "p95": 2.697626769077033e-06,
+            "max": 2.729007974267006e-06,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.3452704102455755,
+            "min": 0.20657828700495884,
+            "p50": 0.360332879005,
+            "p95": 0.47049050449568314,
+            "max": 0.4735927199944854,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.053959216699877285,
+            "min": 0.021302053006365895,
+            "p50": 0.04525231698062271,
+            "p95": 0.09619779886124889,
+            "max": 0.09940292499959469,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.3992518785002176,
+            "min": 0.27849831397179514,
+            "p50": 0.3999590675084619,
+            "p95": 0.5146890438496484,
+            "max": 0.5188822079799138,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.3992518785002176,
+              "min": 0.27849831397179514,
+              "p50": 0.3999590675084619,
+              "p95": 0.5146890438496484,
+              "max": 0.5188822079799138,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        },
+        "2": {
+          "total": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.6488402872782899,
+            "min": 0.2828643990214914,
+            "p50": 0.5839741965028225,
+            "p95": 1.0142121905388193,
+            "max": 1.0674108779930975,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.15897801005121437,
+            "min": 1.2319942470639944e-06,
+            "p50": 0.09537980151071679,
+            "p95": 0.38168022454628947,
+            "max": 0.44505629999912344,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.39982625077391276,
+            "min": 0.19088930601719767,
+            "p50": 0.3892982669931371,
+            "p95": 0.5862593892597942,
+            "max": 0.6534841939865146,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.09000991100037936,
+            "min": 0.02127847002702765,
+            "p50": 0.09032876449055038,
+            "p95": 0.1695771784419776,
+            "max": 0.17084285902092233,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.8691158712521428,
+            "min": 0.6103891750099137,
+            "p50": 0.8791720230074134,
+            "p95": 1.0639772920359973,
+            "max": 1.0674108779930975,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.42856470330443697,
+              "min": 0.2828643990214914,
+              "p50": 0.41409643850056455,
+              "p95": 0.5520311433210736,
+              "max": 0.5575592179957312,
+              "p95_exploratory": true
+            },
+            "2": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.8691158712521428,
+              "min": 0.6103891750099137,
+              "p50": 0.8791720230074134,
+              "p95": 1.0639772920359973,
+              "max": 1.0674108779930975,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        },
+        "4": {
+          "total": {
+            "n": 80,
+            "failed": 0,
+            "mean": 1.1354498284883447,
+            "min": 0.28138805701746605,
+            "p50": 1.1042705919971922,
+            "p95": 1.9964743688426094,
+            "max": 2.132499828992877,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.6000659629757138,
+            "min": 1.1420052032917738e-06,
+            "p50": 0.5255237435048912,
+            "p95": 1.3969742992063399,
+            "max": 1.571701431996189,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.44116750607499855,
+            "min": 0.20181175897596404,
+            "p50": 0.4865720880043227,
+            "p95": 0.6030827421942376,
+            "max": 0.6676643170067109,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.09418636443806463,
+            "min": 0.021858329011593014,
+            "p50": 0.09588039050868247,
+            "p95": 0.16231979012809458,
+            "max": 0.1740196959581226,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 1.8276707190510932,
+            "min": 1.2497256089991424,
+            "p50": 1.8695461169991177,
+            "p95": 2.1135063954163344,
+            "max": 2.132499828992877,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.4037035175031633,
+              "min": 0.28138805701746605,
+              "p50": 0.38157275749836117,
+              "p95": 0.5959418064521742,
+              "max": 0.5992370040039532,
+              "p95_exploratory": true
+            },
+            "2": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.9161868082999718,
+              "min": 0.634517322992906,
+              "p50": 0.9163458554976387,
+              "p95": 1.083285403555783,
+              "max": 1.1989588389988057,
+              "p95_exploratory": true
+            },
+            "3": {
+              "n": 20,
+              "failed": 0,
+              "mean": 1.3942382690991508,
+              "min": 0.9857987200084608,
+              "p50": 1.3918909924977925,
+              "p95": 1.6482695929851616,
+              "max": 1.6684432990150526,
+              "p95_exploratory": true
+            },
+            "4": {
+              "n": 20,
+              "failed": 0,
+              "mean": 1.8276707190510932,
+              "min": 1.2497256089991424,
+              "p50": 1.8695461169991177,
+              "p95": 2.1135063954163344,
+              "max": 2.132499828992877,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        }
+      },
+      "text_max_abs_diff_vs_first": 0.0,
+      "db32_max_cosine_abs_error": 5.207081132940772e-08,
+      "errors": []
+    },
+    {
+      "run": "extended-1",
+      "condition": "C",
+      "mode": "extended",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1690542080,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1690542080.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1877626880.0,
+      "sample_count": 879,
+      "pgmajfault_delta": 246.0,
+      "cpu_usage_seconds": 103.568993,
+      "model_load_seconds": 25.44024159401306,
+      "import_seconds": 2.6325718339940067,
+      "process_start_to_ready_seconds": 28.3072988986969,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 2147483648,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.6439900398254395,
+          "max_memory_current_bytes": 194351104.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 25.447452068328857,
+          "max_memory_current_bytes": 1690542080.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "audio_warm",
+          "completed": true,
+          "seconds": 46.11818528175354,
+          "max_memory_current_bytes": 1466953728.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_32",
+          "completed": true,
+          "seconds": 1.096651315689087,
+          "max_memory_current_bytes": 1284345856.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_100",
+          "completed": true,
+          "seconds": 0.8855383396148682,
+          "max_memory_current_bytes": 1284423680.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_1000",
+          "completed": true,
+          "seconds": 4.281781435012817,
+          "max_memory_current_bytes": 1288925184.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "audio": {
+        "seconds": {
+          "n": 10,
+          "failed": 0,
+          "mean": 4.189644082295127,
+          "min": 3.493712705996586,
+          "p50": 4.277531649990124,
+          "p95": 4.465216788090766,
+          "max": 4.483152042987058,
+          "p95_exploratory": true
+        }
+      },
+      "db": {
+        "32": {
+          "kind": "REAL (NSUAI-54 stored vectors)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.01913764093090625,
+            "min": 0.01742611700319685,
+            "p50": 0.018088333497871645,
+            "p95": 0.024060327603365288,
+            "max": 0.026132750004762784,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.007459668829687871,
+            "min": 0.006898593012010679,
+            "p50": 0.007288348002475686,
+            "p95": 0.008378709992393851,
+            "max": 0.009493359015323222,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.006478259172096538,
+            "min": 0.00554725801339373,
+            "p50": 0.005812457500724122,
+            "p95": 0.00947653365001315,
+            "max": 0.012489187007304281,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.004883582431163328,
+            "min": 0.004278648004401475,
+            "p50": 0.0045954494999023154,
+            "p95": 0.0060375117813237,
+            "max": 0.009428661986021325,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0003161304979585111,
+            "min": 0.0002594050019979477,
+            "p50": 0.00028808850038331,
+            "p95": 0.00048616581771057096,
+            "max": 0.0005320219788700342,
+            "p95_exploratory": true
+          }
+        },
+        "100": {
+          "kind": "32 REAL + 68 SYNTHETIC (seed 20261203)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.025745417932436492,
+            "min": 0.023974922980414703,
+            "p50": 0.02548147899506148,
+            "p95": 0.027428422548109666,
+            "max": 0.029732324997894466,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.007538762467447668,
+            "min": 0.006841866998001933,
+            "p50": 0.00732341299590189,
+            "p95": 0.009105496447591576,
+            "max": 0.009413171996129677,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.01005881632930444,
+            "min": 0.009210313990479335,
+            "p50": 0.009987130499212071,
+            "p95": 0.011006015431485138,
+            "max": 0.011436531000072137,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.007848599931458011,
+            "min": 0.007245110988151282,
+            "p50": 0.007773379504214972,
+            "p95": 0.008527909296390135,
+            "max": 0.00922439800342545,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00029923920422637217,
+            "min": 0.0002169049985241145,
+            "p50": 0.0002992134977830574,
+            "p95": 0.00035587004822446033,
+            "max": 0.0003784220025409013,
+            "p95_exploratory": true
+          }
+        },
+        "1000": {
+          "kind": "32 REAL + 968 SYNTHETIC (seed 20261203)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.13187442326840634,
+            "min": 0.09943646501051262,
+            "p50": 0.10759982898889575,
+            "p95": 0.2539587765961187,
+            "max": 0.2641719910025131,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.008108009033215543,
+            "min": 0.0071626790158916265,
+            "p50": 0.007727987496764399,
+            "p95": 0.009822774800704792,
+            "max": 0.012277561996597797,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.065004320833638,
+            "min": 0.05454412501421757,
+            "p50": 0.05918252049013972,
+            "p95": 0.07622068069031225,
+            "max": 0.19748147198697552,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.058095639434759504,
+            "min": 0.035553330002585426,
+            "p50": 0.037839422016986646,
+            "p95": 0.18481598646321798,
+            "max": 0.1886637549905572,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0006664539667932938,
+            "min": 0.0004890069831162691,
+            "p50": 0.0006447520136134699,
+            "p95": 0.00084938834188506,
+            "max": 0.0008846609853208065,
+            "p95_exploratory": true
+          }
+        }
+      },
+      "db32_max_cosine_abs_error": null,
+      "errors": []
+    },
+    {
+      "run": "load-2",
+      "condition": "C",
+      "mode": "load-only",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1690329088,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1690329088.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1877176320.0,
+      "sample_count": 449,
+      "pgmajfault_delta": 237.0,
+      "cpu_usage_seconds": 23.50707,
+      "model_load_seconds": 30.366255189001095,
+      "import_seconds": 2.5706801089982037,
+      "process_start_to_ready_seconds": 33.2093505859375,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 2147483648,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.5801947116851807,
+          "max_memory_current_bytes": 193835008.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 30.37273669242859,
+          "max_memory_current_bytes": 1690329088.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "run": "load-3",
+      "condition": "C",
+      "mode": "load-only",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1689862144,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1689862144.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1877004288.0,
+      "sample_count": 471,
+      "pgmajfault_delta": 238.0,
+      "cpu_usage_seconds": 25.295989,
+      "model_load_seconds": 30.40420416201232,
+      "import_seconds": 2.602737961016828,
+      "process_start_to_ready_seconds": 33.26958465576172,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 2147483648,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.611464738845825,
+          "max_memory_current_bytes": 193585152.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 30.41218852996826,
+          "max_memory_current_bytes": 1689862144.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "run": "core-1",
+      "condition": "D",
+      "mode": "core",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1689518080,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1689518080.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1876680704.0,
+      "sample_count": 1345,
+      "pgmajfault_delta": 239.0,
+      "cpu_usage_seconds": 216.370081,
+      "model_load_seconds": 32.22815508799977,
+      "import_seconds": 2.6384378040092997,
+      "process_start_to_ready_seconds": 35.14023280143738,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 4294967296,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.6500935554504395,
+          "max_memory_current_bytes": 193880064.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 32.2338228225708,
+          "max_memory_current_bytes": 1689518080.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "text_warm",
+          "completed": true,
+          "seconds": 15.350435256958008,
+          "max_memory_current_bytes": 1039777792.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_32_real",
+          "completed": true,
+          "seconds": 0.7324254512786865,
+          "max_memory_current_bytes": 1040527360.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "full_search",
+          "completed": true,
+          "seconds": 12.647965431213379,
+          "max_memory_current_bytes": 1042124800.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_1",
+          "completed": true,
+          "seconds": 8.883426427841187,
+          "max_memory_current_bytes": 1074937856.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_2",
+          "completed": true,
+          "seconds": 17.761701583862305,
+          "max_memory_current_bytes": 1106272256.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "concurrency_4",
+          "completed": true,
+          "seconds": 40.86706018447876,
+          "max_memory_current_bytes": 1116991488.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "text": {
+        "seconds": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.43677601696787555,
+          "min": 0.22775703799561597,
+          "p50": 0.4601371320022736,
+          "p95": 0.5512467066393582,
+          "max": 0.5884261630126275,
+          "p95_exploratory": true
+        }
+      },
+      "full_search": {
+        "total": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.38281343660297956,
+          "min": 0.22998921299586073,
+          "p50": 0.38047038750664797,
+          "p95": 0.5482093100144992,
+          "max": 0.568172373023117,
+          "p95_exploratory": true
+        },
+        "text_in_lock": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.3225698169039485,
+          "min": 0.2017242379952222,
+          "p50": 0.3159946990053868,
+          "p95": 0.46557201720279406,
+          "max": 0.4714553119847551,
+          "p95_exploratory": true
+        },
+        "after_text": {
+          "n": 30,
+          "failed": 0,
+          "mean": 0.06024252579760893,
+          "min": 0.022445962007623166,
+          "p50": 0.05325547049869783,
+          "p95": 0.10351668982621048,
+          "max": 0.12168606798513792,
+          "p95_exploratory": true
+        },
+        "lock_wait": {
+          "n": 30,
+          "failed": 0,
+          "mean": 1.0939014221852024e-06,
+          "min": 4.4499756768345833e-07,
+          "p50": 9.790092008188367e-07,
+          "p95": 1.9966522813774644e-06,
+          "max": 2.2199819795787334e-06,
+          "p95_exploratory": true
+        }
+      },
+      "db": {
+        "32": {
+          "kind": "REAL (NSUAI-54 stored vectors)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.020053043700560616,
+            "min": 0.017402736004441977,
+            "p50": 0.019035764504224062,
+            "p95": 0.025668705908174147,
+            "max": 0.029318961984245107,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.007979493098294673,
+            "min": 0.006953534000786021,
+            "p50": 0.007610458502313122,
+            "p95": 0.009940368492971172,
+            "max": 0.012576120003359392,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.006477025869147232,
+            "min": 0.005373941996367648,
+            "p50": 0.005950481499894522,
+            "p95": 0.008342316297057551,
+            "max": 0.011120009003207088,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.005291400967204633,
+            "min": 0.004212439002003521,
+            "p50": 0.005133959493832663,
+            "p95": 0.007374456990510223,
+            "max": 0.007935943984193727,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00030512376591408007,
+            "min": 0.00020054899505339563,
+            "p50": 0.0002891475014621392,
+            "p95": 0.0004383250867249444,
+            "max": 0.00059818199952133,
+            "p95_exploratory": true
+          }
+        }
+      },
+      "concurrency": {
+        "1": {
+          "total": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.43039900550211313,
+            "min": 0.2893610390019603,
+            "p50": 0.4256938375037862,
+            "p95": 0.5644598828992458,
+            "max": 0.570516473002499,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 20,
+            "failed": 0,
+            "mean": 1.8017002730630337e-06,
+            "min": 1.234002411365509e-06,
+            "p50": 1.7540005501359701e-06,
+            "p95": 2.6322653866373e-06,
+            "max": 2.656015567481518e-06,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.38056578974501465,
+            "min": 0.2609237779979594,
+            "p50": 0.3852188814926194,
+            "p95": 0.4909776713087922,
+            "max": 0.5173078769876156,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.04980627805925906,
+            "min": 0.020551122026517987,
+            "p50": 0.03439417299523484,
+            "p95": 0.09950631920364686,
+            "max": 0.105841512006009,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.43039900550211313,
+            "min": 0.2893610390019603,
+            "p50": 0.4256938375037862,
+            "p95": 0.5644598828992458,
+            "max": 0.570516473002499,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.43039900550211313,
+              "min": 0.2893610390019603,
+              "p50": 0.4256938375037862,
+              "p95": 0.5644598828992458,
+              "max": 0.570516473002499,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        },
+        "2": {
+          "total": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.6362481012984063,
+            "min": 0.2789283790043555,
+            "p50": 0.5993789344938705,
+            "p95": 1.0851260449984692,
+            "max": 1.131380184990121,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.1672372290981002,
+            "min": 1.2490199878811836e-06,
+            "p50": 0.10261372849345207,
+            "p95": 0.4794985731961787,
+            "max": 0.4895756710029673,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.3941973202752706,
+            "min": 0.20541130600031465,
+            "p50": 0.3806622124975547,
+            "p95": 0.5888264297434944,
+            "max": 0.6907251270022243,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 40,
+            "failed": 0,
+            "mean": 0.07478754595213104,
+            "min": 0.021979992976412177,
+            "p50": 0.07767060650803614,
+            "p95": 0.16155771147168707,
+            "max": 0.16764638500171714,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 0.843362955498742,
+            "min": 0.6055474620079622,
+            "p50": 0.8713012494990835,
+            "p95": 1.0918832576440765,
+            "max": 1.131380184990121,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.42913324709807055,
+              "min": 0.2789283790043555,
+              "p50": 0.39527831798477564,
+              "p95": 0.5796411836432526,
+              "max": 0.5932104069797788,
+              "p95_exploratory": true
+            },
+            "2": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.843362955498742,
+              "min": 0.6055474620079622,
+              "p50": 0.8713012494990835,
+              "p95": 1.0918832576440765,
+              "max": 1.131380184990121,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        },
+        "4": {
+          "total": {
+            "n": 80,
+            "failed": 0,
+            "mean": 1.1932483350246912,
+            "min": 0.277536580018932,
+            "p50": 1.0967948125035036,
+            "p95": 2.0834105136120344,
+            "max": 2.202002767997328,
+            "p95_exploratory": true
+          },
+          "lock_wait": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.6289617291018658,
+            "min": 1.2390082702040672e-06,
+            "p50": 0.5361584545025835,
+            "p95": 1.5016911073806114,
+            "max": 1.585217570012901,
+            "p95_exploratory": true
+          },
+          "text_in_lock": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.4665800070626574,
+            "min": 0.19093705000705086,
+            "p50": 0.49545698799192905,
+            "p95": 0.6090011008040165,
+            "max": 0.6612673320050817,
+            "p95_exploratory": true
+          },
+          "after_text": {
+            "n": 80,
+            "failed": 0,
+            "mean": 0.09766112429642818,
+            "min": 0.020584575016982853,
+            "p50": 0.09950702948844992,
+            "p95": 0.16784133071050747,
+            "max": 0.17219193899654783,
+            "p95_exploratory": true
+          },
+          "round_total_to_last_completion": {
+            "n": 20,
+            "failed": 0,
+            "mean": 1.9466240830515744,
+            "min": 1.2843891030061059,
+            "p50": 1.994629980516038,
+            "p95": 2.1640571222553264,
+            "max": 2.202002767997328,
+            "p95_exploratory": true
+          },
+          "total_by_lock_order": {
+            "1": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.42784426000143866,
+              "min": 0.277536580018932,
+              "p50": 0.46647277849842794,
+              "p95": 0.5502748699509539,
+              "max": 0.6097071919939481,
+              "p95_exploratory": true
+            },
+            "2": {
+              "n": 20,
+              "failed": 0,
+              "mean": 0.931673305296863,
+              "min": 0.6648114180134144,
+              "p50": 0.9357455040008062,
+              "p95": 1.0892577566351975,
+              "max": 1.1051693190238439,
+              "p95_exploratory": true
+            },
+            "3": {
+              "n": 20,
+              "failed": 0,
+              "mean": 1.4668516917488887,
+              "min": 0.945271700999001,
+              "p50": 1.501049842510838,
+              "p95": 1.6791835722848192,
+              "max": 1.7373284799978137,
+              "p95_exploratory": true
+            },
+            "4": {
+              "n": 20,
+              "failed": 0,
+              "mean": 1.9466240830515744,
+              "min": 1.2843891030061059,
+              "p50": 1.994629980516038,
+              "p95": 2.1640571222553264,
+              "max": 2.202002767997328,
+              "p95_exploratory": true
+            }
+          },
+          "rounds": 20,
+          "timeouts": 0
+        }
+      },
+      "text_max_abs_diff_vs_first": 0.0,
+      "db32_max_cosine_abs_error": 5.207081132940772e-08,
+      "errors": []
+    },
+    {
+      "run": "extended-1",
+      "condition": "D",
+      "mode": "extended",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1690120192,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1690120192.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1877520384.0,
+      "sample_count": 875,
+      "pgmajfault_delta": 243.0,
+      "cpu_usage_seconds": 105.598932,
+      "model_load_seconds": 25.450742621003883,
+      "import_seconds": 2.3561369689996354,
+      "process_start_to_ready_seconds": 28.032026767730713,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 4294967296,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.3675272464752197,
+          "max_memory_current_bytes": 194269184.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 25.45645046234131,
+          "max_memory_current_bytes": 1690120192.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "audio_warm",
+          "completed": true,
+          "seconds": 47.31725716590881,
+          "max_memory_current_bytes": 1479208960.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_32",
+          "completed": true,
+          "seconds": 1.0205414295196533,
+          "max_memory_current_bytes": 1248653312.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_100",
+          "completed": true,
+          "seconds": 0.9261384010314941,
+          "max_memory_current_bytes": 1248903168.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "db_1000",
+          "completed": true,
+          "seconds": 4.236189365386963,
+          "max_memory_current_bytes": 1253036032.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "audio": {
+        "seconds": {
+          "n": 10,
+          "failed": 0,
+          "mean": 4.301046639107517,
+          "min": 3.708071346016368,
+          "p50": 4.313382673513843,
+          "p95": 4.606739447011205,
+          "max": 4.702908371022204,
+          "p95_exploratory": true
+        }
+      },
+      "db": {
+        "32": {
+          "kind": "REAL (NSUAI-54 stored vectors)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.01867140757094603,
+            "min": 0.017256254010135308,
+            "p50": 0.018384644499747083,
+            "p95": 0.021628266865445764,
+            "max": 0.02266439699451439,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00765291563293431,
+            "min": 0.00702123501105234,
+            "p50": 0.007341253993217833,
+            "p95": 0.00962806826428277,
+            "max": 0.011681681004120037,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0059204077018269645,
+            "min": 0.005452284007333219,
+            "p50": 0.005738438499975018,
+            "p95": 0.006810651953855995,
+            "max": 0.006939178012544289,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.004788668200490065,
+            "min": 0.0042359239887446165,
+            "p50": 0.0046140049962559715,
+            "p95": 0.0056353295367443925,
+            "max": 0.005808978021377698,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00030941603569469104,
+            "min": 0.0002111369976773858,
+            "p50": 0.00029236500267870724,
+            "p95": 0.00041855159652186535,
+            "max": 0.0004666130116675049,
+            "p95_exploratory": true
+          }
+        },
+        "100": {
+          "kind": "32 REAL + 68 SYNTHETIC (seed 20261203)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.027844024067356563,
+            "min": 0.02471330200205557,
+            "p50": 0.02673189049528446,
+            "p95": 0.03350906905398005,
+            "max": 0.03642400400713086,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00808295639969098,
+            "min": 0.006950390990823507,
+            "p50": 0.007778604995110072,
+            "p95": 0.009554978148662486,
+            "max": 0.009640695992857218,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.010820909698183338,
+            "min": 0.009416454005986452,
+            "p50": 0.0104111050022766,
+            "p95": 0.014230602062889373,
+            "max": 0.014936830004444346,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.00860656420312201,
+            "min": 0.0072375250165350735,
+            "p50": 0.008231529995100573,
+            "p95": 0.010615858147502877,
+            "max": 0.01175101098488085,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0003335937663602332,
+            "min": 0.0002356979821342975,
+            "p50": 0.00030671749846078455,
+            "p95": 0.0004444231526576913,
+            "max": 0.0006192100117914379,
+            "p95_exploratory": true
+          }
+        },
+        "1000": {
+          "kind": "32 REAL + 968 SYNTHETIC (seed 20261203)",
+          "total": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.12930837316574373,
+            "min": 0.10017861297819763,
+            "p50": 0.10476153400668409,
+            "p95": 0.25255496489699,
+            "max": 0.2645148510055151,
+            "p95_exploratory": true
+          },
+          "connect": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.008520251529989763,
+            "min": 0.007165076996898279,
+            "p50": 0.007644173994776793,
+            "p95": 0.01169487469742307,
+            "max": 0.013129958009812981,
+            "p95_exploratory": true
+          },
+          "compatibility": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.06337299383691668,
+            "min": 0.05421390398987569,
+            "p50": 0.057856716492096893,
+            "p95": 0.07432253980514357,
+            "max": 0.19482636800967157,
+            "p95_exploratory": true
+          },
+          "ranking": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.05670649496993671,
+            "min": 0.03574576898245141,
+            "p50": 0.03798283000651281,
+            "p95": 0.1770069858568604,
+            "max": 0.1828742050274741,
+            "p95_exploratory": true
+          },
+          "close": {
+            "n": 30,
+            "failed": 0,
+            "mean": 0.0007086328289005906,
+            "min": 0.0005521900020539761,
+            "p50": 0.0006946104840608314,
+            "p95": 0.0008310564546263776,
+            "max": 0.0011689940001815557,
+            "p95_exploratory": true
+          }
+        }
+      },
+      "db32_max_cosine_abs_error": null,
+      "errors": []
+    },
+    {
+      "run": "load-2",
+      "condition": "D",
+      "mode": "load-only",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1689817088,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1689817088.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1876656128.0,
+      "sample_count": 444,
+      "pgmajfault_delta": 233.0,
+      "cpu_usage_seconds": 24.449838,
+      "model_load_seconds": 30.660040337999817,
+      "import_seconds": 2.2612103409774136,
+      "process_start_to_ready_seconds": 33.18078875541687,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 4294967296,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.2689740657806396,
+          "max_memory_current_bytes": 193630208.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 30.665995597839355,
+          "max_memory_current_bytes": 1689817088.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "run": "load-3",
+      "condition": "D",
+      "mode": "load-only",
+      "status": "COMPLETED",
+      "exit_code": "0",
+      "oom_kill": 0,
+      "oom": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "memory_peak_bytes": 1689784320,
+      "swap_peak_bytes": 0,
+      "sampled_max_memory_current_bytes": 1689784320.0,
+      "sampled_max_swap_current_bytes": 0.0,
+      "sampled_max_rss_total_bytes": 1876660224.0,
+      "sample_count": 399,
+      "pgmajfault_delta": 236.0,
+      "cpu_usage_seconds": 24.050884,
+      "model_load_seconds": 26.519794006017037,
+      "import_seconds": 2.5495677279832307,
+      "process_start_to_ready_seconds": 29.342756986618042,
+      "clap_constructions": {
+        "PinnedMSCLAP": 1
+      },
+      "condition_validity": {
+        "valid": true,
+        "reasons": []
+      },
+      "cgroup_limits": {
+        "memory.max": 4294967296,
+        "memory.swap.max": 0,
+        "cpu.max": "200000 100000"
+      },
+      "proc_swaps_start": [
+        {
+          "filename": "/dev/sdc",
+          "type": "partition",
+          "size_bytes": 2147483648,
+          "used_bytes": 0
+        }
+      ],
+      "phases": [
+        {
+          "name": "import",
+          "completed": true,
+          "seconds": 2.5591750144958496,
+          "max_memory_current_bytes": 193617920.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        },
+        {
+          "name": "model_load",
+          "completed": true,
+          "seconds": 26.527446746826172,
+          "max_memory_current_bytes": 1689784320.0,
+          "max_swap_current_bytes": 0.0,
+          "error": null
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
