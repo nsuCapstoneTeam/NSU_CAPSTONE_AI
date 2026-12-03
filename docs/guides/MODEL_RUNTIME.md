@@ -113,3 +113,23 @@ docker run --rm -v "${PWD}:/workspace:ro" -w /workspace -e PYTHONDONTWRITEBYTECO
 ```
 
 실제 모델 경로 회귀(기존 기본 경로와 runtime 경로의 벡터 일치 등)는 모델 cache가 필요하며 자동 테스트에 포함하지 않는다.
+
+### 실제 모델 회귀 결과 (2026-12-03, 1회 수동 실행)
+
+저장소 밖 harness로 기존 기본 경로(`TextEmbeddingGenerator()`, `AudioEmbeddingGenerator()`)와 runtime 경로를 각각 별도 컨테이너에서 실행해 비교했다. 자동 테스트가 아니다.
+
+- 환경: commit `e8de125`, 이미지 `nsu-capstone-ai:dev` `sha256:b39ae395…5bda`, `--cpus=2`, Python 3.11.18, msclap 1.3.3, torch/torchaudio 2.1.2+cpu, transformers 4.35.2, tokenizers 0.15.2, numpy 1.26.4. `torch.get_num_threads()=4`.
+- 모델: NSUAI-54 recovery model cache를 읽기 전용으로 mount했고 `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`로 다운로드하지 않았다. checkpoint SHA-256 `2cef4016…a1e6`.
+- 입력: canonical 영어 Text 쿼리 5개와 `datasets/audio-format-validation/fixtures`의 Audio 4개(`M1-58.0s-wav_f32.wav`, `M1-58.0s-mp3_cbr128.mp3`, `M2-60.0s-wav_f32.wav`, `M3-58.0s-mp3_cbr128.mp3`). 4개 모두 SHA-256이 integrity manifest와 일치했다. 합성 신호 fixture이며 실제 음악 검증이 아니다.
+
+| 항목 | 결과 |
+| --- | --- |
+| Text 5개·Audio 4개 벡터(1×1024 float32) bitwise 일치 | PASS (max abs diff 0.0) |
+| generation profile SHA 동일 | PASS (Text `cedd4a6d…3dea`, Audio `d4f339d8…4216`) |
+| metadata 전체 동일 | PASS |
+| PinnedMSCLAP 생성 횟수 | PASS: runtime 1회. 기본 경로는 Text·Audio가 각자 로드해 2회 |
+| `load_state_dict` missing keys | PASS: 두 경로 모두 0개 |
+| `load_state_dict` unexpected keys | 두 경로 동일. GPT-2 `h.0~11.attn.bias`·`attn.masked_bias` 24개(checkpoint에만 있는 attention buffer, 무작위 초기화와 무관) |
+| runtime 로드 전후 전역 RNG(Python·torch·numpy) 동일 | PASS. 기본 Text 경로는 로드 중 RNG 상태를 바꾼다(참고) |
+
+`M3-58.0s-aac_lc_128k.m4a`(AAC)는 두 경로 모두 같은 `audio_decode_or_preprocessing_failed`로 실패해 비교 입력에서 제외했다. 현재 디코딩 범위의 문제이며 runtime과 무관하다.
