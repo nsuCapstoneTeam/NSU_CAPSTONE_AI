@@ -600,6 +600,16 @@ Canceled/Duplicate 이력은 현행 구현 backlog가 아니다: `NSUAI-10`, `NS
 MSCLAP PoC·Audio/Text 생성 및 저장 경로, Phase A 기술 검증과 전용 PostgreSQL/pgvector 통합 검증을 완료했다. 별도 50곡 calibration cohort의 raw cosine·청취 분석도 완료했으며 결과는 [calibration 기록](experiments/audio-similarity-calibration/README.md)에 있다. 최종 display calibration과 독립 validation, 운영 검색 품질의 일반화는 미완료다.
 이후 서비스 구현은 Accepted 012·014의 유지 범위와 015~018에 따른 Spring 추천 API 연동(NSU-63)이다. 추천 DTO/API와 Spring-AI 연동은 후속 구현이며, 기존 개발 벡터의 삭제·재생성은 소유권·mapping 확인과 별도 승인 후에만 수행한다.
 
+## 2026-12 시연 서버 메모리·ModelRuntime 검증 상태
+
+로컬 Docker Desktop(WSL2) VM, `--cpus=2`에서 측정한 결과다. HTTP·AWS 성능이 아니며 threshold·SLA를 정하지 않는다.
+
+- W1 메모리·Swap 측정(#104, 완료): [demo-memory-swap-validation](experiments/demo-memory-swap-validation/README.md). 1GiB swap 0에서는 model load가 OOM으로 실패했다. 1GiB + 2GiB swap에서는 load가 성공했다(cold load p50 36.06 s). 2GiB·4GiB swap 0의 최대 메모리는 약 1.6–1.7GiB였다(load 중 1,611–1,724 MiB).
+- W2 ModelRuntime(#105, 완료): 프로세스당 MSCLAP 모델 1개 공유와 공유 추론 guard. 결정은 [ADR-0011](adr/ADR-0011-model-runtime-single-instance.md)(Proposed), 사용법은 [MODEL_RUNTIME.md](guides/MODEL_RUNTIME.md)에 있다.
+- ModelRuntime 실기동 성능 측정(완료): [model-runtime-perf-validation](experiments/model-runtime-perf-validation/README.md). 1GiB + 2GiB swap과 2GiB swap 0 모두 OOM 없이 동작했다. 2 vCPU 환경에서는 `AI_TORCH_NUM_THREADS=2`가 Text·Audio·동시 검색 모두에서 가장 빨랐으므로 권장값으로 둔다(실험 근거). 외부 `/health/ready`(DB만)는 모델 준비 전에 200이 된다.
+- 배포 사양 후보: t3.small + swap은 최소 동작 후보, 4GiB급(t3.medium 등)은 안정 운영 후보다. AWS에서 직접 검증하기 전까지 최종 사양은 확정하지 않는다.
+- 미확정: 서버 협의 021(외부 Readiness), 010·017·019에서 정할 모델 준비 중 응답·대기 상한·상태코드.
+
 ## 2026-10-07~10 정합화 이력
 
 2026-10-07 당시 계획에는 전체 결과 반환·유사도 정렬·집계 없음·후보 비교 설명 폐기가 포함됐다.
