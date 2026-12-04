@@ -667,6 +667,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -707,7 +710,8 @@
             "max": 0.001364355004625395,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -794,6 +798,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -834,7 +841,8 @@
             "max": 0.004007818992249668,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -941,6 +949,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -981,7 +992,8 @@
             "max": 0.00434749000123702,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -1653,6 +1665,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -1693,7 +1708,8 @@
             "max": 0.001118862011935562,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -1780,6 +1796,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -1820,7 +1839,8 @@
             "max": 0.0013532839948311448,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -1927,6 +1947,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -1967,7 +1990,8 @@
             "max": 0.0022975149913690984,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -2639,6 +2663,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -2679,7 +2706,8 @@
             "max": 0.001730909978505224,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -2766,6 +2794,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -2806,7 +2837,8 @@
             "max": 0.003057284979149699,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -2913,6 +2945,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -2953,7 +2988,8 @@
             "max": 0.0024549480294808745,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -3625,6 +3661,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -3665,7 +3704,8 @@
             "max": 0.0012935769918840379,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -3752,6 +3792,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -3792,7 +3835,8 @@
             "max": 0.0018077940039802343,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -3899,6 +3943,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -3939,7 +3986,8 @@
             "max": 0.0016683439898770303,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -4611,6 +4659,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -4651,7 +4702,8 @@
             "max": 0.0013947160332463682,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -4738,6 +4790,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -4778,7 +4833,8 @@
             "max": 0.001350314007140696,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -4885,6 +4941,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -4925,7 +4984,8 @@
             "max": 0.002232928993180394,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -5597,6 +5657,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -5637,7 +5700,8 @@
             "max": 0.0013022029888816178,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -5724,6 +5788,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -5764,7 +5831,8 @@
             "max": 0.0016616569482721388,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -5871,6 +5939,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -5911,7 +5982,8 @@
             "max": 0.0025952919968403876,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -6583,6 +6655,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -6623,7 +6698,8 @@
             "max": 0.0018749269947875291,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -6710,6 +6786,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -6750,7 +6829,8 @@
             "max": 0.002469046972692013,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -6857,6 +6937,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -6897,7 +6980,8 @@
             "max": 0.0017089539906010032,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -7569,6 +7653,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -7609,7 +7696,8 @@
             "max": 0.0014285659999586642,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -7696,6 +7784,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -7736,7 +7827,8 @@
             "max": 0.0015682369703426957,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -7843,6 +7935,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -7883,7 +7978,8 @@
             "max": 0.002339179045520723,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -8555,6 +8651,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -8595,7 +8694,8 @@
             "max": 0.0015079790027812123,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -8682,6 +8782,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -8722,7 +8825,8 @@
             "max": 0.0018604049691930413,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -8829,6 +8933,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -8869,7 +8976,8 @@
             "max": 0.002399484976194799,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -9541,6 +9649,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -9581,7 +9692,8 @@
             "max": 0.0015389040054287761,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -9668,6 +9780,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -9708,7 +9823,8 @@
             "max": 0.001699793996522203,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -9815,6 +9931,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -9855,7 +9974,8 @@
             "max": 0.0021334819903131574,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -10527,6 +10647,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -10567,7 +10690,8 @@
             "max": 0.0014370699936989695,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -10654,6 +10778,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -10694,7 +10821,8 @@
             "max": 0.001463489985326305,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -10801,6 +10929,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -10841,7 +10972,8 @@
             "max": 0.0021153469861019403,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -11513,6 +11645,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -11553,7 +11688,8 @@
             "max": 0.0009903379832394421,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -11640,6 +11776,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -11680,7 +11819,8 @@
             "max": 0.0013763090246357024,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -11787,6 +11927,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -11827,7 +11970,8 @@
             "max": 0.0045222920016385615,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -12499,6 +12643,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -12539,7 +12686,8 @@
             "max": 0.0007567279972136021,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -12626,6 +12774,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -12666,7 +12817,8 @@
             "max": 0.0012913649843540043,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -12773,6 +12925,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -12813,7 +12968,8 @@
             "max": 0.0019108999986201525,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -13485,6 +13641,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -13525,7 +13684,8 @@
             "max": 0.0013631040346808732,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -13612,6 +13772,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -13652,7 +13815,8 @@
             "max": 0.0010629569878801703,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -13759,6 +13923,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -13799,7 +13966,8 @@
             "max": 0.0023800029885023832,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -14471,6 +14639,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -14511,7 +14682,8 @@
             "max": 0.002298339968547225,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -14598,6 +14770,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -14638,7 +14813,8 @@
             "max": 0.0009953560074791312,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -14745,6 +14921,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -14785,7 +14964,8 @@
             "max": 0.0016500549972988665,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -15457,6 +15637,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -15497,7 +15680,8 @@
             "max": 0.0011753650032915175,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -15584,6 +15768,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -15624,7 +15811,8 @@
             "max": 0.0011365679965820163,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -15731,6 +15919,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -15771,7 +15962,8 @@
             "max": 0.0017088759923353791,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -16443,6 +16635,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -16483,7 +16678,8 @@
             "max": 0.0010715140379033983,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -16570,6 +16766,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -16610,7 +16809,8 @@
             "max": 0.0007914230227470398,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -16717,6 +16917,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -16757,7 +16960,8 @@
             "max": 0.001676464977208525,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -17429,6 +17633,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -17469,7 +17676,8 @@
             "max": 0.0006787329912185669,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -17556,6 +17764,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -17596,7 +17807,8 @@
             "max": 0.0008809699793346226,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -17703,6 +17915,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -17743,7 +17958,8 @@
             "max": 0.0016977580380626023,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -18415,6 +18631,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -18455,7 +18674,8 @@
             "max": 0.0007554369803983718,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -18542,6 +18762,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -18582,7 +18805,8 @@
             "max": 0.0010516280017327517,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -18689,6 +18913,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -18729,7 +18956,8 @@
             "max": 0.0017661390011198819,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -19401,6 +19629,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -19441,7 +19672,8 @@
             "max": 0.0007278490229509771,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -19528,6 +19760,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -19568,7 +19803,8 @@
             "max": 0.0010283709852956235,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -19675,6 +19911,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -19715,7 +19954,8 @@
             "max": 0.0018870169878937304,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -20387,6 +20627,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -20427,7 +20670,8 @@
             "max": 0.0011828189890366048,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -20514,6 +20758,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -20554,7 +20801,8 @@
             "max": 0.0009484050096943974,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -20661,6 +20909,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -20701,7 +20952,8 @@
             "max": 0.0015529099910054356,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -21373,6 +21625,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -21413,7 +21668,8 @@
             "max": 0.0007021909696049988,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -21500,6 +21756,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -21540,7 +21799,8 @@
             "max": 0.0011090949992649257,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -21647,6 +21907,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -21687,7 +21950,8 @@
             "max": 0.0017857479979284108,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -22359,6 +22623,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -22399,7 +22666,8 @@
             "max": 0.0006311220349743962,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "2": {
           "total": {
@@ -22486,6 +22754,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -22526,7 +22797,8 @@
             "max": 0.0011632870300672948,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         },
         "4": {
           "total": {
@@ -22633,6 +22905,9 @@
           },
           "rounds": 10,
           "timeouts": 0,
+          "failed_contention_rounds": 0,
+          "excluded_text_requests": 0,
+          "failed_contention": [],
           "audio_total": {
             "n": 10,
             "failed": 0,
@@ -22673,7 +22948,8 @@
             "max": 0.001987236028071493,
             "p95_exploratory": true
           },
-          "audio_guard_not_acquired": 0
+          "audio_guard_not_acquired": 0,
+          "audio_failed_after_guard": 0
         }
       },
       "included": true,
@@ -22785,6 +23061,11 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.604208478005603,
           0.5049656475021038,
@@ -22810,6 +23091,11 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           1.219508908005082,
           1.1494222649926087,
@@ -22831,6 +23117,11 @@
           4.251774525037035
         ],
         "mixed4_failures": [
+          0,
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0,
           0
@@ -23143,6 +23434,11 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.43505846250627656,
           0.33234279649332166,
@@ -23168,6 +23464,11 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           0.6992036985029699,
           0.6941026989952661,
@@ -23189,6 +23490,11 @@
           3.4836213249946013
         ],
         "mixed4_failures": [
+          0,
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0,
           0
@@ -23501,6 +23807,11 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.26338847549050115,
           0.2293584039725829,
@@ -23526,6 +23837,11 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           0.5359537675103638,
           0.4690009235055186,
@@ -23547,6 +23863,11 @@
           3.220841064990964
         ],
         "mixed4_failures": [
+          0,
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0,
           0
@@ -23859,6 +24180,11 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.5050615460058907,
           0.4072511385020334,
@@ -23884,6 +24210,11 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           1.1039310280029895,
           0.8694829095038585,
@@ -23905,6 +24236,11 @@
           4.229614528012462
         ],
         "mixed4_failures": [
+          0,
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0,
           0
@@ -24217,6 +24553,11 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.48949156249000225,
           0.5897362359974068,
@@ -24242,6 +24583,11 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           1.0817260010080645,
           1.1506446580169722,
@@ -24263,6 +24609,11 @@
           3.9694547599647194
         ],
         "mixed4_failures": [
+          0,
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0,
           0
@@ -24575,6 +24926,11 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.3456433205137728,
           0.30958766452386044,
@@ -24600,6 +24956,11 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           0.6735057630139636,
           0.6269713740039151,
@@ -24621,6 +24982,11 @@
           2.6889907050062902
         ],
         "mixed4_failures": [
+          0,
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0,
           0
@@ -24933,6 +25299,11 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.2837428449856816,
           0.24880345852579921,
@@ -24958,6 +25329,11 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           0.5219300464959815,
           0.49296403853804804,
@@ -24979,6 +25355,11 @@
           1.805160736956168
         ],
         "mixed4_failures": [
+          0,
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0,
           0
@@ -25271,6 +25652,10 @@
           0,
           0
         ],
+        "mixed1_failed_contention_rounds": [
+          0,
+          0
+        ],
         "concurrency2_round_total_p50": [
           0.4949223715084372,
           0.49192364199552685
@@ -25291,6 +25676,10 @@
           0,
           0
         ],
+        "mixed2_failed_contention_rounds": [
+          0,
+          0
+        ],
         "concurrency4_round_total_p50": [
           0.9804383684968343,
           1.0477570299990475
@@ -25308,6 +25697,10 @@
           3.7631699389894493
         ],
         "mixed4_failures": [
+          0,
+          0
+        ],
+        "mixed4_failed_contention_rounds": [
           0,
           0
         ]

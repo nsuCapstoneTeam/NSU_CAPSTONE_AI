@@ -434,9 +434,31 @@ def run_mixed_round(audio_request, text_request, concurrency, timeout, clock=tim
     return outcome
 
 
+def mixed_round_valid(outcome):
+    """Audio가 guard를 잡고 끝까지 성공한 round만 정상 경합 측정이다."""
+    return bool(outcome.get('audio_guard_acquired')) and bool((outcome.get('audio') or {}).get('ok'))
+
+
 def summarize_mixed_rounds(rounds):
+    """Audio가 실패한(guard 미획득 포함) round는 실패한 경합 측정으로 세고 Text 통계에서 뺀다.
+
+    round raw는 그대로 두고, 실패 사유와 빠진 Text 요청 수를 summary에 남긴다.
+    """
     measured = [r for r in rounds if r['round'] >= 0]
-    summary = w1.summarize_rounds(rounds)
+    failed_rounds = [r for r in measured if not mixed_round_valid(r)]
+    summary = w1.summarize_rounds([r for r in measured if mixed_round_valid(r)])
+    excluded_requests = sum(len(r.get('requests') or []) for r in failed_rounds)
+    for key in ('total', 'lock_wait', 'text_in_lock', 'after_text', 'schedule_delay'):
+        if key in summary:
+            summary[key]['failed'] += excluded_requests
+    summary['round_total_to_last_completion']['failed'] += len(failed_rounds)
+    summary['rounds'] = len(measured)
+    summary['failed_contention_rounds'] = len(failed_rounds)
+    summary['excluded_text_requests'] = excluded_requests
+    summary['failed_contention'] = [
+        {'round': r['round'], 'audio_guard_acquired': bool(r.get('audio_guard_acquired')),
+         'error_type': (r.get('audio') or {}).get('error_type'), 'error': (r.get('audio') or {}).get('error'),
+         'text_requests': len(r.get('requests') or [])} for r in failed_rounds]
     audio_ok = [r['audio'] for r in measured if r['audio'].get('ok')]
     summary['audio_total'] = w1.summarize([a['total'] for a in audio_ok if 'total' in a],
                                           len(measured) - len(audio_ok))
@@ -447,6 +469,8 @@ def summarize_mixed_rounds(rounds):
     summary['audio_acquired_to_common_start'] = w1.summarize(
         [r['audio_acquired_to_common_start'] for r in measured if r.get('audio_acquired_to_common_start') is not None])
     summary['audio_guard_not_acquired'] = sum(1 for r in measured if not r.get('audio_guard_acquired'))
+    summary['audio_failed_after_guard'] = sum(1 for r in measured
+                                              if r.get('audio_guard_acquired') and not r['audio'].get('ok'))
     summary['timeouts'] = sum(1 for r in measured if r.get('timed_out'))
     return summary
 
@@ -896,7 +920,9 @@ def aggregate_runtime_run(directory):
         'clap_construction_total': result.get('clap_construction_total'),
     })
     if 'mixed' in result:
-        summary['mixed'] = {n: value.get('summary') for n, value in result['mixed'].items()}
+        # 저장된 summary 대신 round raw에서 다시 계산해 실패 경합 round 처리 규칙을 기존 raw에도 적용한다.
+        summary['mixed'] = {n: summarize_mixed_rounds(value['rounds']) if value.get('rounds') is not None
+                            else value.get('summary') for n, value in result['mixed'].items()}
     summary['included'] = (summary['status'] == 'COMPLETED' and not summary['fake_model']
                            and (summary.get('condition_validity') or {}).get('valid', False)
                            and summary['thread_applied'])
@@ -919,7 +945,7 @@ def request_values(directory, section, n, key):
         return [s[key] for s in result.get(section, {}).get('samples', [])
                 if s['iteration'] >= 0 and s['ok'] and key in s]
     rounds = result.get(section, {}).get(str(n), {}).get('rounds', [])
-    measured = [r for r in rounds if r['round'] >= 0]
+    measured = [r for r in rounds if r['round'] >= 0 and (section != 'mixed' or mixed_round_valid(r))]
     if key == 'round_total':
         return [r['round_total'] for r in measured if r.get('round_total') is not None
                 and r['requests'] and all(q.get('ok') for q in r['requests'])]
@@ -977,6 +1003,8 @@ def aggregate_conditions(runs, run_dirs):
                         entry['pooled_reference'][f'{section}{n}_{key}'] = w1.summarize(values)
                 entry['per_run'][f'mixed{n}_failures'] = [
                     collect_values(r, ('mixed', n, 'total', 'failed')) for r in included]
+                entry['per_run'][f'mixed{n}_failed_contention_rounds'] = [
+                    collect_values(r, ('mixed', n, 'failed_contention_rounds')) for r in included]
             conditions[f'{memory}-{threads}'] = entry
     return conditions
 
@@ -1178,17 +1206,24 @@ def render_tables(payload):
     tables['latency'] = lines
 
     for section, title in (('concurrency', 'concurrency'), ('mixed', 'mixed')):
+        mixed = section == 'mixed'
         lines = ['| 조건 | N | 마지막 완료 run별 p50 (s) | 마지막 완료 run별 max (s) | '
-                 '마지막 완료 합산 n / p50 / max (s) | lock 대기 합산 p50 / max (s) |',
-                 '| --- | --- | --- | --- | --- | --- |']
+                 '마지막 완료 합산 n / p50 / max (s) | lock 대기 합산 p50 / max (s) |'
+                 + (' 실패 경합 round (Audio 실패, 합계) |' if mixed else ''),
+                 '| --- | --- | --- | --- | --- | --- |' + (' --- |' if mixed else '')]
         for key in order:
             c = conditions[key]
             for n in ('1', '2', '4'):
                 rt = c['pooled_reference'][f'{section}{n}_round_total']
                 lw = c['pooled_reference'][f'{section}{n}_lock_wait']
+                failed = ''
+                if mixed:
+                    counts = [v for v in c['per_run'].get(f'mixed{n}_failed_contention_rounds', []) if v is not None]
+                    failed = f" {sum(counts) if counts else '—'} |"
                 lines.append(f"| {key} | {n} | {fmt_range(c['per_run'][f'{section}{n}_round_total_p50'])} | "
                              f"{fmt_range(c['per_run'][f'{section}{n}_round_total_max'])} | "
-                             f"{rt['n']} / {fmt(rt['p50'])} / {fmt(rt['max'])} | {fmt(lw['p50'])} / {fmt(lw['max'])} |")
+                             f"{rt['n']} / {fmt(rt['p50'])} / {fmt(rt['max'])} | {fmt(lw['p50'])} / {fmt(lw['max'])} |"
+                             + failed)
         tables[title] = lines
     return {name: '\n'.join(body) + '\n' for name, body in tables.items()}
 

@@ -251,6 +251,47 @@ def test_mixed_round_reports_audio_failure_before_guard():
     assert summary['audio_guard_not_acquired'] == 1 and summary['audio_total']['failed'] == 1
 
 
+def test_mixed_round_audio_failure_after_guard_is_failed_contention(recorder):
+    guard = make_guard()
+
+    def audio_request(on_acquire):
+        with recorder.collect('audio_mixed', on_acquire=on_acquire):
+            with guard:
+                time.sleep(0.05)
+                raise RuntimeError('audio embedding failed')
+
+    def text_request():
+        with recorder.collect('search_mixed') as entries:
+            started = time.perf_counter()
+            with guard:
+                pass
+            total = time.perf_counter() - started
+        return perf.request_fields(total, entries, 'search_mixed')
+
+    outcome = perf.run_mixed_round(audio_request, text_request, 2, 5)
+    # Audio는 guard를 잡은 뒤 실패했고 Text는 성공했다: raw에는 그대로 남는다.
+    assert outcome['audio_guard_acquired'] and not outcome['audio']['ok']
+    assert outcome['audio']['error_type'] == 'RuntimeError'
+    assert len(outcome['requests']) == 2 and all(q['ok'] for q in outcome['requests'])
+    assert not perf.mixed_round_valid(outcome)
+
+    good = {'round': 1, 'requests': [{'ok': True, 'total': 0.5, 'lock_wait': 0.3, 'text_in_lock': 0.1,
+                                      'after_text': 0.1, 'lock_order': 2, 'schedule_delay': 0.0}] * 2,
+            'round_total': 0.6, 'timed_out': False, 'audio': {'ok': True, 'total': 4.0, 'in_guard': 3.5},
+            'audio_guard_acquired': True}
+    summary = perf.summarize_mixed_rounds([dict(outcome, round=0), good])
+    assert summary['rounds'] == 2 and summary['failed_contention_rounds'] == 1
+    assert summary['audio_failed_after_guard'] == 1 and summary['audio_guard_not_acquired'] == 0
+    assert summary['excluded_text_requests'] == 2
+    assert summary['failed_contention'] == [{'round': 0, 'audio_guard_acquired': True, 'error_type': 'RuntimeError',
+                                             'error': 'audio embedding failed', 'text_requests': 2}]
+    # 실패 round의 Text 시간은 성공 통계에서 빠지고 실패로 센다.
+    assert summary['total']['n'] == 2 and summary['total']['failed'] == 2
+    assert summary['round_total_to_last_completion'] == {**summary['round_total_to_last_completion'],
+                                                         'n': 1, 'failed': 1, 'p50': 0.6}
+    assert summary['audio_total']['n'] == 1 and summary['audio_total']['failed'] == 1
+
+
 def test_summarize_mixed_rounds_keeps_text_failures():
     requests = [{'ok': True, 'total': 0.5, 'lock_wait': 0.3, 'text_in_lock': 0.1, 'after_text': 0.1,
                  'lock_order': 2, 'schedule_delay': 0.0},
@@ -304,7 +345,8 @@ def test_p95_is_exploratory_up_to_80_samples_like_w1():
 
 # ---------------------------------------------------------------- aggregate / render / verify
 
-def write_runtime_run(base, condition, label, threads, *, status='COMPLETED', thread_ok=True, round_totals=(0.3,)):
+def write_runtime_run(base, condition, label, threads, *, status='COMPLETED', thread_ok=True, round_totals=(0.3,),
+                      mixed_audio_failed_round=None):
     directory = base / condition / label
     directory.mkdir(parents=True)
     with (directory / 'samples.csv').open('w', newline='') as stream:
@@ -329,6 +371,11 @@ def write_runtime_run(base, condition, label, threads, *, status='COMPLETED', th
     mixed_rounds = {str(n): [dict(r, audio={'ok': True, 'total': 4.0, 'in_guard': 3.0}, audio_guard_acquired=True,
                                   audio_remaining_after_common_start=2.0, audio_acquired_to_common_start=0.001)
                              for r in rounds(n)] for n in (1, 2, 4)}
+    if mixed_audio_failed_round is not None:
+        for value in mixed_rounds.values():
+            for r in value:
+                if r['round'] == mixed_audio_failed_round:
+                    r['audio'] = {'ok': False, 'error_type': 'RuntimeError', 'error': 'boom'}
     text_samples = [{'iteration': i, 'ok': True, 'seconds': 0.2 + i / 100} for i in range(-1, 3)]
     result = {
         'condition': condition, 'mode': 'runtime', 'thread_condition': threads,
@@ -371,6 +418,27 @@ def test_aggregate_separates_runs_excludes_invalid_and_thread_mismatch(tmp_path)
     assert payload['conditions']['B-2']['included_runs'] == []
     assert payload['conditions']['B-2']['excluded'][0]['thread_check']['ok'] is False
     assert payload['conditions']['C-1']['invalid_runs'] == 1
+
+
+def test_aggregate_recomputes_mixed_from_raw_and_excludes_audio_failed_rounds(tmp_path):
+    runs = tmp_path / 'runs'
+    directory = write_runtime_run(runs, 'C', '2-r1', '2', round_totals=(0.3, 0.7), mixed_audio_failed_round=1)
+    # 수정 전 harness처럼 저장 summary가 실패 round를 정상으로 센 경우에도 aggregate는 raw에서 다시 계산한다.
+    result = json.loads((directory / 'result.json').read_text())
+    for value in result['mixed'].values():
+        value['summary'] = w1.summarize_rounds(value['rounds'])
+    (directory / 'result.json').write_text(json.dumps(result))
+    assert perf.main(['aggregate', '--runs', str(runs), '--output', str(tmp_path / 'out')]) == 0
+    payload = json.loads((tmp_path / 'out' / 'results.json').read_text(encoding='utf-8'))
+    c2 = payload['conditions']['C-2']
+    assert c2['per_run']['mixed1_round_total_p50'] == [0.3]
+    assert c2['per_run']['mixed4_failed_contention_rounds'] == [1]
+    assert c2['per_run']['mixed4_failures'] == [4]
+    assert c2['pooled_reference']['mixed4_round_total']['n'] == 1
+    assert c2['pooled_reference']['mixed4_total']['n'] == 4
+    assert c2['pooled_reference']['concurrency4_round_total']['n'] == 2
+    mixed_rows = [line for line in perf.render_tables(payload)['mixed'].splitlines() if line.startswith('| C-2 |')]
+    assert len(mixed_rows) == 3 and all(line.endswith(' 1 |') for line in mixed_rows)
 
 
 def test_render_then_verify_detects_drift(tmp_path):
