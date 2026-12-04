@@ -45,14 +45,14 @@ docker compose -f compose.yaml -f compose.dev.yaml run --rm --no-deps ai python 
 
 위 명령은 기존 도구의 자원 준비 기능이며 새 model preparation CLI가 아니다. 네트워크에서 해당 도구에 기록된 MSCLAP/GPT-2/tokenizer snapshot을 내려받고 기존 검증 절차를 수행한다. `--prepare-resources`만 지정하면 calibration evidence/Embedding 결과를 다시 쓰지 않는다. 모델 cache의 `refs/main`은 해당 도구의 기존 정책에 따라 지정 revision을 가리키도록 갱신되므로, 다른 실험과 공용으로 쓰는 기존 cache 대신 새 개발 volume에서 실행한다.
 
-모델 파일은 이미지에 넣지 않는다. Compose의 `huggingface_cache` named volume을 `/var/cache/huggingface`에 연결하고 `HF_HOME`을 이 경로로 지정한다. 실제 volume 이름은 Compose project name으로 격리된다. runtime은 읽기 전용, dev는 준비·재사용을 위해 쓰기 가능하다. fresh clone은 모델·Audio·dataset을 포함하지 않는다. Health-only 서버 기동에는 모델 cache가 필요 없지만 실제 Embedding에는 준비된 자원이 필요하다.
+모델 파일은 이미지에 넣지 않는다. Compose의 `huggingface_cache` named volume을 `/var/cache/huggingface`에 연결하고 `HF_HOME`을 이 경로로 지정한다. 실제 volume 이름은 Compose project name으로 격리된다. runtime은 읽기 전용, dev는 준비·재사용을 위해 쓰기 가능하다. fresh clone은 모델·Audio·dataset을 포함하지 않는다. 개발 Compose는 `AI_MODEL_PRELOAD=false`로 모델을 로드하지 않으므로 Health-only 서버 기동에 모델 cache가 필요 없다. runtime Compose는 기본값(preload=true, 로드 실패 시 종료)을 쓰므로 준비된 모델 cache가 없으면 시작 후 로드에 실패해 종료한다. 자세한 동작은 [ModelRuntime](MODEL_RUNTIME.md)을 따른다.
 
 `datasets/fma/huggingface`의 기존 데이터와 과거 evidence는 이동·삭제·재작성하지 않는다. 일반 저장/검색 CLI는 `HF_HOME` volume을 사용한다. 과거 경로를 기본값으로 갖는 검증 도구는 다음처럼 구분한다.
 
 - `validate_audio_highlight_msclap`은 일반 cache를 사용할 때 `--cache /var/cache/huggingface`를 명시할 수 있다.
 - `validate_audio_embedding_postgres` 등 historical 경로에 고정된 전용 실험은 해당 실험 문서의 입력·cache 준비 조건을 그대로 따른다. 새 공용 volume만 준비했다고 과거 실험을 재현했다고 간주하지 않는다. 기존 `./datasets` bind mount는 유지하므로 별도로 보관된 historical cache를 그대로 참조할 수 있다.
 
-runtime Compose만 실행할 경우에도 같은 project의 준비된 volume이 필요하다. 다른 host/project에 배포할 때 모델 자원 공급은 별도로 준비해야 한다. 자동 다운로드·preload·model readiness를 이번 구성에서 구현하지 않는다.
+runtime Compose만 실행할 경우에도 같은 project의 준비된 volume이 필요하다. 다른 host/project에 배포할 때 모델 자원 공급은 별도로 준비해야 한다. 자동 다운로드와 외부 model readiness(서버 협의 021, Proposed)는 구현하지 않는다. 시작 시 preload는 [ModelRuntime](MODEL_RUNTIME.md)이 담당한다.
 
 4. AI 개발 서버를 실행한다.
 
@@ -62,7 +62,7 @@ Invoke-RestMethod http://localhost:8000/health/live
 Invoke-RestMethod http://localhost:8000/health/ready
 ```
 
-`AI_PORT`를 바꿨으면 URL도 맞춘다. `live`는 프로세스 응답, `ready`는 DB 연결·vector extension만 확인한다. Docker healthcheck는 live 기준이다. 모델·AI 테이블 준비나 실제 추론 성공을 보장하지 않는다.
+`AI_PORT`를 바꿨으면 URL도 맞춘다. `live`는 프로세스 응답, `ready`는 DB 연결·vector extension만 확인한다. Docker healthcheck는 live 기준이다. 모델·AI 테이블 준비나 실제 추론 성공을 보장하지 않는다. 개발 서버는 `AI_MODEL_PRELOAD=false`라 모델을 로드하지 않으며 이 상태도 Health에 드러나지 않는다.
 
 5. 별도 terminal 두 개를 각각 `NSU_CAPSTONE_AI` 루트에서 열고 Spring과 React를 Local로 실행한다. 각각 해당 프로젝트의 최초 설정을 먼저 따른다.
 
@@ -103,6 +103,6 @@ tag는 `latest`, 기존 consumer 호환용 `phase1`, `sha-<전체 commit SHA>`�
 
 ## 이번 범위 밖
 
-dependency lock·버전 upgrade·새 모델 준비 CLI·startup preload·model readiness·production hardening은 별도 작업이다. 기존 ADR/Embedding/검색 정책·BPM/Rhythm·번역/LLM 운영 기능은 변경하지 않는다. Docker Engine 오류 시 Desktop 설정·volume을 자동 복구하거나 삭제하지 않는다.
+dependency lock·버전 upgrade·새 모델 준비 CLI·외부 model readiness·production hardening은 별도 작업이다. startup preload는 [ModelRuntime](MODEL_RUNTIME.md)으로 구현했다. 기존 ADR/Embedding/검색 정책·BPM/Rhythm·번역/LLM 운영 기능은 변경하지 않는다. Docker Engine 오류 시 Desktop 설정·volume을 자동 복구하거나 삭제하지 않는다.
 
 1차 검증에서 관측된 Git fixture·Linux source identity 13개 실패는 후속 수정과 전체 회귀에서 해결했다. 현재 결과는 [후속 검증](SOURCE_IDENTITY_TEST_FOLLOWUP.md), 당시 실패 기록은 [1차 검증](DOCKER_DEV_RUNTIME_VALIDATION.md)에 보존한다. 실제 모델 inference·실DB·원격 CI 완료와 구분한다.

@@ -57,3 +57,64 @@ def test_invalid_port(monkeypatch, port):
 
     with pytest.raises(ValueError):
         DatabaseSettings.from_environment()
+
+
+def _clear_model_runtime_environment(monkeypatch):
+    for name in (
+        "AI_MODEL_PRELOAD",
+        "AI_TORCH_NUM_THREADS",
+        "AI_INFERENCE_LOCK_TIMEOUT_SECONDS",
+        "AI_MODEL_LOAD_FAILURE_EXIT",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_model_runtime_defaults(monkeypatch):
+    from app.core.config import ModelRuntimeSettings
+
+    _clear_model_runtime_environment(monkeypatch)
+    settings = ModelRuntimeSettings.from_environment()
+
+    assert settings.preload is True
+    assert settings.torch_num_threads is None
+    assert settings.inference_lock_timeout_seconds is None
+    assert settings.load_failure_exit is True
+
+
+def test_model_runtime_explicit_settings(monkeypatch):
+    from app.core.config import ModelRuntimeSettings
+
+    _clear_model_runtime_environment(monkeypatch)
+    monkeypatch.setenv("AI_MODEL_PRELOAD", "False")
+    monkeypatch.setenv("AI_TORCH_NUM_THREADS", "2")
+    monkeypatch.setenv("AI_INFERENCE_LOCK_TIMEOUT_SECONDS", "1.5")
+    monkeypatch.setenv("AI_MODEL_LOAD_FAILURE_EXIT", "false")
+    settings = ModelRuntimeSettings.from_environment()
+
+    assert settings.preload is False
+    assert settings.torch_num_threads == 2
+    assert settings.inference_lock_timeout_seconds == 1.5
+    assert settings.load_failure_exit is False
+
+
+@pytest.mark.parametrize(("name", "value"), [
+    ("AI_MODEL_PRELOAD", "yes"),
+    ("AI_MODEL_PRELOAD", ""),
+    ("AI_MODEL_LOAD_FAILURE_EXIT", "1"),
+    ("AI_TORCH_NUM_THREADS", "0"),
+    ("AI_TORCH_NUM_THREADS", "-1"),
+    ("AI_TORCH_NUM_THREADS", "1.5"),
+    ("AI_TORCH_NUM_THREADS", ""),
+    ("AI_INFERENCE_LOCK_TIMEOUT_SECONDS", "0"),
+    ("AI_INFERENCE_LOCK_TIMEOUT_SECONDS", "-1"),
+    ("AI_INFERENCE_LOCK_TIMEOUT_SECONDS", "nan"),
+    ("AI_INFERENCE_LOCK_TIMEOUT_SECONDS", "inf"),
+    ("AI_INFERENCE_LOCK_TIMEOUT_SECONDS", "soon"),
+])
+def test_model_runtime_rejects_invalid_settings(monkeypatch, name, value):
+    from app.core.config import ModelRuntimeSettings
+
+    _clear_model_runtime_environment(monkeypatch)
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValueError, match=name):
+        ModelRuntimeSettings.from_environment()

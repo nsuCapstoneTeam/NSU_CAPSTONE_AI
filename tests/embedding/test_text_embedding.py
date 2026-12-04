@@ -405,3 +405,51 @@ def test_default_constructor_rejects_msclap_version_mismatch(monkeypatch):
     monkeypatch.setattr(text_embedding.importlib.metadata, "version", lambda _: "1.2.0")
     with pytest.raises(TextEmbeddingError, match="package differs"):
         TextEmbeddingGenerator()
+
+
+class RecordingGuard:
+    def __init__(self, events):
+        self.events = events
+
+    def __enter__(self):
+        self.events.append("enter")
+        return self
+
+    def __exit__(self, *exc_info):
+        self.events.append("exit")
+        return False
+
+
+def test_inference_guard_wraps_tokenizer_and_model_calls(configured_model):
+    events = []
+    original_encode_plus = configured_model.model.tokenizer.encode_plus
+    original_encode_text = configured_model.encode_text
+
+    def encode_plus(**kwargs):
+        events.append("tokenizer")
+        return original_encode_plus(**kwargs)
+
+    def encode_text(texts):
+        events.append("model")
+        return original_encode_text(texts)
+
+    configured_model.model.tokenizer.encode_plus = encode_plus
+    configured_model.encode_text = encode_text
+    generator = TextEmbeddingGenerator(configured_model, inference_guard=RecordingGuard(events))
+    generator.generate("A calm outdoor family event")
+
+    assert events == ["enter", "tokenizer", "model", "exit"]
+
+
+def test_inference_guard_error_is_not_wrapped(configured_model):
+    class BusyGuard:
+        def __enter__(self):
+            raise LookupError("busy")
+
+        def __exit__(self, *exc_info):
+            return False
+
+    generator = TextEmbeddingGenerator(configured_model, inference_guard=BusyGuard())
+    with pytest.raises(LookupError, match="busy"):
+        generator.generate("A calm outdoor family event")
+    assert configured_model.inputs == []

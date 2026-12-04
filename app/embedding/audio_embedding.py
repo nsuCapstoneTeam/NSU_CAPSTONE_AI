@@ -181,12 +181,17 @@ def _decode_and_chunk(path):
 class AudioEmbeddingGenerator:
     """MSCLAP 2023의 8개 Chunk를 집계해 단일 대표 Audio Embedding을 생성한다."""
 
-    def __init__(self, model=None, *, expected_dimension=None):
+    def __init__(self, model=None, *, expected_dimension=None, inference_guard=None):
+        # inference_guard가 없으면 기존처럼 모듈 공용 _generation_lock으로 같은 구간을 직렬화한다.
         if expected_dimension is not None and (type(expected_dimension) is not int or expected_dimension < 1):
             raise ValueError('expected_dimension must be a positive integer')
         self._model = model
         self._model_identity = None
         self.dimension = expected_dimension
+        self._inference_guard = inference_guard
+
+    def _guard(self):
+        return self._inference_guard if self._inference_guard is not None else _generation_lock
 
     def _initialize_model_identity(self):
         checkpoint = Path(getattr(self._model, 'model_fp', ''))
@@ -262,7 +267,7 @@ class AudioEmbeddingGenerator:
     def generation_profile(self, audio_path):
         """검증된 모델 설정의 실제 projection 차원으로 추론 전 identity를 구성한다."""
         if self._model_identity is None:
-            with _generation_lock:
+            with self._guard():
                 self._ensure_model(audio_path)
         dimension = getattr(getattr(self._model, 'args', None), 'd_proj', None)
         if type(dimension) is not int or dimension < 1:
@@ -290,7 +295,7 @@ class AudioEmbeddingGenerator:
         try:
             import torch
 
-            with _generation_lock:
+            with self._guard():
                 self._ensure_model(path)
 
                 try:
