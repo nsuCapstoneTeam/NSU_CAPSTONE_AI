@@ -482,19 +482,28 @@ raw는 Git에 넣지 않았다. 위치는 worktree의 `.codex-runs/runtime-perf/
 docker network create perf-net
 docker run -d --name perf-pg --network perf-net --network-alias w1-demo-mem-pg \
   -e POSTGRES_USER=perf -e POSTGRES_PASSWORD=<local-only> -e POSTGRES_DB=perf_db pgvector/pgvector:0.8.6-pg18
+for i in $(seq 1 30); do docker exec perf-pg pg_isready -U perf -d perf_db >/dev/null 2>&1 && break; sleep 1; done
 docker exec perf-pg psql -U perf -d perf_db -c "CREATE EXTENSION vector"
 docker run --rm --network perf-net -e DB_HOST=w1-demo-mem-pg -e DB_NAME=perf_db -e DB_USER=perf -e DB_PASSWORD=<local-only> \
-  -v "$WT:/workspace:ro" -v "$EV:/nsuai54:ro" -v "$OUT:/out" -w /workspace --entrypoint bash nsu-capstone-ai:dev -c \
+  -e PYTHONDONTWRITEBYTECODE=1 -v "$WT:/workspace:ro" -v "$EV:/nsuai54:ro" -v "$OUT:/out" -w /workspace --entrypoint bash nsu-capstone-ai:dev -c \
   "python -m scripts.database.migrate_embeddings && python -m scripts.experiments.measure_demo_memory prepare-db \
    --pool /nsuai54/canonical-keyphrase-pool-v2.json \
    --calibration-npz docs/experiments/audio-similarity-calibration/artifacts/calibration-v1-audio-embeddings.npz \
    --new-npz /nsuai54/new-audio-embeddings.npz --synthetic-count 0 --output /out/prepare-db.json"
 
-# run 1회 (COND=B|C, THREADS=unset|1|2|4; B: --memory=1g --memory-swap=3g, C: --memory=2g --memory-swap=2g)
-# THREADS가 unset이 아니면 -e AI_TORCH_NUM_THREADS=$THREADS 를 추가한다.
-docker run --rm --name perf-ai-$COND-$THREADS-$RUN --network perf-net --cpus=2 $MEMORY_ARGS \
+# run 1회. COND=B|C, THREADS=unset|1|2|4, RUN=r1|r2|r3 (값은 예시)
+COND=B; THREADS=2; RUN=r1
+case $COND in B) MEMORY_ARGS="--memory=1g --memory-swap=3g" ;; C) MEMORY_ARGS="--memory=2g --memory-swap=2g" ;; esac
+THREAD_ENV=""; [ "$THREADS" != unset ] && THREAD_ENV="-e AI_TORCH_NUM_THREADS=$THREADS"
+NAME="perf-ai-$(echo "$COND-$THREADS-$RUN" | tr 'A-Z' 'a-z')"
+# 이미 있는 run 결과는 덮어쓰지 않는다.
+[ -e "$OUT/runs/$COND/$THREADS-$RUN" ] && { echo "exists: $COND $THREADS-$RUN"; exit 1; }
+# 아래 bash -c 스크립트는 작은따옴표라 host에서 확장되지 않는다. COND·THREADS·RUN은 -e로 container에 넘긴다.
+docker run --rm --name "$NAME" --network perf-net --cpus=2 $MEMORY_ARGS $THREAD_ENV \
   -e DB_HOST=w1-demo-mem-pg -e DB_NAME=perf_db -e DB_USER=perf -e DB_PASSWORD=<local-only> \
-  -e APP_TREE=$(git rev-parse HEAD:app) -e REPO_COMMIT=$(git rev-parse HEAD) -e IMAGE_ID=<image id> \
+  -e PYTHONDONTWRITEBYTECODE=1 -e APP_TREE="$(git rev-parse HEAD:app)" -e REPO_COMMIT="$(git rev-parse HEAD)" \
+  -e IMAGE_ID="$(docker image inspect nsu-capstone-ai:dev -f '{{.Id}}')" -e CONTAINER_NAME="$NAME" \
+  -e COND="$COND" -e THREADS="$THREADS" -e RUN="$RUN" \
   -v "$WT:/workspace:ro" -v "$MODEL_CACHE:/model-cache:ro" -v "$AUDIO_FIXTURES:/audio:ro" -v "$OUT:/out" \
   -w /workspace --entrypoint bash nsu-capstone-ai:dev -c '
   D=/out/runs/$COND/$THREADS-$RUN; mkdir -p $D
@@ -514,4 +523,4 @@ python -m scripts.experiments.measure_runtime_perf verify --results docs/experim
   --readme docs/experiments/model-runtime-perf-validation/README.md --summary-csv docs/experiments/model-runtime-perf-validation/summary.csv
 ```
 
-host 쪽 run 순서와 사전·사후 snapshot(VM `/proc/swaps`·meminfo, `docker ps`, 재측정 때 Windows 메모리)은 저장소 밖 shell script로 실행했다. run 순서는 round-robin(r1 → r2 → r3, 각 round B-unset, B-1, B-2, B-4, C-unset, C-1, C-2, C-4)이며, 재측정 14 run도 같은 순서였다.
+실제 실행은 저장소 밖 shell script로 했고, docker 인자·환경 변수·mount·container 안 명령은 위와 같다. 차이는 두 가지다. 그 script는 COND·THREADS·RUN을 `-e`로 넘기지 않고 큰따옴표 `bash -c` 안에서 host가 미리 치환했다. 또 시작 전에 app/ tree가 `b95b1b34…`가 아니거나 app/에 변경이 있으면 실행하지 않았다. 같은 script가 host 쪽 run 순서와 사전·사후 snapshot(VM `/proc/swaps`·meminfo, `docker ps`, 재측정 때 Windows 메모리), 재측정 전 Windows FreePhysicalMemory 3,072MB 확인(§6.1)도 맡았다. run 순서는 round-robin(r1 → r2 → r3, 각 round B-unset, B-1, B-2, B-4, C-unset, C-1, C-2, C-4)이며, 재측정 14 run도 같은 순서였다.
