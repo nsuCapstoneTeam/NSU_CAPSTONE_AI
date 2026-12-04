@@ -92,6 +92,8 @@ B는 container에 VM swap 전체를 허용한다. 다른 container가 swap을 �
 - **중단 cap**: model load 20분, 요청 60초. 실험을 끊기 위한 값이며 운영 timeout이 아니다. 실제로 걸린 적은 없다.
 - **Postgres 메모리**: AI container와 분리해 run 전후 snapshot을 기록했다.
 
+> **후속 메모(측정 이후 변경)**: 이후 W2(#105)가 production에 ModelRuntime 공유 추론 guard를 도입했다. 위의 "현재 production Text 경로에는 lock이 없다"는 측정 당시 기준이다. 현재 구조는 [ADR-0011](../../adr/ADR-0011-model-runtime-single-instance.md)과 [MODEL_RUNTIME.md](../../guides/MODEL_RUNTIME.md), 성능은 [model-runtime-perf-validation](../model-runtime-perf-validation/README.md)을 참조한다.
+
 ## 6. 결과
 
 ### 6.1 Model load와 메모리
