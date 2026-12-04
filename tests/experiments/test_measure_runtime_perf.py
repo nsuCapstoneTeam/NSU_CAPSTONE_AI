@@ -331,7 +331,8 @@ def write_runtime_run(base, condition, label, threads, *, status='COMPLETED', th
                              for r in rounds(n)] for n in (1, 2, 4)}
     text_samples = [{'iteration': i, 'ok': True, 'seconds': 0.2 + i / 100} for i in range(-1, 3)]
     result = {
-        'condition': condition, 'mode': 'runtime', 'thread_condition': threads, 'status': status, 'errors': [],
+        'condition': condition, 'mode': 'runtime', 'thread_condition': threads,
+        'env_torch_threads': None if threads == 'unset' else threads, 'status': status, 'errors': [],
         'process_start_time': 98.0, 'process_start_to_ready_seconds': 4.0, 'model_load_seconds': 3.0,
         'condition_validity': {'valid': status != 'INVALID', 'reasons': [] if status != 'INVALID' else ['x']},
         'phases': [{'name': 'startup', 'start_time': 98.0, 'end_time': 102.0, 'completed': True},
@@ -350,7 +351,7 @@ def write_runtime_run(base, condition, label, threads, *, status='COMPLETED', th
 
 
 README_TEMPLATE = ''.join(f'## {name}\n<!-- BEGIN generated:{name} -->\nold\n<!-- END generated:{name} -->\n'
-                          for name in ('validity', 'startup', 'memory', 'latency', 'concurrency', 'mixed'))
+                          for name in ('validity', 'threads', 'startup', 'memory', 'latency', 'concurrency', 'mixed'))
 
 
 def test_aggregate_separates_runs_excludes_invalid_and_thread_mismatch(tmp_path):
@@ -388,3 +389,21 @@ def test_render_then_verify_detects_drift(tmp_path):
     perf.main(['render', '--results', str(results), '--readme', str(readme)])
     csv_path.write_text(csv_path.read_text(encoding='utf-8').replace('0.3', '0.31', 1), encoding='utf-8')
     assert perf.main(args) == 1
+
+
+def test_comparison_runs_render_side_by_side_and_mark_not_run(tmp_path):
+    runs, original = tmp_path / 'runs', tmp_path / 'original'
+    write_runtime_run(runs, 'C', '4-r1', '4')
+    write_runtime_run(original, 'C', '4-r1', '4', round_totals=(0.7,))
+    write_runtime_run(original, 'C', '4-r3', '4')
+    extra = tmp_path / 'extra.json'
+    extra.write_text(json.dumps({'not_run': [{'condition': 'C-4', 'run': '4-r3', 'reason': 'host memory'}]}))
+    perf.main(['aggregate', '--runs', str(runs), '--output', str(tmp_path / 'out'), '--extra', str(extra),
+               '--comparison-runs', str(original)])
+    payload = json.loads((tmp_path / 'out' / 'results.json').read_text(encoding='utf-8'))
+    assert payload['conditions']['C-4']['included_runs'] == ['4-r1']
+    assert [r['run'] for r in payload['comparison']['runs']] == ['4-r1', '4-r3']
+    tables = perf.render_tables(payload)
+    assert '| C-4-r3 | 재측정 | NOT_RUN |' in tables['low-memory-comparison']
+    assert '| C-4 | 1/1 | 0 | 1 |' in tables['validity']
+    assert '| C-4 | 4 |' in tables['threads']

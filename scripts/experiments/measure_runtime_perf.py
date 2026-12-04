@@ -1022,11 +1022,35 @@ def aggregate(args):
                'conditions': aggregate_conditions(runs, run_dirs)}
     if args.extra and Path(args.extra).exists():
         payload['external'] = json.loads(Path(args.extra).read_text(encoding='utf-8'))
+    if args.comparison_runs:
+        # 주 결과와 분리한 비교용 run(예: 호스트 메모리 압박 중 측정된 원래 run). 조건 집계에는 넣지 않는다.
+        payload['comparison'] = {
+            'runs_root': str(args.comparison_runs),
+            'runs': [compact_run(aggregate_runtime_run(d), f'{d.parent.name}/{d.name}')
+                     for d in sorted(Path(args.comparison_runs).glob('*/*'))
+                     if d.is_dir() and (d / 'exit_code').exists()]}
     (output / 'results.json').write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str),
                                          encoding='utf-8')
     write_summary_csv(output / 'summary.csv', runtime_summary_rows(runs))
     print(f'aggregated {len(runs)} runs')
     return 0
+
+
+COMPACT_METRICS = (
+    ('startup_to_runtime_ready_seconds', ('startup_to_runtime_ready_seconds',)),
+    ('model_load_seconds', ('model_load_seconds',)),
+    ('memory_peak_bytes', ('memory_peak_bytes',)),
+    ('text_p50', ('text', 'seconds', 'p50')),
+    ('audio_p50', ('audio', 'seconds', 'p50')),
+    ('concurrency4_round_total_p50', ('concurrency', '4', 'round_total_to_last_completion', 'p50')),
+    ('mixed4_round_total_p50', ('mixed', '4', 'round_total_to_last_completion', 'p50')),
+)
+
+
+def compact_run(run, run_path):
+    return {'run_path': run_path, 'condition': run['condition'], 'thread_condition': run['thread_condition'],
+            'run': run['run'], 'status': run['status'], 'thread_applied': run['thread_applied'],
+            **{name: collect_values(run, path) for name, path in COMPACT_METRICS}}
 
 
 def write_summary_csv(path, rows):
@@ -1066,15 +1090,64 @@ def render_tables(payload):
     order = [f'{m}-{t}' for m in MEMORY_CONDITIONS for t in THREAD_CONDITIONS if f'{m}-{t}' in conditions]
     tables = {}
 
-    lines = ['| 조건 | 포함 run | 제외 run | OOM run | timeout run | INVALID run | 추론 thread 측정값 |',
-             '| --- | --- | --- | --- | --- | --- | --- |']
+    not_run = (payload.get('external') or {}).get('not_run', [])
+    lines = ['| 조건 | 포함 run | 제외 run | NOT_RUN | OOM run | timeout run | INVALID run | 추론 thread 측정값 |',
+             '| --- | --- | --- | --- | --- | --- | --- | --- |']
     for key in order:
         c = conditions[key]
         threads = sorted({v for values in c['per_run']['torch_threads_inference'] for v in values})
-        lines.append(f"| {key} | {len(c['included_runs'])}/{len(c['runs'])} | {len(c['excluded'])} | "
+        missing = sum(1 for item in not_run if item.get('condition') == key)
+        lines.append(f"| {key} | {len(c['included_runs'])}/{len(c['runs'])} | {len(c['excluded'])} | {missing} | "
                      f"{c['oom_kill_runs']} | {c['timeout_runs']} | {c['invalid_runs']} | "
                      f"{', '.join(map(str, threads)) or '—'} |")
     tables['validity'] = lines
+
+    runs_by_path = {r['run_path']: r for r in payload['runs'] if 'run_path' in r}
+    lines = ['| 조건 | 환경변수 | main 시작 전 / 종료 후 | loader 로드 전 → 후 | 측정 thread | Text 단일 | Audio 단일 | '
+             '동시 검색 | 혼합 Audio | 혼합 Text | 판정 |',
+             '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+
+    def values(runs, getter):
+        found = sorted({v for r in runs for v in getter(r) if v is not None})
+        return ', '.join(map(str, found)) or '—'
+    for key in order:
+        c = conditions[key]
+        group = [runs_by_path[p] for p in runs_by_path
+                 if f"{runs_by_path[p]['condition']}-{runs_by_path[p]['thread_condition']}" == key
+                 and not runs_by_path[p].get('fake_model')]
+        t = lambda r: r.get('threads') or {}
+        inference = lambda label: (lambda r: (t(r).get('inference') or {}).get(label, []))
+        verdict = 'run 전부 일치' if all(r.get('thread_applied') for r in group) else '불일치 run 있음'
+        if all(not (r.get('thread_check') or {}).get('applicable') for r in group):
+            verdict = '검사 대상 아님(미설정)'
+        lines.append(f"| {key} | {values(group, lambda r: [r.get('env_torch_threads') or '없음'])} | "
+                     f"{values(group, lambda r: [t(r).get('main_before_start')])} / "
+                     f"{values(group, lambda r: [t(r).get('main_after_shutdown')])} | "
+                     f"{values(group, lambda r: [t(r).get('loader_before')])} → "
+                     f"{values(group, lambda r: [t(r).get('loader_after')])} | "
+                     f"{values(group, lambda r: [t(r).get('measurement_thread')])} | "
+                     f"{values(group, inference('text_single'))} | {values(group, inference('audio_single'))} | "
+                     f"{values(group, inference('search'))} | {values(group, inference('audio_mixed'))} | "
+                     f"{values(group, inference('search_mixed'))} | {verdict} |")
+    tables['threads'] = lines
+
+    if payload.get('comparison'):
+        main = {r['run_path']: compact_run(r, r['run_path']) for r in payload['runs'] if 'run_path' in r}
+        lines = ['| run | 측정 | start→READY (s) | load (s) | memory.peak (MiB) | Text p50 (s) | Audio p50 (s) | '
+                 '동시성 N=4 마지막 완료 p50 (s) | 혼합 N=4 마지막 완료 p50 (s) |',
+                 '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+        for original in payload['comparison']['runs']:
+            name = f"{original['condition']}-{original['run']}"
+            pairs = [('메모리 압박 원래', original), ('재측정', main.get(original['run_path']))]
+            for label, run in pairs:
+                if run is None:
+                    lines.append(f'| {name} | {label} | NOT_RUN | | | | | | |')
+                    continue
+                lines.append(f"| {name} | {label} | {fmt(run['startup_to_runtime_ready_seconds'], 2)} | "
+                             f"{fmt(run['model_load_seconds'], 2)} | {fmt(run['memory_peak_bytes'], 1, MIB)} | "
+                             f"{fmt(run['text_p50'])} | {fmt(run['audio_p50'])} | "
+                             f"{fmt(run['concurrency4_round_total_p50'])} | {fmt(run['mixed4_round_total_p50'])} |")
+        tables['low-memory-comparison'] = lines
 
     lines = ['| 조건 | start→live 200 (s) | start→/health/ready 200, DB만 (s) | start→runtime READY (s) | '
              'model load (s) |', '| --- | --- | --- | --- | --- |']
@@ -1195,6 +1268,7 @@ def build_parser():
     agg.add_argument('--runs', required=True)
     agg.add_argument('--output', required=True)
     agg.add_argument('--extra')
+    agg.add_argument('--comparison-runs', type=Path)
 
     for name in ('render', 'verify'):
         command = sub.add_parser(name)
