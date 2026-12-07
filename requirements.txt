@@ -10,3 +10,5 @@ transformers==4.35.2
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 psycopg[binary]>=3.2,<4
+# Audio 등록 multipart 수신(서버 협의 019 1-1).
+python-multipart>=0.0.20,<1
