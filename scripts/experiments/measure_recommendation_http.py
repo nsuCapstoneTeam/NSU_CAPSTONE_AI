@@ -270,7 +270,10 @@ def regression(base, token):
         "scores_in_range": all(0 <= s <= 100 for s in scores),
         "scores_non_increasing": scores == sorted(scores, reverse=True),
         "details_all_null": all(r["details"] is None for r in body.get("results", [])),
-        "no_raw_cosine_field": "raw" not in first.text.lower(),
+        # resultVersion 값에 "rawcos"가 들어 있으므로 본문 문자열이 아니라 결과 key로 확인한다.
+        "result_keys_are_contract_only": all(
+            set(r) == {"rank", "musicId", "audioRevision", "musicSimilarity", "details"}
+            for r in body.get("results", [])),
         "repeat_identical": first.json() == second.json(),
         "results": body.get("results"),
     }
@@ -284,6 +287,7 @@ def load(base, token, counts, concurrency, rounds, warmup):
     with httpx.Client(base_url=base, timeout=_timeout(), limits=httpx.Limits(max_connections=16)) as client:
         def one(count, level, round_index, measured):
             request_id = str(uuid.uuid4())
+            wall = time.time()
             started = time.perf_counter()
             error = None
             status = None
@@ -295,7 +299,7 @@ def load(base, token, counts, concurrency, rounds, warmup):
             except httpx.HTTPError as exc:
                 error = type(exc).__name__
             return {"count": count, "concurrency": level, "round": round_index, "measured": measured,
-                    "request_id": request_id, "status": status, "error": error,
+                    "request_id": request_id, "status": status, "error": error, "started_at": wall,
                     "client_total": time.perf_counter() - started}
 
         with ThreadPoolExecutor(max_workers=max(concurrency)) as pool:
