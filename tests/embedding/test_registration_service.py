@@ -20,11 +20,13 @@ from app.repository.audio_lifecycle_repository import AudioDeleted
 from app.repository.audio_processing_repository import AttemptNoLongerProcessing, ProcessingInProgress
 from app.repository.embedding_repository import EmbeddingConflict, EmbeddingSaveResult, prepare_embedding
 from tests.helpers.model_runtime import runtime_settings
+from tests.helpers.mp3_frames import mp3_stream
 from test_embedding_storage import make_result
 
 
 MUSIC_ID = '01936f3e-8b2a-7c4d-9e5f-0123456789ab'
-AUDIO = b'fixture-audio-bytes'
+# 허용 형식 사전 검사를 통과하는 짧은 synthetic MPEG-1 Layer III 프레임 열(decode할 수 없다).
+AUDIO = mp3_stream(20, vbr=False)
 AUDIO_SHA = hashlib.sha256(AUDIO).hexdigest()
 
 
@@ -106,7 +108,7 @@ def test_existing_identity_is_reused(runtime, temp_dir, fake_storage):
 
 
 def test_large_upload_is_copied_in_chunks(runtime, temp_dir, fake_storage):
-    content = bytes(range(256)) * 9000  # 2 MiB 초과: 복사 buffer보다 크다.
+    content = mp3_stream(6000, vbr=False)  # 2 MiB 초과: 복사 buffer보다 크다.
     register(runtime, temp_dir, sha=hashlib.sha256(content).hexdigest(), upload=io.BytesIO(content))
     assert fake_storage.calls[0]['content'] == content
 
@@ -283,7 +285,7 @@ def test_pathless_generator_keeps_profile_and_vector():
 
 # ---------------------------------------------------------------- 생성자·크기 상한
 
-@pytest.mark.parametrize('value', [0, -1, True, 1.5, '10', None])
+@pytest.mark.parametrize('value', [0, -1, True, 1.5, '10'])
 def test_max_upload_bytes_must_be_explicit_positive_integer(runtime, temp_dir, value):
     with pytest.raises(ValueError):
         AudioRegistrationService(runtime, temp_dir=temp_dir, max_upload_bytes=value)
@@ -314,9 +316,64 @@ class CountingReader:
 
 
 def test_upload_at_limit_is_accepted(runtime, temp_dir, fake_storage):
-    content = b'\x01' * 10
-    assert register(runtime, temp_dir, content=content, max_upload_bytes=10).outcome is RegistrationOutcome.CREATED
+    assert register(runtime, temp_dir, max_upload_bytes=len(AUDIO)).outcome is RegistrationOutcome.CREATED
+    assert fake_storage.calls[0]['content'] == AUDIO
+
+
+def test_explicit_none_disables_size_limit(runtime, temp_dir, fake_storage):
+    """외부 413이 꺼져 있으면 앱이 None을 명시적으로 넘기고, 크기로는 거절하지 않는다."""
+    service = AudioRegistrationService(runtime, temp_dir=temp_dir, max_upload_bytes=None)
+    assert service.upload_limit_enabled is False
+    content = mp3_stream(6000, vbr=False)
+    service.register(MUSIC_ID, 3, hashlib.sha256(content).hexdigest(), io.BytesIO(content))
     assert fake_storage.calls[0]['content'] == content
+    assert make_service(runtime, temp_dir).upload_limit_enabled is True
+
+
+@pytest.mark.parametrize('content', [
+    b'not an audio file' * 100,
+    b'RIFF' + bytes(1000),  # WAV 형식이라도 허용 형식이 아니다.
+    b'OggS' + bytes(range(256)) * 8,
+    b'ID3\x04\x00\x00\x00\x00\x00\x10' + bytes(16),  # ID3v2만 있고 프레임이 없다.
+])
+def test_non_mp3_content_is_rejected_before_storage(runtime, temp_dir, fake_storage, content):
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, content=content)
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind.INVALID_AUDIO,
+                                                        'audio_format_not_allowed')
+    assert fake_storage.calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
+@pytest.mark.parametrize('content', [
+    mp3_stream(20, vbr=False, id3_bytes=512),  # ID3v2
+    mp3_stream(20, vbr=False) + b'TAG' + bytes(125),  # ID3v1
+    mp3_stream(20, vbr=True, mpeg1=False),  # MPEG-2
+    mp3_stream(20, vbr=True, mpeg1=False, mpeg25=True),  # MPEG-2.5
+])
+def test_allowed_mp3_layouts_pass_format_check(runtime, temp_dir, fake_storage, content):
+    assert register(runtime, temp_dir, content=content).outcome is RegistrationOutcome.CREATED
+    assert fake_storage.calls[0]['content'] == content
+
+
+def test_format_probe_failure_is_server_error(runtime, temp_dir, fake_storage, monkeypatch):
+    def broken(data):
+        raise MemoryError()
+    monkeypatch.setattr(service_module, 'probe_mp3_frames', broken)
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir)
+    assert caught.value.kind is RegistrationFailureKind.SERVER_ERROR
+    assert fake_storage.calls == []
+
+
+def test_database_connection_failure_is_database_unavailable(runtime, temp_dir, fake_storage):
+    import psycopg
+    fake_storage.outcome = psycopg.OperationalError('connection refused at /secret/location')
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir)
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind.DATABASE_UNAVAILABLE,
+                                                        'database_unavailable')
+    assert 'secret' not in str(caught.value)
 
 
 @pytest.mark.parametrize('size', [11, 5 * 1024 * 1024, None])
@@ -417,7 +474,6 @@ def test_memory_error_during_inference_is_server_error(runtime, temp_dir, fake_s
 
 # ---------------------------------------------------------------- Xing 없는 VBR MP3
 
-from tests.helpers.mp3_frames import mp3_stream  # noqa: E402
 
 
 @pytest.mark.parametrize('content,kind,reason', [
@@ -426,7 +482,6 @@ from tests.helpers.mp3_frames import mp3_stream  # noqa: E402
     (mp3_stream(2200, vbr=True, tag='VBRI'), 'DECODE_UNDETERMINED', 'decoded_length_below_frame_length'),
     (mp3_stream(2200, vbr=False), 'DECODE_UNDETERMINED', 'decoded_length_below_frame_length'),
     (mp3_stream(1000, vbr=True), 'INVALID_AUDIO', 'audio_duration_below_minimum'),
-    (b'RIFF' + b'\0' * 1000, 'INVALID_AUDIO', 'audio_duration_below_minimum'),
 ])
 def test_short_decode_uses_frame_length(runtime, temp_dir, fake_storage, content, kind, reason):
     fake_storage.outcome = AudioEmbeddingError('audio_duration_below_minimum', SECRET_PATH)
@@ -573,7 +628,7 @@ DECODE = 'audio_decode_or_preprocessing_failed'
     # 실제 56초 미달 MP3(프레임 기준으로도 짧다)
     (mp3_stream(1000, vbr=False), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
      ('INVALID_AUDIO', SHORT), ('input', SHORT)),
-    # 프레임 정보가 없는 짧은 입력(WAV 등)
+    # 프레임 기준으로도 짧은 CBR 입력
     (AUDIO, lambda: AudioEmbeddingError(SHORT, SECRET_PATH), ('INVALID_AUDIO', SHORT), ('input', SHORT)),
     # Xing 없는 VBR: MPEG-1 / MPEG-2 / MPEG-2.5
     (mp3_stream(2200, vbr=True), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),

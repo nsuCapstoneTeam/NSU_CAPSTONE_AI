@@ -24,6 +24,8 @@ try:
 except ImportError:  # Windows 개발 환경. 운영 runtime(Linux)에서는 항상 있다.
     fcntl = None
 
+import psycopg
+
 from app.embedding.audio_embedding import (
     MIN_AUDIO_DURATION_SECONDS, AudioEmbeddingError, AudioEmbeddingResult,
 )
@@ -40,7 +42,7 @@ from app.repository.embedding_repository import (
 logger = logging.getLogger(__name__)
 
 # 서버 협의 015: 소문자 하이픈 UUIDv7. \Z로 끝 뒤 개행도 거절한다.
-_MUSIC_ID_PATTERN = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\Z')
+MUSIC_ID_PATTERN = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\Z')
 # DB와 생성기가 쓰는 SHA-256 표기(소문자 64자리 hex)와 같다.
 _SHA256_PATTERN = re.compile(r'[0-9a-f]{64}\Z')
 # 생성 결과 metadata 가운데 로컬 경로를 담는 key. 벡터·profile identity에는 포함되지 않는다.
@@ -96,6 +98,8 @@ class RegistrationFailureKind(str, enum.Enum):
     DECODE_UNDETERMINED = 'DECODE_UNDETERMINED'
     # 메모리 부족·디스크·OS 오류처럼 서버 쪽 자원 문제.
     SERVER_ERROR = 'SERVER_ERROR'
+    # DB에 연결하지 못했거나 연결이 끊겼다.
+    DATABASE_UNAVAILABLE = 'DATABASE_UNAVAILABLE'
     FAILED = 'FAILED'
 
 
@@ -131,7 +135,7 @@ class _PathlessAudioGenerator:
 
 
 def _validate_request(music_id, audio_revision, source_sha256):
-    if not isinstance(music_id, str) or not _MUSIC_ID_PATTERN.match(music_id):
+    if not isinstance(music_id, str) or not MUSIC_ID_PATTERN.match(music_id):
         raise RegistrationRejected(RegistrationFailureKind.INVALID_REQUEST, 'invalid_music_id')
     try:
         validate_audio_revision(audio_revision)
@@ -193,6 +197,8 @@ def _classify(error: Exception, mp3_info=None) -> RegistrationRejected:
         return RegistrationRejected(RegistrationFailureKind.REVISION_SOURCE_CONFLICT,
                                     'audio_revision_has_different_source')
     chain = list(_exception_chain(error))
+    if any(isinstance(item, psycopg.OperationalError) for item in chain):
+        return RegistrationRejected(RegistrationFailureKind.DATABASE_UNAVAILABLE, 'database_unavailable')
     if any(isinstance(item, MemoryError) for item in chain):
         return RegistrationRejected(RegistrationFailureKind.SERVER_ERROR, 'server_memory_exhausted')
     if any(isinstance(item, OSError) for item in chain):
@@ -257,18 +263,22 @@ class AudioRegistrationService:
     """업로드 임시 저장 → SHA-256 검증 → 등록 slot → 기존 저장 경로 → 결과 분류 → 임시 파일 정리.
 
     temp_dir는 등록 임시 파일 전용 디렉터리, max_upload_bytes는 호출자가 정한 상한이다.
-    둘 다 기본값이 없다.
+    둘 다 기본값이 없다. max_upload_bytes=None은 크기로 거절하지 않는다는 명시적 선택이다.
     """
 
     def __init__(self, runtime, *, temp_dir, max_upload_bytes, repository=None):
-        if type(max_upload_bytes) is not int or max_upload_bytes < 1:
-            raise ValueError('max_upload_bytes must be a positive integer')
+        if max_upload_bytes is not None and (type(max_upload_bytes) is not int or max_upload_bytes < 1):
+            raise ValueError('max_upload_bytes must be None or a positive integer')
         if temp_dir is None or not os.path.isdir(temp_dir):
             raise ValueError('temp_dir must be an existing directory')
         self._runtime = runtime
         self._repository = repository
         self._temp_dir = os.fspath(temp_dir)
         self._max_upload_bytes = max_upload_bytes
+
+    @property
+    def upload_limit_enabled(self) -> bool:
+        return self._max_upload_bytes is not None
 
     def register(self, music_id, audio_revision, source_sha256, upload) -> RegistrationResult:
         """upload는 읽기 가능한 binary file 객체다."""
@@ -322,13 +332,15 @@ class AudioRegistrationService:
             while True:
                 try:
                     # 상한을 1 byte라도 넘는지 알 수 있을 만큼만 읽는다.
-                    chunk = upload.read(min(_COPY_BUFFER_BYTES, self._max_upload_bytes - total + 1))
+                    size = (_COPY_BUFFER_BYTES if self._max_upload_bytes is None
+                            else min(_COPY_BUFFER_BYTES, self._max_upload_bytes - total + 1))
+                    chunk = upload.read(size)
                 except Exception as error:
                     raise _classify_local(error, 'audio_upload_read_failed') from None
                 if not chunk:
                     break
                 total += len(chunk)
-                if total > self._max_upload_bytes:
+                if self._max_upload_bytes is not None and total > self._max_upload_bytes:
                     raise RegistrationRejected(RegistrationFailureKind.UPLOAD_TOO_LARGE, 'audio_upload_too_large')
                 digest.update(chunk)
                 try:
@@ -342,6 +354,9 @@ class AudioRegistrationService:
         if digest.hexdigest() != source_sha256:
             raise RegistrationRejected(RegistrationFailureKind.SOURCE_SHA_MISMATCH, 'source_sha256_mismatch')
         mp3_info = self._probe_mp3(path)
+        if mp3_info is None:
+            # 019 1-1: decode 전에 파일 내용으로 허용 형식(MPEG-1·2·2.5 Layer III, ID3v2·ID3v1 허용)을 검사한다.
+            raise RegistrationRejected(RegistrationFailureKind.INVALID_AUDIO, 'audio_format_not_allowed')
         return self._store(music_id, audio_revision, path, mp3_info)
 
     @staticmethod
@@ -350,9 +365,8 @@ class AudioRegistrationService:
             with open(path, 'rb') as source:
                 return probe_mp3_frames(source.read())
         except Exception as error:
-            # 보조 정보일 뿐이므로 실패하면 프레임 정보 없이 분류한다.
-            logger.warning('MP3 frame probe failed: %s', type(error).__name__)
-            return None
+            # 서비스가 만든 임시 파일을 읽지 못한 것은 입력 탓이 아니다.
+            raise _classify_local(error, 'audio_format_probe_failed') from None
 
     def _store(self, music_id, audio_revision, path, mp3_info) -> RegistrationResult:
         try:
