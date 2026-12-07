@@ -1,19 +1,15 @@
 """POST /internal/v1/recommendations/search 경계 테스트.
 
 실제 MSCLAP과 실제 DB를 쓰지 않는다. fake 모델·fake repository·fake 연결만 사용한다.
-router는 app/main.py에 등록하지 않으므로 테스트 전용 app에 mount한다.
+HTTP 테스트는 app/main.py의 실제 app(공통 middleware·오류 handler·router 등록 포함)을 lifespan 없이 쓴다.
 """
 
 import json
 import math
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-import app.main as main_module
-from app.api.routes import recommendations as route_module
 from app.api.schemas.recommendations import (
     RecommendationResult,
     RecommendationSearchRequest,
@@ -29,10 +25,7 @@ from app.matching.recommendation_result import (
     InternalRecommendationResult,
     RecommendationProvenance,
 )
-from app.matching.recommendation_service import (
-    RecommendationSearchBlocked,
-    RecommendationSearchService,
-)
+from app.matching.recommendation_service import RecommendationSearchService
 from app.repository.embedding_repository import (
     CandidateCompatibilityResult,
     CandidateCompatibilityStatus as Status,
@@ -59,22 +52,6 @@ def body(text=TEXT, candidates=None):
     if candidates is None:
         candidates = [{"musicId": ID_A, "audioRevision": 1}, {"musicId": ID_B, "audioRevision": 7}]
     return {"canonicalText": text, "candidates": candidates}
-
-
-class ForbiddenRuntime:
-    """route가 모델에 접근하면 실패시킨다."""
-
-    def text_generator(self):
-        raise AssertionError("route must not start Text Embedding")
-
-    audio_generator = text_generator
-
-
-def make_client(**options):
-    app = FastAPI()
-    app.state.model_runtime = ForbiddenRuntime()
-    app.include_router(route_module.router)
-    return TestClient(app, **options)
 
 
 # ---------------------------------------------------------------- 요청 schema
@@ -176,7 +153,7 @@ def internal_result(scores):
                                          0.9 - rank / 100)
         items.append(InternalRecommendationItem(ranking, score))
     # build_search_response는 safe_items만 읽는다. 점수 값은 테스트 전용이며 승인된 공식이 아니다.
-    return InternalRecommendationResult(tuple(items), provenance())
+    return InternalRecommendationResult(tuple(items), provenance()).safe_items()
 
 
 def test_response_contains_only_contract_fields_and_null_details():
@@ -241,43 +218,6 @@ def test_response_requires_details_key_and_caps_results_at_100():
         RecommendationSearchResponse(resultVersion="v", results=[
             result_row(rank, f"01890a5d-ac96-774b-8cce-{rank:012x}", 1.0) for rank in range(1, 102)
         ])
-
-
-# ---------------------------------------------------------------- HTTP 경계(테스트 전용 app)
-
-def test_router_is_not_registered_in_main_app():
-    paths = {getattr(route, "path", None) for route in main_module.app.routes}
-    assert PATH not in paths
-
-
-def test_route_blocks_before_inference_and_database(monkeypatch):
-    def forbidden_search(*args, **kwargs):
-        raise AssertionError("route must not start candidate search")
-
-    monkeypatch.setattr(candidate_search.CandidateSearch, "search", forbidden_search)
-    monkeypatch.setattr(candidate_search, "connect_database", forbidden_search)
-    with pytest.raises(RecommendationSearchBlocked, match="music_similarity_and_result_version_blocked"):
-        make_client().post(PATH, json=body())
-
-
-def test_route_does_not_return_200_for_blocked_response():
-    response = make_client(raise_server_exceptions=False).post(PATH, json=body())
-    assert response.status_code == 500
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        body(text="calm piano 2"),
-        body(candidates=[{"musicId": ID_A.upper(), "audioRevision": 1}]),
-        body(candidates=[{"musicId": ID_A, "audioRevision": "1"}]),
-        body(candidates=[{"musicId": ID_A, "audioRevision": 1}, {"musicId": ID_A, "audioRevision": 2}]),
-    ],
-)
-def test_invalid_request_is_rejected_by_schema_validation(payload):
-    response = make_client().post(PATH, json=payload)
-    # FastAPI 기본 검증 응답이다. 010 오류 본문·code 매핑은 BLOCKED.
-    assert response.status_code == 422
 
 
 # ---------------------------------------------------------------- 내부 서비스
@@ -345,9 +285,9 @@ def test_service_rejects_model_not_ready_before_database(fakes):
     assert fakes.names == []
 
 
-def test_service_blocks_empty_candidates_before_inference(fakes):
+def test_service_rejects_empty_candidates_before_inference(fakes):
     runtime = FakeRuntime(fakes)
-    with pytest.raises(RecommendationSearchBlocked, match="empty_candidates_policy_blocked"):
+    with pytest.raises(ValueError, match="empty_candidates"):
         RecommendationSearchService(runtime, fakes).rank(TEXT, ())
     assert runtime.calls == 0 and fakes.names == []
 

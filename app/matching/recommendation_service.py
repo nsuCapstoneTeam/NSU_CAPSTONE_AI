@@ -1,16 +1,11 @@
 """검색 요청을 ModelRuntime Text Embedding과 기존 CandidateSearch로 잇는 내부 서비스.
 
-BLOCKED(사용자·Backend 결정 전):
-- musicSimilarity 변환 공식(NSUAI-39)과 resultVersion 발급 규칙: 정상 응답을 만들지 않는다.
-- 빈 후보 정책(C8): 추론 전에 거부만 하고 정상 결과로 취급하지 않는다.
-- 후보 상한(C14): 검사하지 않는다.
+- 후보 전체 검증, raw cosine 순위, Top100은 CandidateSearch가 그대로 수행한다.
+- 빈 후보와 후보 상한은 HTTP 경계에서 422로 거절한다. 내부 호출의 빈 후보도 추론 전에 거부한다.
 """
 
 from app.matching.candidate_search import CandidateSearch
-
-
-class RecommendationSearchBlocked(NotImplementedError):
-    """정책이 정해지지 않아 이 요청을 끝까지 처리할 수 없다."""
+from app.matching.music_similarity import RESULT_VERSION, safe_items
 
 
 class RecommendationSearchService:
@@ -25,10 +20,14 @@ class RecommendationSearchService:
         """
         pairs = tuple(candidates)
         if not pairs:
-            raise RecommendationSearchBlocked("empty_candidates_policy_blocked")
+            raise ValueError("empty_candidates")
         music_ids = [pair[0] for pair in pairs]
         if len(set(music_ids)) != len(music_ids):
             raise ValueError("duplicate_music_id")
         # 공유 guard가 주입된 생성기다. 번역·문구 수정 없이 canonicalText를 그대로 넘긴다.
         generator = self._runtime.text_generator()
         return tuple(CandidateSearch(generator, self._repository).search(canonical_text, pairs))
+
+    def search(self, canonical_text, candidates):
+        """(resultVersion, 외부 안전 결과)를 돌려준다. 표시 점수는 시연 한정 임시식이다."""
+        return RESULT_VERSION, safe_items(self.rank(canonical_text, candidates))

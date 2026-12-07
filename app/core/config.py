@@ -140,3 +140,24 @@ class HttpSettings:
             request_body_limit_enabled=_boolean_environment("AI_REQUEST_BODY_LIMIT_ENABLED", False),
             retry_after_seconds=retry_after,
         )
+
+
+@dataclass(frozen=True)
+class RecommendationSettings:
+    """추천 검색 설정. 후보 상한은 시연 설정값이며 검증된 운영 한계가 아니다(Slack 합의 12-07)."""
+
+    max_candidates: int = 5000
+
+    def __post_init__(self):
+        if type(self.max_candidates) is not int or self.max_candidates < 1:
+            raise ValueError("AI_RECOMMENDATION_MAX_CANDIDATES는 1 이상의 정수여야 합니다.")
+
+    @classmethod
+    def from_environment(cls):
+        value = os.environ.get("AI_RECOMMENDATION_MAX_CANDIDATES")
+        if value is None:
+            return cls()
+        try:
+            return cls(max_candidates=int(value.strip()))
+        except ValueError:
+            raise ValueError("AI_RECOMMENDATION_MAX_CANDIDATES는 1 이상의 정수여야 합니다.") from None

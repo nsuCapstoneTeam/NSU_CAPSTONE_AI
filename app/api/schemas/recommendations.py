@@ -1,19 +1,19 @@
-"""POST /internal/v1/recommendations/search 요청·응답 schema(서버 협의 015·017).
+"""POST /internal/v1/recommendations/search 요청·응답 schema(서버 협의 015·017, 오류는 017 후속 Proposed).
 
-BLOCKED(미정): 빈 후보 정책, 후보 상한, 확정된 422 외 검증 실패의 status·code.
-여기서는 형식 검증만 하고 그런 값을 정하지 않는다.
+형식 검증만 한다. 빈 후보·후보 상한(설정값)은 route가 검사한다.
 """
 
 import math
 import re
 
 from pydantic import BaseModel, Field, StrictInt, StrictStr, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 # 015: Spring이 발급하는 소문자 hyphen UUIDv7. fullmatch로 끝의 개행도 거부한다.
 _MUSIC_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 # 017: ASCII 영문자, 공백, &, 쉼표, hyphen만 허용하고 공백이 아닌 문자가 하나 이상 있어야 한다.
 _CANONICAL_TEXT = re.compile(r"[A-Za-z &,\-]*[A-Za-z&,\-][A-Za-z &,\-]*")
-# 017: resultVersion 형식만 확정됐다. 발급 규칙은 BLOCKED.
+# 017: resultVersion 형식. 현재 발급값은 app.matching.music_similarity.RESULT_VERSION(시연 한정)이다.
 _RESULT_VERSION = re.compile(r"[A-Za-z0-9._-]{1,64}")
 _MAX_AUDIO_REVISION = 9223372036854775807
 _MAX_RESULTS = 100
@@ -56,7 +56,8 @@ class RecommendationSearchRequest(BaseModel):
         # 다른 audioRevision이어도 같은 musicId는 중복이다. 임의로 제거하지 않고 요청 전체를 거부한다.
         music_ids = [candidate.musicId for candidate in self.candidates]
         if len(set(music_ids)) != len(music_ids):
-            raise ValueError("musicId must not repeat in candidates")
+            # 422 DUPLICATE_CANDIDATE를 다른 형식 오류와 구분하는 전용 error type.
+            raise PydanticCustomError("duplicate_candidate", "musicId must not repeat in candidates")
         return self
 
     def candidate_pairs(self) -> tuple[tuple[str, int], ...]:
@@ -110,8 +111,16 @@ class RecommendationSearchResponse(BaseModel):
         return self
 
 
-def build_search_response(result, result_version: str) -> RecommendationSearchResponse:
-    """내부 결과의 외부 안전 필드만 응답으로 옮긴다. raw cosine과 provenance는 포함하지 않는다."""
+class InvalidCandidate(BaseModel):
+    """422 CANDIDATE_UNUSABLE의 후보별 사유. reason 값은 Proposed다."""
+
+    musicId: StrictStr
+    audioRevision: StrictInt
+    reason: StrictStr
+
+
+def build_search_response(items, result_version: str) -> RecommendationSearchResponse:
+    """외부 안전 필드(SafeRecommendationItem)만 응답으로 옮긴다. raw cosine과 provenance는 포함하지 않는다."""
     return RecommendationSearchResponse(
         resultVersion=result_version,
         results=[
@@ -122,6 +131,6 @@ def build_search_response(result, result_version: str) -> RecommendationSearchRe
                 musicSimilarity=item.music_similarity,
                 details=None,
             )
-            for item in result.safe_items()
+            for item in items
         ],
     )
