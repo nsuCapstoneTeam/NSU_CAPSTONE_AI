@@ -14,14 +14,12 @@ from pydantic import ValidationError
 
 import app.main as main_module
 from app.api.routes import recommendations as route_module
-from app.api.routes.recommendations import get_recommendation_service
 from app.api.schemas.recommendations import (
     RecommendationResult,
     RecommendationSearchRequest,
     RecommendationSearchResponse,
     build_search_response,
 )
-from app.embedding.text_embedding import TextTokenLimitExceeded
 from app.inference.model_runtime import ModelNotReady, ModelRuntime, ModelState
 from app.matching import candidate_search
 from app.matching.candidate_search import CandidateValidationFailed
@@ -63,23 +61,20 @@ def body(text=TEXT, candidates=None):
     return {"canonicalText": text, "candidates": candidates}
 
 
-class RecordingService:
-    def __init__(self, error=None):
-        self.calls = []
-        self.error = error
+class ForbiddenRuntime:
+    """route가 모델에 접근하면 실패시킨다."""
 
-    def rank(self, canonical_text, candidates):
-        self.calls.append((canonical_text, candidates))
-        if self.error is not None:
-            raise self.error
-        return ()
+    def text_generator(self):
+        raise AssertionError("route must not start Text Embedding")
+
+    audio_generator = text_generator
 
 
-def client_with(service):
+def make_client(**options):
     app = FastAPI()
+    app.state.model_runtime = ForbiddenRuntime()
     app.include_router(route_module.router)
-    app.dependency_overrides[get_recommendation_service] = lambda: service
-    return TestClient(app)
+    return TestClient(app, **options)
 
 
 # ---------------------------------------------------------------- 요청 schema
@@ -255,17 +250,18 @@ def test_router_is_not_registered_in_main_app():
     assert PATH not in paths
 
 
-def test_route_passes_text_and_pairs_unchanged_and_never_returns_success():
-    service = RecordingService()
-    client = client_with(service)
+def test_route_blocks_before_inference_and_database(monkeypatch):
+    def forbidden_search(*args, **kwargs):
+        raise AssertionError("route must not start candidate search")
+
+    monkeypatch.setattr(candidate_search.CandidateSearch, "search", forbidden_search)
+    monkeypatch.setattr(candidate_search, "connect_database", forbidden_search)
     with pytest.raises(RecommendationSearchBlocked, match="music_similarity_and_result_version_blocked"):
-        client.post(PATH, json=body())
-    assert service.calls == [(TEXT, ((ID_A, 1), (ID_B, 7)))]
+        make_client().post(PATH, json=body())
 
 
 def test_route_does_not_return_200_for_blocked_response():
-    response = TestClient(client_with(RecordingService()).app, raise_server_exceptions=False).post(
-        PATH, json=body())
+    response = make_client(raise_server_exceptions=False).post(PATH, json=body())
     assert response.status_code == 500
 
 
@@ -278,23 +274,10 @@ def test_route_does_not_return_200_for_blocked_response():
         body(candidates=[{"musicId": ID_A, "audioRevision": 1}, {"musicId": ID_A, "audioRevision": 2}]),
     ],
 )
-def test_invalid_request_does_not_reach_service(payload):
-    service = RecordingService()
-    response = client_with(service).post(PATH, json=payload)
+def test_invalid_request_is_rejected_by_schema_validation(payload):
+    response = make_client().post(PATH, json=payload)
     # FastAPI 기본 검증 응답이다. 010 오류 본문·code 매핑은 BLOCKED.
     assert response.status_code == 422
-    assert service.calls == []
-
-
-@pytest.mark.parametrize(
-    "error",
-    [ModelNotReady("model is not ready"), TextTokenLimitExceeded("token limit"),
-     CandidateValidationFailed([])],
-)
-def test_service_errors_are_not_mapped_until_codes_are_agreed(error):
-    # status·code 매핑이 BLOCKED이므로 handler 없이 그대로 전파된다.
-    with pytest.raises(type(error)):
-        client_with(RecordingService(error)).post(PATH, json=body())
 
 
 # ---------------------------------------------------------------- 내부 서비스

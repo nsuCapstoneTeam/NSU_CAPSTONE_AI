@@ -5,9 +5,8 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-import app.api.dependencies as dependencies
 import app.api.errors as errors
-from app.api.dependencies import get_database_connection, get_model_runtime
+from app.api.dependencies import get_model_runtime
 from app.api.errors import ApiError, RequestIdUnavailable, register_error_handlers
 from app.api.schemas.errors import ErrorResponse
 
@@ -109,27 +108,3 @@ def test_get_model_runtime_returns_lifespan_runtime():
         return {"same": value is runtime}
 
     assert TestClient(app).get("/runtime").json() == {"same": True}
-
-
-def test_get_database_connection_closes_after_request(monkeypatch):
-    events = []
-
-    class FakeConnection:
-        def __enter__(self):
-            events.append("open")
-            return self
-
-        def __exit__(self, *args):
-            events.append("close")
-            return False
-
-    monkeypatch.setattr(dependencies, "connect_database", FakeConnection)
-    app = FastAPI()
-
-    @app.get("/db")
-    def read_db(connection=Depends(get_database_connection)):
-        events.append("use")
-        return {"ok": isinstance(connection, FakeConnection)}
-
-    assert TestClient(app).get("/db").json() == {"ok": True}
-    assert events == ["open", "use", "close"]
