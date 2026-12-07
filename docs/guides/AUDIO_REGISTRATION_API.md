@@ -50,7 +50,7 @@ NSU_CAPSTONE `AiAudioWire`(PR #335)다. 아래에서 **Proposed**로 표시한 �
 | 409 | `AUDIO_PROCESSING` | false | 같은 revision을 다른 소유자가 처리 중이거나 소유권이 넘어감 |
 | 409 | `REVISION_SOURCE_CONFLICT` | false | 같은 revision에 다른 source |
 | 409 | `AUDIO_DELETED` | false | 논리 삭제된 revision |
-| 413 | `AUDIO_UPLOAD_TOO_LARGE` | false | 상한을 켰을 때만. **Proposed** |
+| 413 | `AUDIO_UPLOAD_TOO_LARGE` | false | 상한을 켰을 때만. 본문을 다 받기 전, 수신 중에 거절. **Proposed** |
 | 422 | `INVALID_MUSIC_ID` | false | 015 형식 위반. code는 024 **Proposed** |
 | 422 | `SOURCE_SHA_MISMATCH` | false | |
 | 422 | `INVALID_AUDIO_INPUT` | false | `reason`은 아래 다섯 값 중 하나 |

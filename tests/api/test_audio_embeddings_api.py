@@ -3,8 +3,10 @@
 등록 서비스와 상태 조회는 fake로 바꾼다. 실제 모델·DB 검증이 아니다.
 """
 
+import asyncio
 import hashlib
 import io
+import json
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -41,6 +43,7 @@ K = RegistrationFailureKind
 
 class FakeService:
     upload_limit_enabled = False
+    max_upload_bytes = 10 * 1024 * 1024  # upload_limit_enabled=True일 때만 route가 읽는다.
 
     def __init__(self):
         self.calls = []
@@ -297,6 +300,147 @@ def test_real_service_empty_upload_is_audio_file_empty(real_service):
 def test_real_service_sha_mismatch(real_service):
     service, temp_dir = real_service
     assert_error(put(make_app(service), sha='0' * 64), 422, 'SOURCE_SHA_MISMATCH', False)
+    assert list(temp_dir.iterdir()) == []
+
+
+# ---------------------------------------------------------------- 수신 중 업로드 상한
+
+LIMIT = len(AUDIO)
+BOUNDARY = 'limit-boundary'
+# 상한 + multipart 여유분보다 큰 파일. 16KiB chunk로 여러 번에 나눠 보낸다.
+BIG = bytes(LIMIT + route._MULTIPART_OVERHEAD_BYTES + 100_000)
+CHUNK = 16 * 1024
+
+
+def multipart_body(content):
+    sha = hashlib.sha256(content).hexdigest()
+    head = (f'--{BOUNDARY}\r\nContent-Disposition: form-data; name="audioRevision"\r\n\r\n7\r\n'
+            f'--{BOUNDARY}\r\nContent-Disposition: form-data; name="sourceSha256"\r\n\r\n{sha}\r\n'
+            f'--{BOUNDARY}\r\nContent-Disposition: form-data; name="file"; filename="a.mp3"\r\n'
+            'Content-Type: audio/mpeg\r\n\r\n').encode()
+    return head + content + f'\r\n--{BOUNDARY}--\r\n'.encode()
+
+
+def send_chunks(app, body, *, content_length='actual'):
+    """본문을 CHUNK 단위로 ASGI app에 보낸다. content_length=None이면 header 없이(chunked) 보낸다.
+
+    Returns: (status, 응답 JSON, app이 받아 간 chunk 수, 전체 chunk 수)
+    """
+    chunks = [body[i:i + CHUNK] for i in range(0, len(body), CHUNK)]
+    given = 0
+
+    async def receive():
+        nonlocal given
+        if given < len(chunks):
+            given += 1
+            return {'type': 'http.request', 'body': chunks[given - 1], 'more_body': given < len(chunks)}
+        return {'type': 'http.disconnect'}
+
+    messages = []
+
+    async def send(message):
+        messages.append(message)
+
+    headers = [(b'content-type', f'multipart/form-data; boundary={BOUNDARY}'.encode())]
+    if content_length is not None:
+        value = str(len(body)) if content_length == 'actual' else content_length
+        headers.append((b'content-length', value.encode()))
+    scope = {'type': 'http', 'method': 'PUT', 'path': PATH, 'raw_path': PATH.encode(), 'headers': headers,
+             'query_string': b'', 'root_path': '', 'scheme': 'http', 'server': ('t', 80), 'client': ('c', 1),
+             'http_version': '1.1', 'asgi': {'version': '3.0'}}
+    asyncio.run(app(scope, receive, send))
+    status = next(m['status'] for m in messages if m['type'] == 'http.response.start')
+    payload = b''.join(m.get('body', b'') for m in messages if m['type'] == 'http.response.body')
+    return status, json.loads(payload), given, len(chunks)
+
+
+def assert_too_large(status, body):
+    assert status == 413
+    assert (body['code'], body['retryable']) == ('AUDIO_UPLOAD_TOO_LARGE', False)
+
+
+@pytest.fixture
+def limited_service(monkeypatch, tmp_path):
+    """상한 LIMIT을 켠 실제 등록 서비스. register 호출을 기록한다."""
+    RecordingStorage.calls = []
+    monkeypatch.setattr(service_module, 'AudioEmbeddingStorage', RecordingStorage)
+    runtime = ModelRuntime(runtime_settings())
+    monkeypatch.setattr(runtime, 'audio_generator', lambda: object())
+    temp_dir = tmp_path / 'uploads'
+    temp_dir.mkdir()
+    service = AudioRegistrationService(runtime, temp_dir=temp_dir, max_upload_bytes=LIMIT)
+    calls = []
+    original = service.register
+
+    def register(music_id, audio_revision, source_sha256, upload):
+        calls.append(audio_revision)
+        return original(music_id, audio_revision, source_sha256, upload)
+
+    monkeypatch.setattr(service, 'register', register)
+    return service, temp_dir, calls
+
+
+@pytest.fixture
+def spooled_files(monkeypatch):
+    """Starlette가 multipart 파일 part용으로 만든 임시 파일을 기록한다."""
+    import starlette.formparsers as formparsers
+
+    created = []
+
+    class Recording(formparsers.SpooledTemporaryFile):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            created.append(self)
+
+    monkeypatch.setattr(formparsers, 'SpooledTemporaryFile', Recording)
+    return created
+
+
+def test_limit_rejects_large_content_length_before_reading_body(limited_service):
+    service, temp_dir, calls = limited_service
+    status, body, given, total = send_chunks(make_app(service), multipart_body(BIG))
+    assert_too_large(status, body)
+    assert given <= 1 < total
+    assert calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
+@pytest.mark.parametrize('content_length', [None, '100'])  # 없음(chunked), 실제보다 작게 적음
+def test_limit_stops_reading_body_once_exceeded(limited_service, spooled_files, content_length):
+    service, temp_dir, calls = limited_service
+    status, body, given, total = send_chunks(make_app(service), multipart_body(BIG), content_length=content_length)
+    assert_too_large(status, body)
+    # 기준(상한 + 여유분)을 처음 넘긴 chunk까지만 받는다.
+    assert given == (LIMIT + route._MULTIPART_OVERHEAD_BYTES) // CHUNK + 1 < total
+    assert calls == []
+    assert spooled_files and all(file.closed for file in spooled_files)
+    assert list(temp_dir.iterdir()) == []
+
+
+@pytest.mark.parametrize('content_length', ['actual', None])
+def test_large_body_reaches_service_when_limit_disabled(content_length):
+    service = FakeService()
+    service.outcome = saved(True)
+    status, _, given, total = send_chunks(make_app(service), multipart_body(BIG), content_length=content_length)
+    assert status == 201
+    assert given == total
+    assert [len(call[3]) for call in service.calls] == [len(BIG)]
+
+
+def test_overage_within_multipart_margin_is_rejected_by_service(limited_service):
+    service, temp_dir, calls = limited_service
+    content = AUDIO + b'\x00' * 10  # 상한 < 파일 <= 상한 + 여유분
+    assert_error(put(make_app(service), content=content, sha=hashlib.sha256(content).hexdigest()),
+                 413, 'AUDIO_UPLOAD_TOO_LARGE', False)
+    assert calls == [7]
+    assert RecordingStorage.calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_file_at_limit_is_registered_when_limit_enabled(limited_service):
+    service, temp_dir, calls = limited_service
+    assert put(make_app(service)).status_code == 201
+    assert calls == [7] and RecordingStorage.calls == [AUDIO]
     assert list(temp_dir.iterdir()) == []
 
 

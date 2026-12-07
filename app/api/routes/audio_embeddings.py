@@ -33,7 +33,8 @@ from app.api.errors import ApiError
 from app.api.schemas.audio_embeddings import AudioRegistrationResponse, AudioStatusResponse
 from app.core.database import connect_database
 from app.embedding.registration_service import (
-    MUSIC_ID_PATTERN, AudioRegistrationService, RegistrationOutcome, RegistrationRejected,
+    MUSIC_ID_PATTERN, AudioRegistrationService, RegistrationFailureKind, RegistrationOutcome,
+    RegistrationRejected,
 )
 from app.repository.audio_processing_repository import AudioProcessingRepository
 from app.repository.embedding_repository import EmbeddingConflict
@@ -49,11 +50,49 @@ _FIELD_REVISION = 'audioRevision'
 _FIELD_SOURCE_SHA = 'sourceSha256'
 _FIELD_FILE = 'file'
 _FIELD_PROFILE = 'generationProfileSha256'
+# 업로드 상한을 켰을 때 multipart 본문에 허용하는 파일 외 byte(구현 상수, 계약값 아님).
+# boundary(RFC 2046 최대 70자) 줄 4개, part header 3개, 짧은 두 필드(audioRevision 최대 19자,
+# sourceSha256 64자)는 보통 1KiB 미만이다. filename 등 header 길이 차이를 넉넉히 두어 64KiB로 한다.
+# 이 여유분 안에서 파일이 상한을 넘으면 등록 서비스가 실제 파일 byte로 다시 검사해 413으로 거절한다.
+_MULTIPART_OVERHEAD_BYTES = 64 * 1024
 
 
 def _error(spec: mapping.AudioErrorSpec) -> ApiError:
     return ApiError(status_code=spec.status_code, code=spec.code, message=spec.message,
                     retryable=spec.retryable, retry_after=spec.retry_after, reason=spec.reason)
+
+
+class _UploadBodyTooLarge(Exception):
+    """수신 중인 본문이 업로드 상한을 넘었다."""
+
+
+def _upload_too_large() -> ApiError:
+    rejected = RegistrationRejected(RegistrationFailureKind.UPLOAD_TOO_LARGE, 'audio_upload_too_large')
+    return _error(mapping.registration_error(rejected, upload_limit_enabled=True))
+
+
+def _limited_request(request: Request, limit: int) -> Request:
+    """form()이 읽는 본문을 limit byte까지만 받는 Request. 넘으면 그 chunk에서 멈춘다.
+
+    Content-Length가 limit보다 크면 본문을 읽기 전에 거절한다. Content-Length가 없거나(chunked)
+    실제보다 작게 적혀 있어도 실제로 받은 byte로 같은 기준을 적용한다.
+    """
+    declared = request.headers.get('content-length')
+    if declared is not None and declared.isascii() and declared.isdigit() and int(declared) > limit:
+        raise _upload_too_large()
+    original = request.receive
+    received = 0
+
+    async def receive():
+        nonlocal received
+        message = await original()
+        if message['type'] == 'http.request':
+            received += len(message.get('body', b''))
+            if received > limit:
+                raise _UploadBodyTooLarge
+        return message
+
+    return Request(request.scope, receive)
 
 
 @dataclass(frozen=True)
@@ -117,8 +156,14 @@ async def register_audio_embedding(musicId: str, request: Request):
     if not request.headers.get('content-type', '').lower().startswith('multipart/form-data'):
         raise _error(mapping.invalid_request())
     service = registration_service(request.app)
+    source = request
+    if service.upload_limit_enabled:
+        # 상한을 켜면 multipart를 임시 저장소에 다 받기 전에 크기로 거절한다.
+        source = _limited_request(request, service.max_upload_bytes + _MULTIPART_OVERHEAD_BYTES)
     try:
-        form = await request.form(max_files=1, max_fields=2)
+        form = await source.form(max_files=1, max_fields=2)
+    except _UploadBodyTooLarge:
+        raise _upload_too_large() from None
     except (HTTPException, FormParserError):
         # 깨진 multipart, part 수 초과. 오래된 Starlette는 FormParserError를 그대로 올릴 수 있다.
         raise _error(mapping.invalid_request()) from None

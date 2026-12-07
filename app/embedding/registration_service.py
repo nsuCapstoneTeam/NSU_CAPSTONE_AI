@@ -280,6 +280,10 @@ class AudioRegistrationService:
     def upload_limit_enabled(self) -> bool:
         return self._max_upload_bytes is not None
 
+    @property
+    def max_upload_bytes(self) -> int | None:
+        return self._max_upload_bytes
+
     def register(self, music_id, audio_revision, source_sha256, upload) -> RegistrationResult:
         """upload는 읽기 가능한 binary file 객체다."""
         _validate_request(music_id, audio_revision, source_sha256)
