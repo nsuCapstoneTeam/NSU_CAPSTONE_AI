@@ -42,6 +42,10 @@ class TextEmbeddingError(ValueError):
     """Raised when a query or MSCLAP Text Embedding is invalid."""
 
 
+class TextTokenLimitExceeded(TextEmbeddingError):
+    """Raised when query text would exceed the MSCLAP token limit; it is never truncated."""
+
+
 @dataclass(frozen=True)
 class TextEmbeddingResult:
     """A single unnormalized Text Embedding and its generation identity."""
@@ -274,7 +278,7 @@ def _token_count_without_truncation(query_text: str, model: Any) -> tuple[int, i
     except Exception as exc:
         raise TextEmbeddingError("MSCLAP tokenizer preprocessing failed") from exc
     if token_count > token_limit or padded_length != token_limit:
-        raise TextEmbeddingError("query_text exceeds the MSCLAP token limit; truncation is not allowed")
+        raise TextTokenLimitExceeded("query_text exceeds the MSCLAP token limit; truncation is not allowed")
     return token_count, token_limit, text_model
 
 
