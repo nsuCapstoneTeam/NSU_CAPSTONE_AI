@@ -328,7 +328,7 @@ def client(args):
         rows = load(args.base_url, token, args.counts, args.concurrency, args.rounds, args.warmup)
         time.sleep(1)
         timings = {}
-        if Path(args.timings).exists():
+        if args.timings and Path(args.timings).is_file():
             for line in Path(args.timings).read_text(encoding="utf-8").splitlines():
                 record = json.loads(line)
                 timings[record.get("request_id")] = record
