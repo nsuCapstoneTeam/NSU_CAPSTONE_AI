@@ -1,0 +1,835 @@
+[
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [],
+  "event": "WEDDING",
+  "text": "music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [],
+  "event": "CONCERT",
+  "text": "music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [],
+  "event": "SMALL_VENUE",
+  "text": "music for a small cafe performance"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": null,
+  "text": "jazz music"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "WEDDING",
+  "text": "jazz music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "CONCERT",
+  "text": "jazz music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "jazz music for a small cafe performance"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "classical music"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "classical music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "classical music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "classical music for a small cafe performance"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "jazz or classical music"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "jazz or classical music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "jazz or classical music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "jazz or classical music for a small cafe performance"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": null,
+  "text": "instrumental music"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "WEDDING",
+  "text": "instrumental music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "CONCERT",
+  "text": "instrumental music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "SMALL_VENUE",
+  "text": "instrumental music for a small cafe performance"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": null,
+  "text": "instrumental jazz music"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "WEDDING",
+  "text": "instrumental jazz music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "CONCERT",
+  "text": "instrumental jazz music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "instrumental jazz music for a small cafe performance"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "instrumental classical music"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "instrumental classical music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "instrumental classical music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "instrumental classical music for a small cafe performance"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "instrumental jazz or classical music"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "instrumental jazz or classical music for a wedding"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "instrumental jazz or classical music for a concert"
+ },
+ {
+  "mood": null,
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "instrumental jazz or classical music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [],
+  "event": null,
+  "text": "calm music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [],
+  "event": "WEDDING",
+  "text": "calm music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [],
+  "event": "CONCERT",
+  "text": "calm music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [],
+  "event": "SMALL_VENUE",
+  "text": "calm music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": null,
+  "text": "calm jazz music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "WEDDING",
+  "text": "calm jazz music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "CONCERT",
+  "text": "calm jazz music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "calm jazz music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "calm classical music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "calm classical music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "calm classical music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "calm classical music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "calm jazz or classical music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "calm jazz or classical music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "calm jazz or classical music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "calm jazz or classical music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": null,
+  "text": "calm instrumental music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "WEDDING",
+  "text": "calm instrumental music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "CONCERT",
+  "text": "calm instrumental music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "SMALL_VENUE",
+  "text": "calm instrumental music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": null,
+  "text": "calm instrumental jazz music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "WEDDING",
+  "text": "calm instrumental jazz music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "CONCERT",
+  "text": "calm instrumental jazz music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "calm instrumental jazz music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "calm instrumental classical music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "calm instrumental classical music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "calm instrumental classical music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "calm instrumental classical music for a small cafe performance"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "calm instrumental jazz or classical music"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "calm instrumental jazz or classical music for a wedding"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "calm instrumental jazz or classical music for a concert"
+ },
+ {
+  "mood": "CALM",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "calm instrumental jazz or classical music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [],
+  "event": null,
+  "text": "grand music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [],
+  "event": "WEDDING",
+  "text": "grand music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [],
+  "event": "CONCERT",
+  "text": "grand music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [],
+  "event": "SMALL_VENUE",
+  "text": "grand music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": null,
+  "text": "grand jazz music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "WEDDING",
+  "text": "grand jazz music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "CONCERT",
+  "text": "grand jazz music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "grand jazz music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "grand classical music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "grand classical music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "grand classical music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "grand classical music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "grand jazz or classical music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "grand jazz or classical music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "grand jazz or classical music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": null,
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "grand jazz or classical music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": null,
+  "text": "grand instrumental music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "WEDDING",
+  "text": "grand instrumental music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "CONCERT",
+  "text": "grand instrumental music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [],
+  "event": "SMALL_VENUE",
+  "text": "grand instrumental music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": null,
+  "text": "grand instrumental jazz music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "WEDDING",
+  "text": "grand instrumental jazz music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "CONCERT",
+  "text": "grand instrumental jazz music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "grand instrumental jazz music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "grand instrumental classical music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "grand instrumental classical music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "grand instrumental classical music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "grand instrumental classical music for a small cafe performance"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": null,
+  "text": "grand instrumental jazz or classical music"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "WEDDING",
+  "text": "grand instrumental jazz or classical music for a wedding"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "CONCERT",
+  "text": "grand instrumental jazz or classical music for a concert"
+ },
+ {
+  "mood": "GRAND",
+  "vocal": "INSTRUMENTAL",
+  "genres": [
+   "JAZZ",
+   "CLASSICAL"
+  ],
+  "event": "SMALL_VENUE",
+  "text": "grand instrumental jazz or classical music for a small cafe performance"
+ }
+]

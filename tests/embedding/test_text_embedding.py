@@ -10,7 +10,11 @@ import pytest
 import torch
 
 from app.embedding import text_embedding
-from app.embedding.text_embedding import TextEmbeddingError, TextEmbeddingGenerator
+from app.embedding.text_embedding import (
+    TextEmbeddingError,
+    TextEmbeddingGenerator,
+    TextTokenLimitExceeded,
+)
 from app.repository import embedding_repository
 
 
@@ -177,6 +181,13 @@ def test_rejects_invalid_model_output(configured_model, output, dimension, error
 def test_rejects_query_that_would_exceed_msclap_limit(configured_model):
     with pytest.raises(TextEmbeddingError, match="token limit"):
         TextEmbeddingGenerator(configured_model).generate("overflow")
+    assert configured_model.inputs == []
+
+
+def test_token_limit_error_is_a_distinct_text_embedding_error(configured_model):
+    with pytest.raises(TextTokenLimitExceeded, match="token limit; truncation is not allowed") as raised:
+        TextEmbeddingGenerator(configured_model).generate("overflow")
+    assert isinstance(raised.value, TextEmbeddingError)
     assert configured_model.inputs == []
 
 

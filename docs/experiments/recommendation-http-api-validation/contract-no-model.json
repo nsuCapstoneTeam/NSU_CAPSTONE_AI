@@ -1,0 +1,138 @@
+{
+  "backend_provisional": {
+    "connect_seconds": 1.0,
+    "read_seconds": 5.0,
+    "total_seconds": 10.0,
+    "retries": 1
+  },
+  "base_url": "http://w4h-api:8000",
+  "server_ready": null,
+  "contract": [
+    {
+      "name": "health_live_without_token",
+      "status": 200,
+      "expected_status": 200,
+      "code": null,
+      "expected_code": null,
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "no_token",
+      "status": 401,
+      "expected_status": 401,
+      "code": "UNAUTHORIZED",
+      "expected_code": "UNAUTHORIZED",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "wrong_token",
+      "status": 401,
+      "expected_status": 401,
+      "code": "UNAUTHORIZED",
+      "expected_code": "UNAUTHORIZED",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "no_token_beats_422",
+      "status": 401,
+      "expected_status": 401,
+      "code": "UNAUTHORIZED",
+      "expected_code": "UNAUTHORIZED",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "no_token_beats_413",
+      "status": 401,
+      "expected_status": 401,
+      "code": "UNAUTHORIZED",
+      "expected_code": "UNAUTHORIZED",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "413_content_length",
+      "status": 413,
+      "expected_status": 413,
+      "code": "REQUEST_TOO_LARGE",
+      "expected_code": "REQUEST_TOO_LARGE",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "413_chunked",
+      "status": 413,
+      "expected_status": 413,
+      "code": "REQUEST_TOO_LARGE",
+      "expected_code": "REQUEST_TOO_LARGE",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "400_malformed",
+      "status": 400,
+      "expected_status": 400,
+      "code": "INVALID_REQUEST_BODY",
+      "expected_code": "INVALID_REQUEST_BODY",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "422_empty",
+      "status": 422,
+      "expected_status": 422,
+      "code": "EMPTY_CANDIDATES",
+      "expected_code": "EMPTY_CANDIDATES",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "422_too_many",
+      "status": 422,
+      "expected_status": 422,
+      "code": "TOO_MANY_CANDIDATES",
+      "expected_code": "TOO_MANY_CANDIDATES",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "422_text",
+      "status": 422,
+      "expected_status": 422,
+      "code": "INVALID_CANONICAL_TEXT",
+      "expected_code": "INVALID_CANONICAL_TEXT",
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "request_id_kept",
+      "status": 200,
+      "expected_status": 200,
+      "code": null,
+      "expected_code": null,
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "request_id_generated",
+      "status": 200,
+      "expected_status": 200,
+      "code": null,
+      "expected_code": null,
+      "retry_after": null,
+      "pass": true
+    },
+    {
+      "name": "503_model_not_ready",
+      "status": 503,
+      "expected_status": 503,
+      "code": "MODEL_NOT_READY",
+      "expected_code": "MODEL_NOT_READY",
+      "retry_after": "1",
+      "pass": true
+    }
+  ]
+}
