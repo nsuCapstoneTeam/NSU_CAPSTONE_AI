@@ -353,6 +353,9 @@ class AudioRegistrationService:
                 raise _classify_local(error, 'audio_upload_write_failed') from None
         if digest.hexdigest() != source_sha256:
             raise RegistrationRejected(RegistrationFailureKind.SOURCE_SHA_MISMATCH, 'source_sha256_mismatch')
+        if total == 0:
+            # SHA가 맞는 빈 파일은 형식 검사 전에 019의 audio_file_empty로 거절한다.
+            raise RegistrationRejected(RegistrationFailureKind.INVALID_AUDIO, 'audio_file_empty')
         mp3_info = self._probe_mp3(path)
         if mp3_info is None:
             # 019 1-1: decode 전에 파일 내용으로 허용 형식(MPEG-1·2·2.5 Layer III, ID3v2·ID3v1 허용)을 검사한다.

@@ -24,6 +24,7 @@ import psycopg
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from python_multipart.exceptions import FormParserError
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
@@ -118,8 +119,8 @@ async def register_audio_embedding(musicId: str, request: Request):
     service = registration_service(request.app)
     try:
         form = await request.form(max_files=1, max_fields=2)
-    except HTTPException:
-        # 깨진 multipart, part 수 초과
+    except (HTTPException, FormParserError):
+        # 깨진 multipart, part 수 초과. 오래된 Starlette는 FormParserError를 그대로 올릴 수 있다.
         raise _error(mapping.invalid_request()) from None
     try:
         revision = _parse_revision(_single(form.getlist(_FIELD_REVISION)))

@@ -345,6 +345,26 @@ def test_non_mp3_content_is_rejected_before_storage(runtime, temp_dir, fake_stor
     assert list(temp_dir.iterdir()) == []
 
 
+def test_empty_upload_with_matching_sha_is_audio_file_empty(runtime, temp_dir, fake_storage, monkeypatch):
+    generator_calls = []
+    monkeypatch.setattr(runtime, 'audio_generator', lambda: generator_calls.append(True))
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, content=b'')
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind.INVALID_AUDIO, 'audio_file_empty')
+    assert generator_calls == []
+    assert fake_storage.calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_empty_upload_with_wrong_sha_stays_sha_mismatch(runtime, temp_dir, fake_storage):
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, sha='0' * 64, upload=io.BytesIO(b''))
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind.SOURCE_SHA_MISMATCH,
+                                                        'source_sha256_mismatch')
+    assert fake_storage.calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
 @pytest.mark.parametrize('content', [
     mp3_stream(20, vbr=False, id3_bytes=512),  # ID3v2
     mp3_stream(20, vbr=False) + b'TAG' + bytes(125),  # ID3v1

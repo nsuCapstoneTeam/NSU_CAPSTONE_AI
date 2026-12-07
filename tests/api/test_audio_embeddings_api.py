@@ -136,6 +136,41 @@ def test_non_multipart_request_is_400():
     assert service.calls == []
 
 
+_PART = b'Content-Disposition: form-data; name="audioRevision"\r\n\r\n7\r\n'
+
+
+@pytest.mark.parametrize('content_type,body', [
+    # 선언한 boundary와 본문의 boundary가 다르다.
+    ('multipart/form-data; boundary=b', b'--x\r\n' + _PART + b'--x--\r\n'),
+    # part header에 ':'가 없다.
+    ('multipart/form-data; boundary=b', b'--b\r\nContent-Disposition form-data\r\n\r\n7\r\n--b--\r\n'),
+    # boundary 파라미터가 없다.
+    ('multipart/form-data', b'--b\r\n' + _PART + b'--b--\r\n'),
+    # part header 이름에 제어문자가 있다.
+    ('multipart/form-data; boundary=b',
+     b'--b\r\nContent-\x01Disposition: form-data; name="audioRevision"\r\n\r\n7\r\n--b--\r\n'),
+])
+def test_broken_multipart_is_400(content_type, body):
+    service = FakeService()
+    response = client(make_app(service)).put(PATH, content=body, headers={'content-type': content_type})
+    assert_error(response, 400, 'INVALID_AUDIO_REQUEST', False)
+    assert service.calls == []
+
+
+def test_multipart_parser_error_from_form_is_400(monkeypatch):
+    # 오래된 Starlette는 python-multipart의 파서 오류를 그대로 올릴 수 있다. route가 400으로 바꾸는지 본다.
+    from python_multipart.exceptions import FormParserError
+    from starlette.requests import Request
+
+    async def raise_parser_error():
+        raise FormParserError('broken multipart')
+
+    monkeypatch.setattr(Request, 'form', lambda self, **kwargs: raise_parser_error())
+    service = FakeService()
+    assert_error(put(make_app(service)), 400, 'INVALID_AUDIO_REQUEST', False)
+    assert service.calls == []
+
+
 def test_duplicate_file_part_is_400():
     service = FakeService()
     response = client(make_app(service)).put(PATH, data={'audioRevision': '7', 'sourceSha256': SHA}, files=[
@@ -247,6 +282,14 @@ def test_real_service_rejects_non_mp3_before_decode(real_service, content):
     service, temp_dir = real_service
     response = put(make_app(service), content=content, sha=hashlib.sha256(content).hexdigest())
     assert_error(response, 422, 'INVALID_AUDIO_INPUT', False, reason='unsupported_format')
+    assert RecordingStorage.calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_real_service_empty_upload_is_audio_file_empty(real_service):
+    service, temp_dir = real_service
+    response = put(make_app(service), content=b'', sha=hashlib.sha256(b'').hexdigest())
+    assert_error(response, 422, 'INVALID_AUDIO_INPUT', False, reason='audio_file_empty')
     assert RecordingStorage.calls == []
     assert list(temp_dir.iterdir()) == []
 
