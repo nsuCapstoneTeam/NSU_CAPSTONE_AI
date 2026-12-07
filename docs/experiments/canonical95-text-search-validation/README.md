@@ -44,6 +44,7 @@ HTTP 시간도 아니고 운영 성능도 아니다.
 - **문장 파일:** [canonical95.json](canonical95.json)
   - 95행, sha256 `8a0cc0a68a6abfd9feb4a161dcb571e6facf9c0a90430aed5e09e02f54377ecd`(Main 기준값과 일치 확인)
   - Main이 확정한 파일을 그대로 복사했다. 새 문구는 만들지 않았다.
+  - 위 sha256은 실행에 쓴 원본(CRLF)의 값이다. 저장소 `.gitattributes`(`eol=lf`) 때문에 commit된 사본은 줄바꿈만 LF로 바뀌었고, sha256은 `9452efd21052c224f8937d51e2d8e7f82fd2addb1cf0fa42098bdb8f21826bb6`이다. 두 파일을 JSON으로 읽으면 95행이 같다.
 - **출처:** NSU_CAPSTONE origin/main `317095a`의 `KeyphraseVocabulary.sentence(new MusicConditions(...))`
   - Main이 실제 Java 열거 결과와 Python 재현 목록이 95개 모두 같다고 확인했다.
 - **시연 범위**
@@ -125,5 +126,5 @@ ModelRuntime READY
 
 | 파일 | 내용 |
 | --- | --- |
-| `canonical95.json` | 입력 문장 95개 (Main 확정본 복사) |
+| `canonical95.json` | 입력 문장 95개 (Main 확정본 복사, LF 사본 sha256 `9452efd2…26bb6`) |
 | `results.json` | 문장별 결과, 요약, Audio 입력 identity (sha256 `90ca4ac07d30c903d7a6525c5e6ca3c3b33bf7e29675b4095893582989ccfcb7`) |
