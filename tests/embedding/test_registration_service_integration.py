@@ -19,6 +19,7 @@ from app.repository.audio_lifecycle_repository import AudioLifecycleRepository
 from app.repository.audio_processing_repository import AudioProcessingRepository
 from app.repository.embedding_repository import prepare_embedding
 from tests.helpers.model_runtime import runtime_settings
+from tests.helpers.mp3_frames import mp3_stream
 from test_audio_identity_migrations import migration_database  # noqa: F401
 from test_embedding_storage import make_result
 
@@ -26,6 +27,9 @@ pytestmark = pytest.mark.skipif(os.environ.get('RUN_IDENTITY_MIGRATION_TESTS') !
                                 reason='Explicit isolated migration database opt-in required')
 
 MUSIC_ID = '01936f3e-8b2a-7c4d-9e5f-0123456789ab'
+# 허용 형식 사전 검사를 통과하는 서로 다른 synthetic MP3 프레임 열(생성기는 fake라 decode하지 않는다).
+AUDIO_A = mp3_stream(20, vbr=False)
+AUDIO_B = mp3_stream(21, vbr=False)
 
 
 class SyntheticGenerator:
@@ -72,8 +76,8 @@ def register(service, content, revision=1):
 
 def test_create_then_reuse_without_paths_in_database(setup):
     service, generator, temp_dir = setup
-    first = register(service, b'audio-a')
-    second = register(service, b'audio-a')
+    first = register(service, AUDIO_A)
+    second = register(service, AUDIO_A)
     assert first.outcome is RegistrationOutcome.CREATED
     assert second.outcome is RegistrationOutcome.REUSED
     assert second.saved.id == first.saved.id
@@ -91,20 +95,20 @@ def test_create_then_reuse_without_paths_in_database(setup):
 
 def test_same_revision_with_different_source_conflicts(setup):
     service, _, temp_dir = setup
-    register(service, b'audio-a')
+    register(service, AUDIO_A)
     with pytest.raises(RegistrationRejected) as caught:
-        register(service, b'audio-b')
+        register(service, AUDIO_B)
     assert caught.value.kind is RegistrationFailureKind.REVISION_SOURCE_CONFLICT
-    assert register(service, b'audio-b', revision=2).outcome is RegistrationOutcome.CREATED
+    assert register(service, AUDIO_B, revision=2).outcome is RegistrationOutcome.CREATED
     assert list(temp_dir.iterdir()) == []
 
 
 def test_deleted_revision_cannot_be_registered_again(setup):
     service, generator, temp_dir = setup
-    register(service, b'audio-a')
+    register(service, AUDIO_A)
     with connect_database() as connection:
         AudioLifecycleRepository().delete_through(connection, MUSIC_ID, 1)
-    for content in (b'audio-a', b'audio-b'):
+    for content in (AUDIO_A, AUDIO_B):
         with pytest.raises(RegistrationRejected) as caught:
             register(service, content)
         assert caught.value.kind is RegistrationFailureKind.DELETED
@@ -116,7 +120,7 @@ def test_input_rejection_is_recorded_as_failed_input(setup):
     service, generator, temp_dir = setup
     generator.error = AudioEmbeddingError('audio_duration_below_minimum', '/secret/upload')
     with pytest.raises(RegistrationRejected) as caught:
-        register(service, b'short-audio')
+        register(service, AUDIO_B)
     assert caught.value.kind is RegistrationFailureKind.INVALID_AUDIO
     assert caught.value.reason == 'audio_duration_below_minimum'
     with connect_database() as connection:
@@ -173,16 +177,17 @@ def encode_vbr_mp3_without_xing(tmp_path):
     return path.read_bytes()
 
 
-def test_unrecognised_format_from_real_decoder_is_invalid_audio(real_decoder):
+def test_unrecognised_format_is_rejected_before_real_decoder(real_decoder):
+    """MP3 프레임이 없는 입력은 decoder(libsndfile code 1)까지 가지 않고 허용 형식 검사에서 거절된다(019 1-1).
+
+    decoder의 code 1 → audio_format_not_recognised 분류는 단위 테스트가 계속 검증한다.
+    """
     service, temp_dir = real_decoder
     with pytest.raises(RegistrationRejected) as caught:
         register(service, b'not an audio file' * 100)
     assert (caught.value.kind, caught.value.reason) == (
-        RegistrationFailureKind.INVALID_AUDIO, 'audio_format_not_recognised')
-    # libsndfile 공개 code로 입증된 입력 오류는 최초 기록부터 input이고 세부 사유를 남긴다.
-    assert attempt_failure(1) == ('failed', 'input', 'audio_format_not_recognised')
-    status = status_of()
-    assert (status.failure_kind, status.failure_reason) == ('input', 'audio_format_not_recognised')
+        RegistrationFailureKind.INVALID_AUDIO, 'audio_format_not_allowed')
+    assert attempts_of() == []
     assert list(temp_dir.iterdir()) == []
 
 
@@ -293,29 +298,39 @@ def _wav_header(format_tag=1, channels=1):
             + b'data' + struct.pack('<I', 500) + b'\x01' * 500)
 
 
-# 손상 파일의 실제 libsndfile 번호와 그 결과를 그대로 기록한다. 공개 code 1/3/4만 입력 오류로 입증된다.
-@pytest.mark.parametrize('name,make_content,kind,attempt_kind', [
-    ('arbitrary_bytes(code 1)', lambda mp3: b'not an audio file' * 100, 'INVALID_AUDIO', 'input'),
-    ('aac_in_mp4(code 1)', None, 'INVALID_AUDIO', 'input'),
-    ('mp3_truncated_header(code 7)', lambda mp3: mp3[:200], 'DECODE_UNDETERMINED', 'transient'),
-    ('mp3_zeroed_after_5000_bytes(code 29)', lambda mp3: mp3[:5000] + b'\0' * (len(mp3) - 5000),
-     'DECODE_UNDETERMINED', 'transient'),
-    ('wav_unknown_format_tag(code 64)', lambda mp3: _wav_header(format_tag=0x1234), 'DECODE_UNDETERMINED', 'transient'),
-    ('wav_zero_channels(code 32)', lambda mp3: _wav_header(channels=0), 'DECODE_UNDETERMINED', 'transient'),
-    ('ogg_magic_with_garbage(code 18)', lambda mp3: b'OggS' + bytes(range(256)) * 8, 'DECODE_UNDETERMINED', 'transient'),
+# 허용 형식(MPEG Layer III 프레임 열)이 아닌 입력은 019 1-1에 따라 decode 전에 거절하고 attempt를 남기지 않는다.
+@pytest.mark.parametrize('name,make_content', [
+    ('arbitrary_bytes', lambda mp3: b'not an audio file' * 100),
+    ('aac_in_mp4', None),
+    ('mp3_truncated_header', lambda mp3: mp3[:200]),  # 연속 프레임 2개가 들어갈 수 없는 길이
+    ('wav_unknown_format_tag', lambda mp3: _wav_header(format_tag=0x1234)),
+    ('wav_zero_channels', lambda mp3: _wav_header(channels=0)),
+    ('ogg_magic_with_garbage', lambda mp3: b'OggS' + bytes(range(256)) * 8),
 ])
-def test_corrupt_files_record_actual_decoder_result(real_decoder, tmp_path, name, make_content, kind, attempt_kind):
+def test_non_mp3_files_are_rejected_before_decode(real_decoder, tmp_path, name, make_content):
     service, temp_dir = real_decoder
     content = encode_aac_m4a(tmp_path) if make_content is None else make_content(
         encode_mp3(tmp_path, 58, '-b:a', '128k'))
     with pytest.raises(RegistrationRejected) as caught:
         register(service, content)
-    assert caught.value.kind is RegistrationFailureKind(kind), name
-    expected_reason = 'audio_format_not_recognised' if attempt_kind == 'input' else DECODE
-    assert caught.value.reason == expected_reason
-    assert attempts_of() == [('failed', attempt_kind, expected_reason)]
+    assert (caught.value.kind, caught.value.reason) == (
+        RegistrationFailureKind.INVALID_AUDIO, 'audio_format_not_allowed'), name
+    assert attempts_of() == []
+    assert embedding_count() == 0
+    assert list(temp_dir.iterdir()) == []
+
+
+# MP3 프레임 열이지만 손상된 파일은 실제 libsndfile 번호와 그 결과를 그대로 기록한다.
+def test_corrupt_mp3_records_actual_decoder_result(real_decoder, tmp_path):
+    service, temp_dir = real_decoder
+    mp3 = encode_mp3(tmp_path, 58, '-b:a', '128k')
+    content = mp3[:5000] + b'\0' * (len(mp3) - 5000)  # libsndfile code 29
+    with pytest.raises(RegistrationRejected) as caught:
+        register(service, content)
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind.DECODE_UNDETERMINED, DECODE)
+    assert attempts_of() == [('failed', 'transient', DECODE)]
     status = status_of()
-    assert (status.failure_kind, status.failure_reason) == (attempt_kind, expected_reason)
+    assert (status.failure_kind, status.failure_reason) == ('transient', DECODE)
     assert embedding_count() == 0
     assert list(temp_dir.iterdir()) == []
 
@@ -337,10 +352,10 @@ def test_retry_after_failure_creates_embedding(setup):
     service, generator, temp_dir = setup
     generator.error = RuntimeError('temporary failure')
     with pytest.raises(RegistrationRejected):
-        register(service, b'audio-a')
+        register(service, AUDIO_A)
     assert embedding_count() == 0
     generator.error = None
-    assert register(service, b'audio-a').outcome is RegistrationOutcome.CREATED
+    assert register(service, AUDIO_A).outcome is RegistrationOutcome.CREATED
     assert attempts_of() == [('failed', 'transient', 'audio_generation_failed'), ('ready', None, None)]
     status = status_of()
     assert (status.state, status.failure_kind, status.failure_reason) == ('ready', None, None)
@@ -374,7 +389,7 @@ def test_failure_after_stale_takeover_keeps_new_owner(setup):
 
 def test_late_completion_after_takeover_is_processing(setup):
     service, generator, temp_dir = setup
-    content = b'audio-a'
+    content = AUDIO_A
     generator.hook = lambda: take_over_current_attempt(content)
     with pytest.raises(RegistrationRejected) as caught:
         register(service, content)
