@@ -1,0 +1,4199 @@
+{
+  "scope": "technical validation only; musical fit and mapping quality are not evaluated",
+  "commit": "e8fd629df775b82f87efa40518075f75c963c155",
+  "image": "nsu-capstone-ai:dev sha256:b39ae3956a28e7e8c84a013be0c35298e4dd950ae3608e9493b2dac866b15bda",
+  "input": {
+    "path_name": "canonical95.json",
+    "sha256": "8a0cc0a68a6abfd9feb4a161dcb571e6facf9c0a90430aed5e09e02f54377ecd",
+    "rows": 95
+  },
+  "expected_text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+  "environment": {
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "AI_TORCH_NUM_THREADS": "2"
+  },
+  "model_ready_seconds": 22.67807243900006,
+  "audio": {
+    "files": 30,
+    "copies": 4,
+    "candidates": 120,
+    "audio_generation_profiles": [
+      "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+    ],
+    "generation_seconds": {
+      "n": 30,
+      "min": 1.292896335000023,
+      "p50": 1.4121156814999836,
+      "p95": 1.5489956800000755,
+      "max": 1.6301102920000403
+    },
+    "inputs": [
+      {
+        "file": "cal-ccmixter-aussensiter-guitars-bass-a-minor.wav",
+        "file_sha256": "75279a90c9a97f7a395f3a08fe032e883d379d60a957e75360bc5a695d87ffb2",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-ccmixter-mark-neumann-summer-trip.wav",
+        "file_sha256": "1789fa726b2c8e2821701e27cb21a863625f551e2bd5278c47a68a63f0d1148c",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-ccmixter-orrisroot-alice-in-the-city.wav",
+        "file_sha256": "f2cdd803c7439274088a4d74b210fc9efde29ab049bc0be8c56d9ba52a617f7e",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-ccmixter-pitx-long-winter.wav",
+        "file_sha256": "c5fef2cef1db52141de65ac482c511761dec364417ebc499a624f21ef1aefd52",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-ccmixter-robbero-summer-house.wav",
+        "file_sha256": "c3fccebb1105bfd52baf0d52cd033360436449e3cb8b6970ccc0eb0add462d4f",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-ccmixter-unreal-dm-free-music-and-free-beer.wav",
+        "file_sha256": "650f34f0e6affc666deb7bb784365390c6790b256b6379728f71b3ab120d9189",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-alexander-countdown.wav",
+        "file_sha256": "ff10b5538b3db190efe9355a34bf97e7d286f4ed4005d51189c75440ddfbda13",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-alexander-jolly-good-captain.wav",
+        "file_sha256": "ccff90cb30fb1a878cea188aac2c081757e50ccc60c0a5d3f2fc3d243f629a9b",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-audionautix-intense-suspense.wav",
+        "file_sha256": "eb6f8d8871d6b0a2a84ac311cd152385517b8504aeae9c8d5526a5af8893da25",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-dj-striden-level-three.wav",
+        "file_sha256": "7c3cea0ab0fca6694f9e14c413a5f73352ec717e3aea556c6b7700f89d866839",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-frank-schroeter-1984.wav",
+        "file_sha256": "f298e89e5ae132fc6946972d43f2bfcb52c4f5225324df135a35934958275ed7",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-frank-schroeter-medieval-dream.wav",
+        "file_sha256": "1c01fa0fa34896fa929d8185972ca2fc174b1c784b4bfbdb30185553a8bab6f4",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-jason-shaw-autumn-sunset.wav",
+        "file_sha256": "4323c4906bdb9f626708b4bcd0cd56e25f839507e9f533adfa9e33241172c29e",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-luca-fraula-darkness.wav",
+        "file_sha256": "19b9060196397c165dfac0e2fb72809d745e509250d17f365e8dbf81a613505e",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-migfus20-background-music.wav",
+        "file_sha256": "4aa2a3e1b7d0d2a177057bbf9ef77906e2626e5fdd53ff9b7303a2154a15916b",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-musiclfiles-march-final-battle.wav",
+        "file_sha256": "8119a4a473524140cb01c50f86efa44e44856ae9b9ac39c6b99b573ccb087814",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-musiclfiles-warm-sunset.wav",
+        "file_sha256": "e0a5aee9960fa73b8409f122d398bb8ddb627891721a405f13efd434b805599e",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-paul-de-bra-vivaldi-spring.wav",
+        "file_sha256": "44bb31b038314ff626ba86c4b9014f3b98bdd8fd36a2b8ef1deee924173d5b86",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-phat-sounds-slipping-into-madness.wav",
+        "file_sha256": "3793434454415dc0661e36cd903b1fc910c5ad1c4a4e72db89400a9f63fa90b9",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-rafael-krux-epic-trailer.wav",
+        "file_sha256": "683b5cc45623d01c3d7d9e822efccadf34b0c467d53bbbfd22456743d434e840",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-rafael-krux-lights-creepy-ambient-suspense.wav",
+        "file_sha256": "51b2a56c4bd7e9588b3a6dba7244ff963e4ceb0a87db64dfc704dd7b48a63c0e",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-sascha-ende-i-feel-it.wav",
+        "file_sha256": "ced1d31af982f86696f7a827950696b20be508fe3b82de601d262fce1e3bfb9f",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-sascha-ende-the-big-adventure.wav",
+        "file_sha256": "064978326fb8d4fe6024b82d401227826d1bae14ba5ec9a178c14c2c7e74d74c",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-scott-buckley-aurora.wav",
+        "file_sha256": "b821d7eb15ed22e912943f9033023ddc61538177efff51e8f9b21cc030be986a",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-scott-buckley-eyes-in-the-void.wav",
+        "file_sha256": "9ddf6c5487f1be92e0505187e1ab2e3d563b232909a6b2c91dcdbe922e371e05",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-thomasbrunkard-broken-hands-improvisation.wav",
+        "file_sha256": "8061f34261b531933a7cc90e1c37be66ad167837d8b3d6a9b8b3446954f92058",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-zero-project-missing.wav",
+        "file_sha256": "93ab4e6a8933176353a2cf8406a4a719996b80fcc6efe251342d0b121d9cf653",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-commons-zero-project-moon-waltz.wav",
+        "file_sha256": "52e32a0b7c1e2110379cba3f87cc757e823f9f033e076bcc5070ddd4fd7c3e7c",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-incompetech-lasting-hope.wav",
+        "file_sha256": "f288ea12d7acd4e0551dd1b72ade5a1f1d8afdf7dfae50ce939204638d1aabbc",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      },
+      {
+        "file": "cal-incompetech-mandeville.wav",
+        "file_sha256": "77d253cac27e8d0fb83ee6f7e319d99e286c6ed263fbb061229f55a4a1a78e65",
+        "generation_profile_sha256": "d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216"
+      }
+    ]
+  },
+  "summary": {
+    "pass": 95,
+    "fail": 0,
+    "token_count": {
+      "n": 95,
+      "min": 4,
+      "p50": 9,
+      "p95": 12,
+      "max": 14
+    },
+    "l2_norm": {
+      "n": 95,
+      "min": 32.10508642062248,
+      "p50": 32.738373447178766,
+      "p95": 33.14040533822581,
+      "max": 33.41966759435897
+    },
+    "text_profiles": [
+      "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea"
+    ],
+    "timing_seconds": {
+      "text_generation": {
+        "n": 95,
+        "min": 0.08893569400004253,
+        "p50": 0.10371331700002884,
+        "p95": 0.13530575699996916,
+        "max": 0.4290626009999414
+      },
+      "after_text_db_and_checks": {
+        "n": 95,
+        "min": 0.02023272700000689,
+        "p50": 0.023042208999981995,
+        "p95": 0.03024400499998592,
+        "max": 0.03179091500010145
+      },
+      "total": {
+        "n": 95,
+        "min": 0.10981151199996475,
+        "p50": 0.12784154400003445,
+        "p95": 0.16133126800002628,
+        "max": 0.4515891629999942
+      }
+    },
+    "process_max_rss_mib": 1787.12109375
+  },
+  "rows": [
+    {
+      "text": "music for a wedding",
+      "ascii": true,
+      "characters": 19,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.4290626009999414,
+        "after_text_db_and_checks": 0.022526562000052763,
+        "total": 0.4515891629999942
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.34181577937688,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.22383903380401582
+      },
+      "last_raw_cosine": 0.10535338171390563,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "music for a concert",
+      "ascii": true,
+      "characters": 19,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.08998842799996964,
+        "after_text_db_and_checks": 0.02107852799997545,
+        "total": 0.1110669559999451
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.41966759435897,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000007",
+        "raw_cosine": 0.25611277401041
+      },
+      "last_raw_cosine": 0.09516875787304546,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "music for a small cafe performance",
+      "ascii": true,
+      "characters": 34,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09464311099998213,
+        "after_text_db_and_checks": 0.021539068000038242,
+        "total": 0.11618217900002037
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.30073540804362,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.354898359212096
+      },
+      "last_raw_cosine": 0.07425549729519443,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz music",
+      "ascii": true,
+      "characters": 10,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09549397599994336,
+        "after_text_db_and_checks": 0.021926846000042133,
+        "total": 0.11742082199998549
+      },
+      "token_count": 5,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.755126253341466,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001d",
+        "raw_cosine": 0.3399257709520155
+      },
+      "last_raw_cosine": 0.12782996232605248,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz music for a wedding",
+      "ascii": true,
+      "characters": 24,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11928038399992147,
+        "after_text_db_and_checks": 0.021184895000146753,
+        "total": 0.14046527900006822
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.13223833695024,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000b",
+        "raw_cosine": 0.20802839473263035
+      },
+      "last_raw_cosine": 0.09193032892318032,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz music for a concert",
+      "ascii": true,
+      "characters": 24,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09422533199995087,
+        "after_text_db_and_checks": 0.02056095600005392,
+        "total": 0.11478628800000479
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.11140191729188,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.20160767351428865
+      },
+      "last_raw_cosine": 0.09099370019972264,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz music for a small cafe performance",
+      "ascii": true,
+      "characters": 39,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09486690699998235,
+        "after_text_db_and_checks": 0.021337208999966606,
+        "total": 0.11620411599994895
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.209162497752345,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001d",
+        "raw_cosine": 0.38788826223256445
+      },
+      "last_raw_cosine": 0.12136391034957794,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "classical music",
+      "ascii": true,
+      "characters": 15,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10092558700000609,
+        "after_text_db_and_checks": 0.021086965999984386,
+        "total": 0.12201255299999048
+      },
+      "token_count": 5,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.900705159824575,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000006",
+        "raw_cosine": 0.27108895272549216
+      },
+      "last_raw_cosine": 0.09660848030695757,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "classical music for a wedding",
+      "ascii": true,
+      "characters": 29,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09836290900000222,
+        "after_text_db_and_checks": 0.021901859999957196,
+        "total": 0.12026476899995941
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.16012059109614,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.24960460363389403
+      },
+      "last_raw_cosine": 0.06341999841442236,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "classical music for a concert",
+      "ascii": true,
+      "characters": 29,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.08893569400004253,
+        "after_text_db_and_checks": 0.02087581799992222,
+        "total": 0.10981151199996475
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.03211720984437,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.2612790332356639
+      },
+      "last_raw_cosine": 0.040776768876950475,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 44,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.13545950699995046,
+        "after_text_db_and_checks": 0.020723058000044148,
+        "total": 0.1561825649999946
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.41556773724457,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3837818302533953
+      },
+      "last_raw_cosine": 0.10922230438214087,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz or classical music",
+      "ascii": true,
+      "characters": 23,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.0935182519999671,
+        "after_text_db_and_checks": 0.020342798000001494,
+        "total": 0.1138610499999686
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.75291158073074,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000006",
+        "raw_cosine": 0.22998380341546354
+      },
+      "last_raw_cosine": 0.08013998677860867,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz or classical music for a wedding",
+      "ascii": true,
+      "characters": 37,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11760693500002617,
+        "after_text_db_and_checks": 0.021157239999979538,
+        "total": 0.1387641750000057
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.93696628369643,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.22710582554091485
+      },
+      "last_raw_cosine": 0.06371250979202525,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz or classical music for a concert",
+      "ascii": true,
+      "characters": 37,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09185567400004402,
+        "after_text_db_and_checks": 0.02074874599998111,
+        "total": 0.11260442000002513
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.82726303290938,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.24411418397183915
+      },
+      "last_raw_cosine": 0.05548932596248135,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "jazz or classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 52,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.0930924409999534,
+        "after_text_db_and_checks": 0.020616620000055264,
+        "total": 0.11370906100000866
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.14118425651971,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.4172823754775865
+      },
+      "last_raw_cosine": 0.12949429015305303,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental music",
+      "ascii": true,
+      "characters": 18,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.08975968100003229,
+        "after_text_db_and_checks": 0.020376891999944746,
+        "total": 0.11013657299997703
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.45497393269833,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.37242098001169177
+      },
+      "last_raw_cosine": 0.19560935700192084,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental music for a wedding",
+      "ascii": true,
+      "characters": 32,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09529286700001194,
+        "after_text_db_and_checks": 0.020597656999939318,
+        "total": 0.11589052399995126
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.948819642661284,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.31273261167995214
+      },
+      "last_raw_cosine": 0.14747348817837935,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental music for a concert",
+      "ascii": true,
+      "characters": 32,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09546331199999258,
+        "after_text_db_and_checks": 0.0207313849999764,
+        "total": 0.11619469699996898
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.91798609189176,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000016",
+        "raw_cosine": 0.357359342580694
+      },
+      "last_raw_cosine": 0.12525737954029692,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental music for a small cafe performance",
+      "ascii": true,
+      "characters": 47,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.12117806300000211,
+        "after_text_db_and_checks": 0.021796408000000156,
+        "total": 0.14297447100000227
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.195971337160984,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.5162609557868117
+      },
+      "last_raw_cosine": 0.18501484856199313,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz music",
+      "ascii": true,
+      "characters": 23,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10844645199995284,
+        "after_text_db_and_checks": 0.020531590000018696,
+        "total": 0.12897804199997154
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.31354552136521,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.35285943270426134
+      },
+      "last_raw_cosine": 0.16183603271702773,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz music for a wedding",
+      "ascii": true,
+      "characters": 37,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09835169400002997,
+        "after_text_db_and_checks": 0.020679147000009834,
+        "total": 0.1190308410000398
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.78257961862587,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.3016354489529032
+      },
+      "last_raw_cosine": 0.10987849890402868,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz music for a concert",
+      "ascii": true,
+      "characters": 37,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11199057399994672,
+        "after_text_db_and_checks": 0.023042208999981995,
+        "total": 0.1350327829999287
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.77538878115713,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.2909926419975931
+      },
+      "last_raw_cosine": 0.11821101954700486,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz music for a small cafe performance",
+      "ascii": true,
+      "characters": 52,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.125023533999979,
+        "after_text_db_and_checks": 0.02023272700000689,
+        "total": 0.1452562609999859
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.15359879907568,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.4256639715997663
+      },
+      "last_raw_cosine": 0.10914484559287696,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental classical music",
+      "ascii": true,
+      "characters": 28,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09107761699999628,
+        "after_text_db_and_checks": 0.02129109600002721,
+        "total": 0.11236871300002349
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.2463425519029,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000016",
+        "raw_cosine": 0.35949929229045485
+      },
+      "last_raw_cosine": 0.1402030346133224,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental classical music for a wedding",
+      "ascii": true,
+      "characters": 42,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09334636399989904,
+        "after_text_db_and_checks": 0.020510583000145743,
+        "total": 0.11385694700004478
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.692821004552,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.3188154499354624
+      },
+      "last_raw_cosine": 0.0894840513084939,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental classical music for a concert",
+      "ascii": true,
+      "characters": 42,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10863632300004156,
+        "after_text_db_and_checks": 0.03160596399993665,
+        "total": 0.1402422869999782
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.60186156123055,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.34115127958549274
+      },
+      "last_raw_cosine": 0.07165042980469627,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 57,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09280239800000345,
+        "after_text_db_and_checks": 0.022238684999933866,
+        "total": 0.11504108299993732
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.10508642062248,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.4933498878770384
+      },
+      "last_raw_cosine": 0.1698425917350208,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz or classical music",
+      "ascii": true,
+      "characters": 36,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.13530575699996916,
+        "after_text_db_and_checks": 0.021823833000098602,
+        "total": 0.15712959000006776
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.62845287811593,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.2775732715612703
+      },
+      "last_raw_cosine": 0.10854412864189789,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz or classical music for a wedding",
+      "ascii": true,
+      "characters": 50,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09624321300009342,
+        "after_text_db_and_checks": 0.02422346799994557,
+        "total": 0.12046668100003899
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.719339026232745,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.28481475488700303
+      },
+      "last_raw_cosine": 0.09708517021347607,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz or classical music for a concert",
+      "ascii": true,
+      "characters": 50,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10025109699995483,
+        "after_text_db_and_checks": 0.02267983300009746,
+        "total": 0.12293093000005229
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.70968824468031,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.25919078453322864
+      },
+      "last_raw_cosine": 0.10119617994359564,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "instrumental jazz or classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 65,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10892592799996237,
+        "after_text_db_and_checks": 0.022873356999980388,
+        "total": 0.13179928499994276
+      },
+      "token_count": 14,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.14475987581008,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.4459627572821363
+      },
+      "last_raw_cosine": 0.14967365371128638,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": null,
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm music",
+      "ascii": true,
+      "characters": 10,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10924217599995245,
+        "after_text_db_and_checks": 0.022975932000122157,
+        "total": 0.1322181080000746
+      },
+      "token_count": 5,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.62368717756937,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.392654089688259
+      },
+      "last_raw_cosine": 0.15549928808237234,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm music for a wedding",
+      "ascii": true,
+      "characters": 24,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09502974399993036,
+        "after_text_db_and_checks": 0.022924357000079,
+        "total": 0.11795410100000936
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.093703722088385,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.32015376996403555
+      },
+      "last_raw_cosine": 0.11349723276153956,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm music for a concert",
+      "ascii": true,
+      "characters": 24,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10564668500001062,
+        "after_text_db_and_checks": 0.023137926000003972,
+        "total": 0.1287846110000146
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.03101743897487,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3423223020115653
+      },
+      "last_raw_cosine": 0.11582710828408804,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm music for a small cafe performance",
+      "ascii": true,
+      "characters": 39,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.12331199999994169,
+        "after_text_db_and_checks": 0.024035144000094988,
+        "total": 0.14734714400003668
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.15971950903757,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.44820678527755486
+      },
+      "last_raw_cosine": 0.09841429331912477,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz music",
+      "ascii": true,
+      "characters": 15,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11083106499995665,
+        "after_text_db_and_checks": 0.022329255000045123,
+        "total": 0.13316032000000178
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.579812812354895,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3645409972151583
+      },
+      "last_raw_cosine": 0.13079059712449292,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz music for a wedding",
+      "ascii": true,
+      "characters": 29,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.0934412249999923,
+        "after_text_db_and_checks": 0.02332020000005741,
+        "total": 0.11676142500004971
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.04486499944367,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.2888283904798713
+      },
+      "last_raw_cosine": 0.08741791135242949,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz music for a concert",
+      "ascii": true,
+      "characters": 29,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10766238100006831,
+        "after_text_db_and_checks": 0.022715528999924572,
+        "total": 0.13037790999999288
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.021741118913404,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.29403981186975503
+      },
+      "last_raw_cosine": 0.10664629502645528,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz music for a small cafe performance",
+      "ascii": true,
+      "characters": 44,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10736489999999321,
+        "after_text_db_and_checks": 0.02205579300004956,
+        "total": 0.12942069300004277
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.1415359981459,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.45320391950696326
+      },
+      "last_raw_cosine": 0.10560559022450178,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm classical music",
+      "ascii": true,
+      "characters": 20,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09920458299995971,
+        "after_text_db_and_checks": 0.02302771000006487,
+        "total": 0.12223229300002458
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.33800439246302,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.39181744021583387
+      },
+      "last_raw_cosine": 0.11495923080164261,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm classical music for a wedding",
+      "ascii": true,
+      "characters": 34,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09517812899991895,
+        "after_text_db_and_checks": 0.02336548300013419,
+        "total": 0.11854361200005314
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.82745368709613,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.33563793736015224
+      },
+      "last_raw_cosine": 0.09878436978958738,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm classical music for a concert",
+      "ascii": true,
+      "characters": 34,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10449480199997652,
+        "after_text_db_and_checks": 0.02229904399996485,
+        "total": 0.12679384599994137
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.72203687238333,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.35017090911457127
+      },
+      "last_raw_cosine": 0.0966104776074389,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 49,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09477819300002466,
+        "after_text_db_and_checks": 0.03024400499998592,
+        "total": 0.12502219800001058
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.154473769277516,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.47875074651568617
+      },
+      "last_raw_cosine": 0.10310916400932135,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz or classical music",
+      "ascii": true,
+      "characters": 28,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10231735600007141,
+        "after_text_db_and_checks": 0.02297455899997658,
+        "total": 0.125291915000048
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.72431238112781,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.300126754738405
+      },
+      "last_raw_cosine": 0.08923133067964084,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz or classical music for a wedding",
+      "ascii": true,
+      "characters": 42,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09466998599998533,
+        "after_text_db_and_checks": 0.02292525799998657,
+        "total": 0.1175952439999719
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.933071496588,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.29479578320053335
+      },
+      "last_raw_cosine": 0.08781182395854248,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz or classical music for a concert",
+      "ascii": true,
+      "characters": 42,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10912343300003613,
+        "after_text_db_and_checks": 0.02272627399997873,
+        "total": 0.13184970700001486
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.88527505820227,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.2903051150440916
+      },
+      "last_raw_cosine": 0.08668129961426163,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm jazz or classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 57,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09413710400008313,
+        "after_text_db_and_checks": 0.023459206999859816,
+        "total": 0.11759631099994294
+      },
+      "token_count": 13,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.15033305715393,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.455788358260405
+      },
+      "last_raw_cosine": 0.10471066412305008,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental music",
+      "ascii": true,
+      "characters": 23,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10371331700002884,
+        "after_text_db_and_checks": 0.022225492999950802,
+        "total": 0.12593880999997964
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.48679917152944,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.46988875948988973
+      },
+      "last_raw_cosine": 0.19630197156082674,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental music for a wedding",
+      "ascii": true,
+      "characters": 37,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10331557900008193,
+        "after_text_db_and_checks": 0.02263687699996808,
+        "total": 0.12595245600005
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.02734627538524,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3780551821792608
+      },
+      "last_raw_cosine": 0.15712062482164357,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental music for a concert",
+      "ascii": true,
+      "characters": 37,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.12836881800001265,
+        "after_text_db_and_checks": 0.02214223700002549,
+        "total": 0.15051105500003814
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.980868892883144,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.4147038144686259
+      },
+      "last_raw_cosine": 0.16129001904946638,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental music for a small cafe performance",
+      "ascii": true,
+      "characters": 52,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.0934992100000045,
+        "after_text_db_and_checks": 0.022961468999938006,
+        "total": 0.1164606789999425
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.24774674564505,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.531062049971692
+      },
+      "last_raw_cosine": 0.14181354172341265,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz music",
+      "ascii": true,
+      "characters": 28,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09491777699997783,
+        "after_text_db_and_checks": 0.02362730000004376,
+        "total": 0.11854507700002159
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.40960238368002,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.429812310958801
+      },
+      "last_raw_cosine": 0.1537892166336854,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz music for a wedding",
+      "ascii": true,
+      "characters": 42,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09402096100006929,
+        "after_text_db_and_checks": 0.023274168999932954,
+        "total": 0.11729513000000225
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.9552263449133,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3502404667825987
+      },
+      "last_raw_cosine": 0.13291329679133812,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz music for a concert",
+      "ascii": true,
+      "characters": 42,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09488984200004325,
+        "after_text_db_and_checks": 0.02236981099986224,
+        "total": 0.11725965299990548
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.93312026394209,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.35570222448110744
+      },
+      "last_raw_cosine": 0.13971463425650965,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz music for a small cafe performance",
+      "ascii": true,
+      "characters": 57,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.0960862700000007,
+        "after_text_db_and_checks": 0.022615564000034283,
+        "total": 0.11870183400003498
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.219221569804645,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.49406910037835594
+      },
+      "last_raw_cosine": 0.1281681518889355,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental classical music",
+      "ascii": true,
+      "characters": 33,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10151656000005005,
+        "after_text_db_and_checks": 0.02195781199998237,
+        "total": 0.12347437200003242
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.314672677680825,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.42936538440010763
+      },
+      "last_raw_cosine": 0.15249792611990765,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental classical music for a wedding",
+      "ascii": true,
+      "characters": 47,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10908201799998096,
+        "after_text_db_and_checks": 0.023240398999973877,
+        "total": 0.13232241699995484
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.800949123416146,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3759495619332638
+      },
+      "last_raw_cosine": 0.12480558795710639,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental classical music for a concert",
+      "ascii": true,
+      "characters": 47,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11778707400003441,
+        "after_text_db_and_checks": 0.023720178999951713,
+        "total": 0.14150725299998612
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.738373447178766,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.38347167710535623
+      },
+      "last_raw_cosine": 0.12316775438353811,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 62,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09742391000008865,
+        "after_text_db_and_checks": 0.02235046499993132,
+        "total": 0.11977437500001997
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.20739184356992,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.5205531640787235
+      },
+      "last_raw_cosine": 0.13647142646827448,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz or classical music",
+      "ascii": true,
+      "characters": 41,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09484944300004372,
+        "after_text_db_and_checks": 0.02376270799993563,
+        "total": 0.11861215099997935
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.65982156724695,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3575283816389745
+      },
+      "last_raw_cosine": 0.1181330073782828,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz or classical music for a wedding",
+      "ascii": true,
+      "characters": 55,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11402257899999313,
+        "after_text_db_and_checks": 0.023376405000021805,
+        "total": 0.13739898400001493
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.82095699151831,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.35778287182043467
+      },
+      "last_raw_cosine": 0.11387289836723746,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz or classical music for a concert",
+      "ascii": true,
+      "characters": 55,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11583188600002359,
+        "after_text_db_and_checks": 0.027194178000058855,
+        "total": 0.14302606400008244
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.804017183488725,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3512366990820057
+      },
+      "last_raw_cosine": 0.1201747711709098,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "calm instrumental jazz or classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 70,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10945284100000663,
+        "after_text_db_and_checks": 0.024092200000040975,
+        "total": 0.1335450410000476
+      },
+      "token_count": 14,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.22675873393432,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.5034835023655173
+      },
+      "last_raw_cosine": 0.11974280562181971,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "CALM",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand music",
+      "ascii": true,
+      "characters": 11,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10753461199999492,
+        "after_text_db_and_checks": 0.026644270000019787,
+        "total": 0.1341788820000147
+      },
+      "token_count": 4,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.14040533822581,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000007",
+        "raw_cosine": 0.29940956717378575
+      },
+      "last_raw_cosine": 0.14856910772420184,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand music for a wedding",
+      "ascii": true,
+      "characters": 25,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.13747847000001912,
+        "after_text_db_and_checks": 0.02832748699995591,
+        "total": 0.16580595699997502
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.19531604524481,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000b",
+        "raw_cosine": 0.2782709326380899
+      },
+      "last_raw_cosine": 0.10266027677207079,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand music for a concert",
+      "ascii": true,
+      "characters": 25,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11749963399995522,
+        "after_text_db_and_checks": 0.024475867000091966,
+        "total": 0.1419755010000472
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.10744387033337,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000007",
+        "raw_cosine": 0.2922893883435984
+      },
+      "last_raw_cosine": 0.09120747876886937,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand music for a small cafe performance",
+      "ascii": true,
+      "characters": 40,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10787878999997247,
+        "after_text_db_and_checks": 0.025010772999962683,
+        "total": 0.13288956299993515
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.276589303117085,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.4990262423104217
+      },
+      "last_raw_cosine": 0.17904559886031235,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz music",
+      "ascii": true,
+      "characters": 16,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11368290099994738,
+        "after_text_db_and_checks": 0.03179091500010145,
+        "total": 0.14547381600004883
+      },
+      "token_count": 5,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.944476192907935,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.2848010451578018
+      },
+      "last_raw_cosine": 0.08060737234078375,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz music for a wedding",
+      "ascii": true,
+      "characters": 30,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10011556400002064,
+        "after_text_db_and_checks": 0.025828243999967526,
+        "total": 0.12594380799998817
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.099625239612585,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.26136911484050374
+      },
+      "last_raw_cosine": 0.07836288631879906,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz music for a concert",
+      "ascii": true,
+      "characters": 30,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10860589399999299,
+        "after_text_db_and_checks": 0.030728460999966956,
+        "total": 0.13933435499995994
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.0323482999729,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.27006484934075803
+      },
+      "last_raw_cosine": 0.0690247725360732,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz music for a small cafe performance",
+      "ascii": true,
+      "characters": 45,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11064615800000865,
+        "after_text_db_and_checks": 0.027903928999990057,
+        "total": 0.1385500869999987
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.252596041196966,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001d",
+        "raw_cosine": 0.3662479639578793
+      },
+      "last_raw_cosine": 0.11198749396485519,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand classical music",
+      "ascii": true,
+      "characters": 21,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.13349521499992534,
+        "after_text_db_and_checks": 0.027836053000100947,
+        "total": 0.16133126800002628
+      },
+      "token_count": 5,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.60767088217828,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000006",
+        "raw_cosine": 0.2937473691831707
+      },
+      "last_raw_cosine": 0.08558391376319197,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand classical music for a wedding",
+      "ascii": true,
+      "characters": 35,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10626766799998677,
+        "after_text_db_and_checks": 0.02445504400009213,
+        "total": 0.1307227120000789
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.955408080105435,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.26398855074203165
+      },
+      "last_raw_cosine": 0.03852656097480578,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand classical music for a concert",
+      "ascii": true,
+      "characters": 35,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11501018000001295,
+        "after_text_db_and_checks": 0.025837245000047915,
+        "total": 0.14084742500006087
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.82987442243126,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.29177980798593295
+      },
+      "last_raw_cosine": 0.026989590978136024,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 50,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09858448400007092,
+        "after_text_db_and_checks": 0.023771909999936724,
+        "total": 0.12235639400000764
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.17207641412373,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.44458660363645475
+      },
+      "last_raw_cosine": 0.11786467841043313,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz or classical music",
+      "ascii": true,
+      "characters": 29,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10300899399999253,
+        "after_text_db_and_checks": 0.023202974000014365,
+        "total": 0.1262119680000069
+      },
+      "token_count": 7,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.935531573860985,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.2728899691245723
+      },
+      "last_raw_cosine": 0.09153270729634133,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz or classical music for a wedding",
+      "ascii": true,
+      "characters": 43,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10483621499997753,
+        "after_text_db_and_checks": 0.02673698199998853,
+        "total": 0.13157319699996606
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.97421522505857,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.27074303305015435
+      },
+      "last_raw_cosine": 0.07019560107802403,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz or classical music for a concert",
+      "ascii": true,
+      "characters": 43,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.13528106700005083,
+        "after_text_db_and_checks": 0.027604837999888332,
+        "total": 0.16288590499993916
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.91929570679406,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.24151462359775366
+      },
+      "last_raw_cosine": 0.07372090497436923,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand jazz or classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 58,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.1277813320000405,
+        "after_text_db_and_checks": 0.027304551999918658,
+        "total": 0.15508588399995915
+      },
+      "token_count": 12,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.23989964954347,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.39475001164099044
+      },
+      "last_raw_cosine": 0.14793623491990826,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": null,
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental music",
+      "ascii": true,
+      "characters": 24,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11644601800003329,
+        "after_text_db_and_checks": 0.025028254999938326,
+        "total": 0.14147427299997162
+      },
+      "token_count": 5,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.71593802318226,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000007",
+        "raw_cosine": 0.3585498500539126
+      },
+      "last_raw_cosine": 0.19535917949080184,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental music for a wedding",
+      "ascii": true,
+      "characters": 38,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09936341299999185,
+        "after_text_db_and_checks": 0.02374718299995493,
+        "total": 0.12311059599994678
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.06063232154172,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000b",
+        "raw_cosine": 0.32584063310152755
+      },
+      "last_raw_cosine": 0.1536132273145301,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental music for a concert",
+      "ascii": true,
+      "characters": 38,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.142188678000025,
+        "after_text_db_and_checks": 0.027493511999978182,
+        "total": 0.16968219000000317
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 33.00680969085857,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000007",
+        "raw_cosine": 0.3475914625135409
+      },
+      "last_raw_cosine": 0.14687463872086126,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental music for a small cafe performance",
+      "ascii": true,
+      "characters": 53,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11550970100006452,
+        "after_text_db_and_checks": 0.02739646299994547,
+        "total": 0.14290616400001
+      },
+      "token_count": 10,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.29446322957687,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.49783107631082835
+      },
+      "last_raw_cosine": 0.19761468841666452,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz music",
+      "ascii": true,
+      "characters": 29,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10348352300002261,
+        "after_text_db_and_checks": 0.027339189000031183,
+        "total": 0.1308227120000538
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.49039685723414,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.3360859825933624
+      },
+      "last_raw_cosine": 0.13511338082804447,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz music for a wedding",
+      "ascii": true,
+      "characters": 43,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10006247299997995,
+        "after_text_db_and_checks": 0.024404016000062256,
+        "total": 0.1244664890000422
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.93058863698328,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.3133033507093206
+      },
+      "last_raw_cosine": 0.11645409028794751,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz music for a concert",
+      "ascii": true,
+      "characters": 43,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11965362500006904,
+        "after_text_db_and_checks": 0.02422829699992235,
+        "total": 0.1438819219999914
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.87570334971669,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000e",
+        "raw_cosine": 0.3071341672819581
+      },
+      "last_raw_cosine": 0.10318381364128437,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz music for a small cafe performance",
+      "ascii": true,
+      "characters": 58,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09960910500001319,
+        "after_text_db_and_checks": 0.024136057999953664,
+        "total": 0.12374516299996685
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.22421011835676,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.3916506405324658
+      },
+      "last_raw_cosine": 0.14094736761509297,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental classical music",
+      "ascii": true,
+      "characters": 34,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11669964200007144,
+        "after_text_db_and_checks": 0.03096444799996334,
+        "total": 0.14766409000003478
+      },
+      "token_count": 6,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.27073191065515,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-000000000006",
+        "raw_cosine": 0.3492575489572831
+      },
+      "last_raw_cosine": 0.14236474194343762,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental classical music for a wedding",
+      "ascii": true,
+      "characters": 48,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11188280499993652,
+        "after_text_db_and_checks": 0.027164136000124017,
+        "total": 0.13904694100006054
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.74280384092598,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000000b",
+        "raw_cosine": 0.3116919432584456
+      },
+      "last_raw_cosine": 0.09301781379903151,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental classical music for a concert",
+      "ascii": true,
+      "characters": 48,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.1113902900000312,
+        "after_text_db_and_checks": 0.02588612500005638,
+        "total": 0.13727641500008758
+      },
+      "token_count": 9,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.63464959480875,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001b",
+        "raw_cosine": 0.3268083220024358
+      },
+      "last_raw_cosine": 0.06563715607503207,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 63,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.11461665500007712,
+        "after_text_db_and_checks": 0.024541464999856544,
+        "total": 0.13915811999993366
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.1295785525017,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.46251472181253295
+      },
+      "last_raw_cosine": 0.16334577605756828,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz or classical music",
+      "ascii": true,
+      "characters": 42,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09654871700001877,
+        "after_text_db_and_checks": 0.0239221470000075,
+        "total": 0.12047086400002627
+      },
+      "token_count": 8,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.667044742028914,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.3105328688603759
+      },
+      "last_raw_cosine": 0.12558566367274182,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": null
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz or classical music for a wedding",
+      "ascii": true,
+      "characters": 56,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.09455548500000077,
+        "after_text_db_and_checks": 0.02276686499999414,
+        "total": 0.11732234999999491
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.80679923671935,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.3068704397014306
+      },
+      "last_raw_cosine": 0.10157319802339193,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "WEDDING"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz or classical music for a concert",
+      "ascii": true,
+      "characters": 56,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.12483997499998623,
+        "after_text_db_and_checks": 0.026031009999996968,
+        "total": 0.1508709849999832
+      },
+      "token_count": 11,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.76845059524011,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001a",
+        "raw_cosine": 0.2812565224634863
+      },
+      "last_raw_cosine": 0.11492935908057345,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "CONCERT"
+      },
+      "pass": true
+    },
+    {
+      "text": "grand instrumental jazz or classical music for a small cafe performance",
+      "ascii": true,
+      "characters": 71,
+      "problems": [],
+      "request_schema_valid": true,
+      "search_ok": true,
+      "timing_seconds": {
+        "text_generation": 0.10324676699997326,
+        "after_text_db_and_checks": 0.024594777000061185,
+        "total": 0.12784154400003445
+      },
+      "token_count": 13,
+      "token_limit": 77,
+      "dimension": 1024,
+      "finite": true,
+      "zero_vector": false,
+      "l2_norm": 32.19906400670233,
+      "text_generation_profile_sha256": "cedd4a6d9ee1a987688cffd5d7d69e66a6f5fa7c22373589cb86cfa656073dea",
+      "candidate_count": 120,
+      "result_count": 100,
+      "top1": {
+        "music_id": "01890a5d-ac96-774b-8cce-00000000001c",
+        "raw_cosine": 0.42315995132574546
+      },
+      "last_raw_cosine": 0.1472533422137866,
+      "empty_candidates_result_count": 0,
+      "missing_candidate": [
+        "COMPATIBLE",
+        "MISSING_SOURCE"
+      ],
+      "max_rss_mib_after": 1787.12109375,
+      "conditions": {
+        "mood": "GRAND",
+        "vocal": "INSTRUMENTAL",
+        "genres": [
+          "JAZZ",
+          "CLASSICAL"
+        ],
+        "event": "SMALL_VENUE"
+      },
+      "pass": true
+    }
+  ]
+}
