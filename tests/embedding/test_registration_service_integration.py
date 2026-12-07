@@ -59,7 +59,8 @@ def setup(migration_database, monkeypatch, tmp_path):
     monkeypatch.setattr(runtime, 'audio_generator', lambda: generator)
     temp_dir = tmp_path / 'uploads'
     temp_dir.mkdir()
-    return AudioRegistrationService(runtime, temp_dir=temp_dir), generator, temp_dir
+    return (AudioRegistrationService(runtime, temp_dir=temp_dir, max_upload_bytes=1024 * 1024),
+            generator, temp_dir)
 
 
 def register(service, content, revision=1):
@@ -122,4 +123,71 @@ def test_input_rejection_is_recorded_as_failed_input(setup):
         status = AudioProcessingRepository().get_status(connection, MUSIC_ID, 1, profile_sha)
     assert (status.state, status.failure_kind, status.failure_reason) == (
         'failed', 'input', 'audio_duration_below_minimum')
+    assert list(temp_dir.iterdir()) == []
+
+
+class RealDecoderGenerator:
+    """실제 AudioEmbeddingGenerator.generate의 decode 단계까지만 쓴다.
+
+    아래 입력은 모두 decode·길이 검사에서 실패하므로 MSCLAP 모델을 로드하지 않는다.
+    """
+
+    def generation_profile(self, audio_path):
+        return prepare_embedding(make_result())[1]
+
+    def generate(self, audio_path, *, expected_sha256=None):
+        from app.embedding.audio_embedding import AudioEmbeddingGenerator
+        return AudioEmbeddingGenerator().generate(audio_path, expected_sha256=expected_sha256)
+
+
+@pytest.fixture
+def real_decoder(migration_database, monkeypatch, tmp_path):
+    apply_migrations()
+    runtime = ModelRuntime(runtime_settings())
+    monkeypatch.setattr(runtime, 'audio_generator', lambda: RealDecoderGenerator())
+    temp_dir = tmp_path / 'uploads'
+    temp_dir.mkdir()
+    return AudioRegistrationService(runtime, temp_dir=temp_dir, max_upload_bytes=4 * 1024 * 1024), temp_dir
+
+
+def attempt_failure(revision):
+    with connect_database() as connection:
+        return connection.execute(
+            'SELECT state, failure_kind, failure_reason FROM ai_embeddings.audio_processing_attempts '
+            'WHERE music_id=%s AND audio_revision=%s', (MUSIC_ID, revision)).fetchone()
+
+
+def encode_vbr_mp3_without_xing(tmp_path):
+    import shutil
+    import subprocess
+    ffmpeg = shutil.which('ffmpeg')
+    if ffmpeg is None:
+        pytest.skip('ffmpeg not available')
+    path = tmp_path / 'noxing.mp3'
+    subprocess.run([ffmpeg, '-loglevel', 'error', '-f', 'lavfi', '-i', 'anoisesrc=d=58:c=pink:a=0.3:seed=7',
+                    '-ac', '2', '-ar', '44100', '-c:a', 'libmp3lame', '-q:a', '2', '-write_xing', '0',
+                    '-f', 'mp3', str(path)], check=True)
+    return path.read_bytes()
+
+
+def test_unrecognised_format_from_real_decoder_is_invalid_audio(real_decoder):
+    service, temp_dir = real_decoder
+    with pytest.raises(RegistrationRejected) as caught:
+        register(service, b'not an audio file' * 100)
+    assert (caught.value.kind, caught.value.reason) == (
+        RegistrationFailureKind.INVALID_AUDIO, 'audio_format_not_recognised')
+    # 기존 storage의 attempt 기록은 바꾸지 않았다.
+    assert attempt_failure(1) == ('failed', 'transient', 'audio_decode_or_preprocessing_failed')
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_vbr_mp3_without_xing_is_decoder_limitation(real_decoder, tmp_path):
+    service, temp_dir = real_decoder
+    content = encode_vbr_mp3_without_xing(tmp_path)
+    with pytest.raises(RegistrationRejected) as caught:
+        register(service, content)
+    assert (caught.value.kind, caught.value.reason) == (
+        RegistrationFailureKind.DECODER_LIMITATION, 'vbr_mp3_without_header_decoded_short')
+    # 알려진 한계: 기존 storage는 길이 미달을 input으로 기록한다(storage 미변경).
+    assert attempt_failure(1) == ('failed', 'input', 'audio_duration_below_minimum')
     assert list(temp_dir.iterdir()) == []

@@ -2,6 +2,8 @@
 import hashlib
 import io
 import logging
+import os
+import time
 from contextlib import contextmanager
 from unittest.mock import Mock
 
@@ -72,8 +74,15 @@ def temp_dir(tmp_path):
     return path
 
 
-def register(runtime, temp_dir, *, music_id=MUSIC_ID, revision=3, sha=AUDIO_SHA, upload=None, repository=None):
-    service = AudioRegistrationService(runtime, repository=repository, temp_dir=temp_dir)
+MAX_BYTES = 8 * 1024 * 1024
+
+
+def register(runtime, temp_dir, *, music_id=MUSIC_ID, revision=3, sha=AUDIO_SHA, upload=None, repository=None,
+             content=None, max_upload_bytes=MAX_BYTES):
+    service = AudioRegistrationService(runtime, repository=repository, temp_dir=temp_dir,
+                                       max_upload_bytes=max_upload_bytes)
+    if content is not None:
+        upload, sha = io.BytesIO(content), hashlib.sha256(content).hexdigest()
     return service.register(music_id, revision, sha, upload if upload is not None else io.BytesIO(AUDIO))
 
 
@@ -178,14 +187,18 @@ SECRET_PATH = '/secret/location/upload.bin'
     (AudioEmbeddingError('audio_duration_above_maximum', SECRET_PATH), 'INVALID_AUDIO',
      'audio_duration_above_maximum'),
     (AudioEmbeddingError('audio_file_empty', SECRET_PATH), 'INVALID_AUDIO', 'audio_file_empty'),
-    (AudioEmbeddingError('audio_decode_or_preprocessing_failed', SECRET_PATH), 'FAILED',
+    (AudioEmbeddingError('audio_decode_or_preprocessing_failed', SECRET_PATH), 'DECODE_UNDETERMINED',
      'audio_decode_or_preprocessing_failed'),
+    (AudioEmbeddingError('audio_file_missing', SECRET_PATH), 'SERVER_ERROR', 'audio_file_missing'),
+    (AudioEmbeddingError('audio_file_unreadable', SECRET_PATH), 'SERVER_ERROR', 'audio_file_unreadable'),
     (AudioEmbeddingError('audio_source_changed', SECRET_PATH), 'FAILED', 'audio_source_changed'),
     (AudioEmbeddingError(f'model load failed at {SECRET_PATH}', SECRET_PATH), 'FAILED',
      'audio_generation_failed'),
     (EmbeddingConflict('stored_embedding_identity_mismatch'), 'FAILED', 'stored_embedding_identity_mismatch'),
     (EmbeddingConflict(f'unexpected {SECRET_PATH}'), 'FAILED', 'audio_registration_failed'),
-    (AttemptNoLongerProcessing('attempt_no_longer_processing'), 'FAILED', 'attempt_no_longer_processing'),
+    (AttemptNoLongerProcessing('attempt_no_longer_processing'), 'PROCESSING', 'attempt_no_longer_processing'),
+    (MemoryError(), 'SERVER_ERROR', 'server_memory_exhausted'),
+    (OSError(28, f'No space left on device: {SECRET_PATH}'), 'SERVER_ERROR', 'server_os_error'),
     (ModelNotReady('model is not ready'), 'MODEL_NOT_READY', 'model_not_ready'),
     (InferenceBusy('inference guard wait limit exceeded'), 'INFERENCE_BUSY', 'inference_busy'),
     (RuntimeError(f'connection to {SECRET_PATH} failed'), 'FAILED', 'audio_registration_failed'),
@@ -212,7 +225,7 @@ def test_upload_read_failure_is_classified_and_cleaned(runtime, temp_dir, fake_s
     with pytest.raises(RegistrationRejected) as caught:
         register(runtime, temp_dir, upload=upload)
     assert caught.value.kind is RegistrationFailureKind.FAILED
-    assert caught.value.reason == 'audio_upload_failed'
+    assert caught.value.reason == 'audio_upload_read_failed'
     assert SECRET_PATH not in str(caught.value) and caught.value.__cause__ is None
     assert fake_storage.calls == []
     assert list(temp_dir.iterdir()) == []
@@ -266,3 +279,266 @@ def test_pathless_generator_keeps_profile_and_vector():
     assert isinstance(stored, AudioEmbeddingResult)
     assert stored.vector is original.vector
     assert set(original.metadata) - set(stored.metadata) == {'source_path'}
+
+
+# ---------------------------------------------------------------- 생성자·크기 상한
+
+@pytest.mark.parametrize('value', [0, -1, True, 1.5, '10', None])
+def test_max_upload_bytes_must_be_explicit_positive_integer(runtime, temp_dir, value):
+    with pytest.raises(ValueError):
+        AudioRegistrationService(runtime, temp_dir=temp_dir, max_upload_bytes=value)
+
+
+def test_limit_and_temp_dir_have_no_defaults(runtime, temp_dir):
+    with pytest.raises(TypeError):
+        AudioRegistrationService(runtime, temp_dir=temp_dir)
+    with pytest.raises(TypeError):
+        AudioRegistrationService(runtime, max_upload_bytes=10)
+    for value in (None, temp_dir / 'missing'):
+        with pytest.raises(ValueError):
+            AudioRegistrationService(runtime, temp_dir=value, max_upload_bytes=10)
+
+
+class CountingReader:
+    """읽힌 byte 수를 세는 무한(또는 고정 길이) 입력."""
+
+    def __init__(self, size=None):
+        self.size = size
+        self.read_bytes = 0
+
+    def read(self, count):
+        if self.size is not None:
+            count = min(count, self.size - self.read_bytes)
+        self.read_bytes += count
+        return b'\x01' * count
+
+
+def test_upload_at_limit_is_accepted(runtime, temp_dir, fake_storage):
+    content = b'\x01' * 10
+    assert register(runtime, temp_dir, content=content, max_upload_bytes=10).outcome is RegistrationOutcome.CREATED
+    assert fake_storage.calls[0]['content'] == content
+
+
+@pytest.mark.parametrize('size', [11, 5 * 1024 * 1024, None])
+def test_upload_over_limit_stops_immediately_and_cleans(runtime, temp_dir, fake_storage, size):
+    reader = CountingReader(size)
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, upload=reader, max_upload_bytes=10)
+    assert caught.value.kind is RegistrationFailureKind.UPLOAD_TOO_LARGE
+    assert caught.value.reason == 'audio_upload_too_large'
+    assert reader.read_bytes == 11  # 상한 + 1 byte에서 읽기를 멈춘다.
+    assert fake_storage.calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_large_limit_reads_in_bounded_chunks(runtime, temp_dir, fake_storage):
+    reader = CountingReader(3 * 1024 * 1024)
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, upload=reader, max_upload_bytes=2 * 1024 * 1024)
+    assert caught.value.kind is RegistrationFailureKind.UPLOAD_TOO_LARGE
+    assert reader.read_bytes == 2 * 1024 * 1024 + 1
+
+
+def test_write_failure_is_server_error(runtime, temp_dir, fake_storage, monkeypatch):
+    real_fdopen = os.fdopen
+
+    class FailingFile:
+        def __init__(self, handle):
+            self.handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.handle.close()
+
+        def write(self, data):
+            raise OSError(28, f'No space left on device: {SECRET_PATH}')
+
+        def flush(self):
+            pass
+
+    monkeypatch.setattr(service_module.os, 'fdopen', lambda *a, **k: FailingFile(real_fdopen(*a, **k)))
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir)
+    assert caught.value.kind is RegistrationFailureKind.SERVER_ERROR
+    assert caught.value.reason == 'audio_upload_write_failed'
+    assert SECRET_PATH not in str(caught.value)
+    monkeypatch.setattr(service_module.os, 'fdopen', real_fdopen)
+    assert list(temp_dir.iterdir()) == []
+
+
+# ---------------------------------------------------------------- decode 원인 구분
+
+def chained(reason, cause):
+    try:
+        try:
+            raise cause
+        except BaseException as original:
+            raise AudioEmbeddingError(reason, SECRET_PATH) from original
+    except AudioEmbeddingError as error:
+        return error
+
+
+def libsndfile_error(code):
+    import soundfile
+    return soundfile.LibsndfileError(code, prefix=f"Error opening '{SECRET_PATH}': ")
+
+
+@pytest.mark.parametrize('make_cause,kind,reason', [
+    (lambda: libsndfile_error(1), 'INVALID_AUDIO', 'audio_format_not_recognised'),
+    (lambda: libsndfile_error(3), 'INVALID_AUDIO', 'audio_file_malformed'),
+    (lambda: libsndfile_error(4), 'INVALID_AUDIO', 'audio_encoding_unsupported'),
+    (lambda: libsndfile_error(2), 'SERVER_ERROR', 'decoder_system_error'),
+    # 공개 API가 의미를 보장하지 않는 내부 번호는 입력 문제로 확정하지 않는다.
+    (lambda: libsndfile_error(7), 'DECODE_UNDETERMINED', 'audio_decode_or_preprocessing_failed'),
+    (lambda: libsndfile_error(71), 'DECODE_UNDETERMINED', 'audio_decode_or_preprocessing_failed'),
+    (lambda: RuntimeError('decoder crashed'), 'DECODE_UNDETERMINED', 'audio_decode_or_preprocessing_failed'),
+    (lambda: ValueError('invalid_decoded_audio_shape'), 'DECODE_UNDETERMINED',
+     'audio_decode_or_preprocessing_failed'),
+    (lambda: MemoryError(), 'SERVER_ERROR', 'server_memory_exhausted'),
+    (lambda: OSError(5, 'Input/output error'), 'SERVER_ERROR', 'server_os_error'),
+])
+def test_decode_failure_is_input_only_when_proven(runtime, temp_dir, fake_storage, make_cause, kind, reason):
+    fake_storage.outcome = chained('audio_decode_or_preprocessing_failed', make_cause())
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir)
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind(kind), reason)
+    assert SECRET_PATH not in str(caught.value)
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_memory_error_during_inference_is_server_error(runtime, temp_dir, fake_storage):
+    fake_storage.outcome = chained('audio_embedding_failed', MemoryError())
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir)
+    assert caught.value.kind is RegistrationFailureKind.SERVER_ERROR
+
+
+# ---------------------------------------------------------------- Xing 없는 VBR MP3
+
+from tests.helpers.mp3_frames import mp3_stream  # noqa: E402
+
+
+@pytest.mark.parametrize('content,kind,reason', [
+    (mp3_stream(2200, vbr=True), 'DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'),
+    (mp3_stream(2200, vbr=True, tag='Xing'), 'DECODE_UNDETERMINED', 'decoded_length_below_frame_length'),
+    (mp3_stream(2200, vbr=True, tag='VBRI'), 'DECODE_UNDETERMINED', 'decoded_length_below_frame_length'),
+    (mp3_stream(2200, vbr=False), 'DECODE_UNDETERMINED', 'decoded_length_below_frame_length'),
+    (mp3_stream(1000, vbr=True), 'INVALID_AUDIO', 'audio_duration_below_minimum'),
+    (b'RIFF' + b'\0' * 1000, 'INVALID_AUDIO', 'audio_duration_below_minimum'),
+])
+def test_short_decode_uses_frame_length(runtime, temp_dir, fake_storage, content, kind, reason):
+    fake_storage.outcome = AudioEmbeddingError('audio_duration_below_minimum', SECRET_PATH)
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, content=content)
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind(kind), reason)
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_frame_boundary_at_56_seconds(runtime, temp_dir, fake_storage):
+    # 44.1 kHz MPEG-1: 56초 = 2,469,600 sample = 2,143.75 frame
+    fake_storage.outcome = AudioEmbeddingError('audio_duration_below_minimum', SECRET_PATH)
+    for frames, kind in ((2143, 'INVALID_AUDIO'), (2144, 'DECODER_LIMITATION')):
+        with pytest.raises(RegistrationRejected) as caught:
+            register(runtime, temp_dir, content=mp3_stream(frames, vbr=True))
+        assert caught.value.kind is RegistrationFailureKind(kind)
+
+
+# ---------------------------------------------------------------- 강제 종료 잔여 임시 파일 정리
+
+needs_flock = pytest.mark.skipif(os.name == 'nt', reason='flock 기반 정리는 Linux runtime 전용')
+OLD = service_module._PROCESS_STARTED_AT - 3600
+
+
+def make_service(runtime, temp_dir):
+    return AudioRegistrationService(runtime, temp_dir=temp_dir, max_upload_bytes=MAX_BYTES)
+
+
+def leftover(temp_dir, name, mtime=OLD):
+    path = temp_dir / name
+    path.write_bytes(b'left')
+    os.utime(path, (mtime, mtime))
+    return path
+
+
+@needs_flock
+def test_cleanup_removes_only_old_unlocked_prefixed_regular_files(runtime, temp_dir, caplog):
+    caplog.set_level(logging.DEBUG, logger=service_module.__name__)
+    orphan = leftover(temp_dir, 'audio-registration-orphan')
+    recent = leftover(temp_dir, 'audio-registration-recent', mtime=time.time())
+    other_name = leftover(temp_dir, 'other-file')
+    directory = temp_dir / 'audio-registration-dir'
+    directory.mkdir()
+    os.utime(directory, (OLD, OLD))
+    target = leftover(temp_dir, 'symlink-target')
+    link = temp_dir / 'audio-registration-link'
+    link.symlink_to(target)
+    os.utime(link, (OLD, OLD), follow_symlinks=False)
+
+    assert make_service(runtime, temp_dir).cleanup_orphaned_temp_files() == 1
+    assert not orphan.exists()
+    for kept in (recent, other_name, directory, target, link):
+        assert os.path.lexists(kept)
+    assert str(temp_dir) not in caplog.text and 'audio-registration-orphan' not in caplog.text
+
+
+@needs_flock
+def test_cleanup_skips_file_locked_by_live_process_and_removes_after_kill(runtime, temp_dir):
+    import signal
+    import subprocess
+    import sys
+    path = leftover(temp_dir, 'audio-registration-other-process')
+    holder = subprocess.Popen(
+        [sys.executable, '-c',
+         'import fcntl, os, sys, time\n'
+         'fd = os.open(sys.argv[1], os.O_RDONLY)\n'
+         'fcntl.flock(fd, fcntl.LOCK_EX)\n'
+         'print("locked", flush=True)\n'
+         'time.sleep(120)\n', str(path)],
+        stdout=subprocess.PIPE, text=True)
+    try:
+        assert holder.stdout.readline().strip() == 'locked'
+        service = make_service(runtime, temp_dir)
+        assert service.cleanup_orphaned_temp_files() == 0
+        assert path.exists()
+        holder.send_signal(signal.SIGKILL)  # 강제 종료하면 OS가 lock을 푼다.
+        holder.wait(timeout=10)
+        assert service.cleanup_orphaned_temp_files() == 1
+        assert not path.exists()
+    finally:
+        holder.kill()
+        holder.wait(timeout=10)
+
+
+@needs_flock
+def test_cleanup_never_removes_file_being_processed(runtime, temp_dir, monkeypatch):
+    results = []
+
+    class ProbingStorage(FakeStorage):
+        def store(self, music_id, audio_path, *, audio_revision, stale_before=None):
+            # 처리 중 파일을 오래된 것처럼 보이게 만든 뒤 같은 프로세스의 다른 service로 정리한다.
+            os.utime(audio_path, (OLD, OLD))
+            results.append(make_service(runtime, temp_dir).cleanup_orphaned_temp_files())
+            results.append(os.path.exists(audio_path))
+            return saved(True)
+
+    monkeypatch.setattr(service_module, 'AudioEmbeddingStorage', ProbingStorage)
+    register(runtime, temp_dir)
+    assert results == [0, True]
+    assert list(temp_dir.iterdir()) == []
+
+
+@needs_flock
+def test_cleanup_skips_active_file_even_when_lock_is_free(runtime, temp_dir, monkeypatch):
+    path = leftover(temp_dir, 'audio-registration-active')
+    monkeypatch.setattr(service_module, '_active_temp_files', {path.name})
+    assert make_service(runtime, temp_dir).cleanup_orphaned_temp_files() == 0
+    assert path.exists()
+
+
+def test_cleanup_is_noop_without_flock(runtime, temp_dir, monkeypatch):
+    path = leftover(temp_dir, 'audio-registration-orphan')
+    monkeypatch.setattr(service_module, 'fcntl', None)
+    assert make_service(runtime, temp_dir).cleanup_orphaned_temp_files() == 0
+    assert path.exists()
