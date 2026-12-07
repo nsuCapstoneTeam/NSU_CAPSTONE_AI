@@ -219,6 +219,27 @@ def _classify(error: Exception, mp3_info=None) -> RegistrationRejected:
     return RegistrationRejected(RegistrationFailureKind.FAILED, 'audio_registration_failed')
 
 
+def _attempt_failure(mp3_info):
+    """storage가 최초 fail()에 기록할 (kind, reason)을 서비스 분류에 맞춘다.
+
+    입증된 입력 문제만 'input'으로 남긴다. decoder 한계·판정 불가·서버 장애는 'transient'다.
+    reason은 상태 조회가 허용하는 기존 code만 쓰며, 세부 사유는 서비스 결과에만 남긴다.
+    """
+    def classify(error, kind, reason):
+        rejected = _classify(error, mp3_info)
+        if rejected.kind is RegistrationFailureKind.INVALID_AUDIO:
+            # storage 기본 reason은 audio_duration_*·audio_file_empty·audio_decode_or_preprocessing_failed다.
+            return 'input', reason
+        if rejected.kind in (RegistrationFailureKind.DECODER_LIMITATION,
+                             RegistrationFailureKind.DECODE_UNDETERMINED):
+            return 'transient', 'audio_decode_or_preprocessing_failed'
+        if kind == 'input':
+            # 입력 사유 code였지만 서버 장애 등으로 입력 문제가 입증되지 않았다.
+            return 'transient', 'audio_generation_failed'
+        return kind, reason
+    return classify
+
+
 def _lock_exclusive(descriptor):
     if fcntl is not None:
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -331,7 +352,8 @@ class AudioRegistrationService:
             with self._runtime.registration_slot():
                 generator = _PathlessAudioGenerator(self._runtime.audio_generator())
                 storage = AudioEmbeddingStorage(generator=generator, repository=self._repository)
-                saved = storage.store(music_id, path, audio_revision=audio_revision)
+                saved = storage.store(music_id, path, audio_revision=audio_revision,
+                                      classify_failure=_attempt_failure(mp3_info))
         except Exception as error:
             rejected = _classify(error, mp3_info)
             if rejected.reason in ('audio_generation_failed', 'audio_registration_failed'):

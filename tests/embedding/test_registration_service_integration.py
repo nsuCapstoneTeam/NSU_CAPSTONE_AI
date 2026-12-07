@@ -176,8 +176,8 @@ def test_unrecognised_format_from_real_decoder_is_invalid_audio(real_decoder):
         register(service, b'not an audio file' * 100)
     assert (caught.value.kind, caught.value.reason) == (
         RegistrationFailureKind.INVALID_AUDIO, 'audio_format_not_recognised')
-    # 기존 storage의 attempt 기록은 바꾸지 않았다.
-    assert attempt_failure(1) == ('failed', 'transient', 'audio_decode_or_preprocessing_failed')
+    # libsndfile 공개 code로 입증된 입력 오류는 최초 기록부터 input이다.
+    assert attempt_failure(1) == ('failed', 'input', 'audio_decode_or_preprocessing_failed')
     assert list(temp_dir.iterdir()) == []
 
 
@@ -188,6 +188,6 @@ def test_vbr_mp3_without_xing_is_decoder_limitation(real_decoder, tmp_path):
         register(service, content)
     assert (caught.value.kind, caught.value.reason) == (
         RegistrationFailureKind.DECODER_LIMITATION, 'vbr_mp3_without_header_decoded_short')
-    # 알려진 한계: 기존 storage는 길이 미달을 input으로 기록한다(storage 미변경).
-    assert attempt_failure(1) == ('failed', 'input', 'audio_duration_below_minimum')
+    # decoder 한계는 input으로 기록하지 않는다.
+    assert attempt_failure(1) == ('failed', 'transient', 'audio_decode_or_preprocessing_failed')
     assert list(temp_dir.iterdir()) == []

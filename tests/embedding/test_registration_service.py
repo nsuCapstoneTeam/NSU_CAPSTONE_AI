@@ -41,7 +41,7 @@ class FakeStorage:
         self.generator = generator
         self.repository = repository
 
-    def store(self, music_id, audio_path, *, audio_revision, stale_before=None):
+    def store(self, music_id, audio_path, *, audio_revision, stale_before=None, classify_failure=None):
         with open(audio_path, 'rb') as source:
             content = source.read()
         FakeStorage.calls.append({'music_id': music_id, 'path': audio_path, 'revision': audio_revision,
@@ -516,7 +516,7 @@ def test_cleanup_never_removes_file_being_processed(runtime, temp_dir, monkeypat
     results = []
 
     class ProbingStorage(FakeStorage):
-        def store(self, music_id, audio_path, *, audio_revision, stale_before=None):
+        def store(self, music_id, audio_path, *, audio_revision, stale_before=None, classify_failure=None):
             # 처리 중 파일을 오래된 것처럼 보이게 만든 뒤 같은 프로세스의 다른 service로 정리한다.
             os.utime(audio_path, (OLD, OLD))
             results.append(make_service(runtime, temp_dir).cleanup_orphaned_temp_files())
@@ -542,3 +542,106 @@ def test_cleanup_is_noop_without_flock(runtime, temp_dir, monkeypatch):
     monkeypatch.setattr(service_module, 'fcntl', None)
     assert make_service(runtime, temp_dir).cleanup_orphaned_temp_files() == 0
     assert path.exists()
+
+
+# ---------------------------------------------------------------- attempt 실패 기록과 서비스 분류의 일치
+
+def storage_recording_failures(monkeypatch, error):
+    """실제 AudioEmbeddingStorage 경로에서 최초 fail()에 전달되는 (kind, reason)을 기록한다(DB는 Mock)."""
+    generator = Mock()
+    generator.generation_profile.return_value = prepare_embedding(make_result())[1]
+    generator.generate.side_effect = error
+
+    @contextmanager
+    def connect():
+        yield object()
+
+    monkeypatch.setattr('app.embedding.storage.connect_database', connect)
+    attempts = Mock()
+    attempts.acquire.return_value = object()
+    monkeypatch.setattr('app.embedding.storage.AudioProcessingRepository', lambda repository: attempts)
+    runtime = ModelRuntime(runtime_settings())
+    monkeypatch.setattr(runtime, 'audio_generator', lambda: generator)
+    return runtime, attempts
+
+
+SHORT = 'audio_duration_below_minimum'
+DECODE = 'audio_decode_or_preprocessing_failed'
+
+
+@pytest.mark.parametrize('content,make_error,service,attempt', [
+    # 실제 56초 미달 MP3(프레임 기준으로도 짧다)
+    (mp3_stream(1000, vbr=False), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
+     ('INVALID_AUDIO', SHORT), ('input', SHORT)),
+    # 프레임 정보가 없는 짧은 입력(WAV 등)
+    (AUDIO, lambda: AudioEmbeddingError(SHORT, SECRET_PATH), ('INVALID_AUDIO', SHORT), ('input', SHORT)),
+    # Xing 없는 VBR: MPEG-1 / MPEG-2 / MPEG-2.5
+    (mp3_stream(2200, vbr=True), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
+     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'), ('transient', DECODE)),
+    (mp3_stream(2200, vbr=True, mpeg1=False), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
+     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'), ('transient', DECODE)),
+    (mp3_stream(1100, vbr=True, mpeg1=False, mpeg25=True), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
+     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'), ('transient', DECODE)),
+    # Xing 있는 VBR, CBR이 프레임보다 짧게 decode됨: 원인 판정 불가
+    (mp3_stream(2200, vbr=True, tag='Xing'), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
+     ('DECODE_UNDETERMINED', 'decoded_length_below_frame_length'), ('transient', DECODE)),
+    (mp3_stream(2200, vbr=False), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
+     ('DECODE_UNDETERMINED', 'decoded_length_below_frame_length'), ('transient', DECODE)),
+    # 손상 파일·비지원 형식(libsndfile 공개 code로 입증)
+    (AUDIO, lambda: chained(DECODE, libsndfile_error(3)), ('INVALID_AUDIO', 'audio_file_malformed'), ('input', DECODE)),
+    (AUDIO, lambda: chained(DECODE, libsndfile_error(1)),
+     ('INVALID_AUDIO', 'audio_format_not_recognised'), ('input', DECODE)),
+    (AUDIO, lambda: chained(DECODE, libsndfile_error(4)),
+     ('INVALID_AUDIO', 'audio_encoding_unsupported'), ('input', DECODE)),
+    # 판정 불가 decode 실패
+    (AUDIO, lambda: chained(DECODE, libsndfile_error(7)), ('DECODE_UNDETERMINED', DECODE), ('transient', DECODE)),
+    (AUDIO, lambda: chained(DECODE, RuntimeError('decoder crashed')),
+     ('DECODE_UNDETERMINED', DECODE), ('transient', DECODE)),
+    # 서버 장애
+    (AUDIO, lambda: chained(DECODE, libsndfile_error(2)), ('SERVER_ERROR', 'decoder_system_error'), ('transient', DECODE)),
+    (AUDIO, lambda: chained(DECODE, MemoryError()), ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', DECODE)),
+    (AUDIO, lambda: chained(DECODE, OSError(28, 'No space left on device')),
+     ('SERVER_ERROR', 'server_os_error'), ('transient', DECODE)),
+    (AUDIO, lambda: chained('audio_embedding_failed', MemoryError()),
+     ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', 'audio_embedding_failed')),
+    # 입력 사유 code라도 서버 장애가 원인이면 input으로 기록하지 않는다.
+    (AUDIO, lambda: chained(SHORT, MemoryError()),
+     ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', 'audio_generation_failed')),
+    # 그 밖의 입증된 입력 오류
+    (AUDIO, lambda: AudioEmbeddingError('audio_file_empty', SECRET_PATH),
+     ('INVALID_AUDIO', 'audio_file_empty'), ('input', 'audio_file_empty')),
+    (AUDIO, lambda: AudioEmbeddingError('audio_duration_above_maximum', SECRET_PATH),
+     ('INVALID_AUDIO', 'audio_duration_above_maximum'), ('input', 'audio_duration_above_maximum')),
+    (AUDIO, lambda: InferenceBusy(), ('INFERENCE_BUSY', 'inference_busy'), ('transient', 'audio_generation_failed')),
+])
+def test_first_attempt_failure_matches_service_classification(monkeypatch, temp_dir, content, make_error,
+                                                              service, attempt):
+    runtime, attempts = storage_recording_failures(monkeypatch, make_error())
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, content=content)
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind(service[0]), service[1])
+    # 최초이자 유일한 fail() 기록이 서비스 분류와 맞아야 한다(input 기록 후 덮어쓰기 금지).
+    assert attempts.fail.call_count == 1
+    assert attempts.fail.call_args.args[2:] == attempt
+    assert attempts.complete.call_count == 0
+    assert SECRET_PATH not in str(attempts.fail.call_args)
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_storage_without_classifier_keeps_default_failure_record(monkeypatch, tmp_path):
+    """scripts 등 classify_failure를 넘기지 않는 기존 호출자의 기록은 바뀌지 않는다."""
+    from app.embedding.storage import AudioEmbeddingStorage
+    path = tmp_path / 'audio.mp3'
+    path.write_bytes(mp3_stream(2200, vbr=True))
+    for error, expected in (
+        (AudioEmbeddingError(SHORT, SECRET_PATH), ('input', SHORT)),
+        (chained(DECODE, libsndfile_error(3)), ('transient', DECODE)),
+        (RuntimeError('boom'), ('transient', 'audio_generation_failed')),
+    ):
+        _, attempts = storage_recording_failures(monkeypatch, error)
+        generator = Mock()
+        generator.generation_profile.return_value = prepare_embedding(make_result())[1]
+        generator.generate.side_effect = error
+        with pytest.raises(type(error)):
+            AudioEmbeddingStorage(generator=generator).store(MUSIC_ID, path, audio_revision=1)
+        assert attempts.fail.call_args.args[2:] == expected
