@@ -28,8 +28,10 @@ info:
     RECOMMENDATION_TIMEOUT are Spring user-facing responses, not assertions
     about this AI endpoint's HTTP status mapping. Items still marked TBD remain
     unconstrained; typed recommendation JSON examples are omitted.
-    Internal result assembly validation is implemented separately; HTTP, final
-    DTO/serializer and resultVersion issuance remain pending.
+    Internal result assembly validation is implemented separately. Request
+    validation, the response DTO and the internal search service are
+    implemented, but the HTTP route is not registered in FastAPI because the
+    musicSimilarity formula and resultVersion issuance remain pending.
     RECOMMENDATION_RESPONSE_CONTRACT_PROPOSAL.md preserves the earlier proposed
     JSON as history; it is not the source of these schemas.
   x-server-agreement:
@@ -110,7 +112,10 @@ paths:
       summary: Search eligible candidates by canonical text
       description: |
         Contract defined by Accepted server agreement 017. Implementation
-        pending; this operation is not currently exposed by FastAPI.
+        pending; this operation is not currently exposed by FastAPI. Request
+        validation and the internal search are implemented; the route stays
+        unregistered until the musicSimilarity formula and resultVersion
+        issuance are decided.
 
         Spring collects ACTIVE candidate pairs, applies Eligibility, and sends
         the final passed pairs together with a canonical English keyphrase.
