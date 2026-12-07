@@ -577,36 +577,42 @@ DECODE = 'audio_decode_or_preprocessing_failed'
     (AUDIO, lambda: AudioEmbeddingError(SHORT, SECRET_PATH), ('INVALID_AUDIO', SHORT), ('input', SHORT)),
     # Xing 없는 VBR: MPEG-1 / MPEG-2 / MPEG-2.5
     (mp3_stream(2200, vbr=True), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
-     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'), ('transient', DECODE)),
+     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'),
+     ('transient', 'vbr_mp3_without_header_decoded_short')),
     (mp3_stream(2200, vbr=True, mpeg1=False), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
-     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'), ('transient', DECODE)),
+     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'),
+     ('transient', 'vbr_mp3_without_header_decoded_short')),
     (mp3_stream(1100, vbr=True, mpeg1=False, mpeg25=True), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
-     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'), ('transient', DECODE)),
+     ('DECODER_LIMITATION', 'vbr_mp3_without_header_decoded_short'),
+     ('transient', 'vbr_mp3_without_header_decoded_short')),
     # Xing 있는 VBR, CBR이 프레임보다 짧게 decode됨: 원인 판정 불가
     (mp3_stream(2200, vbr=True, tag='Xing'), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
-     ('DECODE_UNDETERMINED', 'decoded_length_below_frame_length'), ('transient', DECODE)),
+     ('DECODE_UNDETERMINED', 'decoded_length_below_frame_length'),
+     ('transient', 'decoded_length_below_frame_length')),
     (mp3_stream(2200, vbr=False), lambda: AudioEmbeddingError(SHORT, SECRET_PATH),
-     ('DECODE_UNDETERMINED', 'decoded_length_below_frame_length'), ('transient', DECODE)),
+     ('DECODE_UNDETERMINED', 'decoded_length_below_frame_length'),
+     ('transient', 'decoded_length_below_frame_length')),
     # 손상 파일·비지원 형식(libsndfile 공개 code로 입증)
-    (AUDIO, lambda: chained(DECODE, libsndfile_error(3)), ('INVALID_AUDIO', 'audio_file_malformed'), ('input', DECODE)),
+    (AUDIO, lambda: chained(DECODE, libsndfile_error(3)), ('INVALID_AUDIO', 'audio_file_malformed'), ('input', 'audio_file_malformed')),
     (AUDIO, lambda: chained(DECODE, libsndfile_error(1)),
-     ('INVALID_AUDIO', 'audio_format_not_recognised'), ('input', DECODE)),
+     ('INVALID_AUDIO', 'audio_format_not_recognised'), ('input', 'audio_format_not_recognised')),
     (AUDIO, lambda: chained(DECODE, libsndfile_error(4)),
-     ('INVALID_AUDIO', 'audio_encoding_unsupported'), ('input', DECODE)),
+     ('INVALID_AUDIO', 'audio_encoding_unsupported'), ('input', 'audio_encoding_unsupported')),
     # 판정 불가 decode 실패
     (AUDIO, lambda: chained(DECODE, libsndfile_error(7)), ('DECODE_UNDETERMINED', DECODE), ('transient', DECODE)),
     (AUDIO, lambda: chained(DECODE, RuntimeError('decoder crashed')),
      ('DECODE_UNDETERMINED', DECODE), ('transient', DECODE)),
     # 서버 장애
-    (AUDIO, lambda: chained(DECODE, libsndfile_error(2)), ('SERVER_ERROR', 'decoder_system_error'), ('transient', DECODE)),
-    (AUDIO, lambda: chained(DECODE, MemoryError()), ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', DECODE)),
+    (AUDIO, lambda: chained(DECODE, libsndfile_error(2)), ('SERVER_ERROR', 'decoder_system_error'), ('transient', 'decoder_system_error')),
+    (AUDIO, lambda: chained(DECODE, MemoryError()),
+     ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', 'server_memory_exhausted')),
     (AUDIO, lambda: chained(DECODE, OSError(28, 'No space left on device')),
-     ('SERVER_ERROR', 'server_os_error'), ('transient', DECODE)),
+     ('SERVER_ERROR', 'server_os_error'), ('transient', 'server_os_error')),
     (AUDIO, lambda: chained('audio_embedding_failed', MemoryError()),
-     ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', 'audio_embedding_failed')),
+     ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', 'server_memory_exhausted')),
     # 입력 사유 code라도 서버 장애가 원인이면 input으로 기록하지 않는다.
     (AUDIO, lambda: chained(SHORT, MemoryError()),
-     ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', 'audio_generation_failed')),
+     ('SERVER_ERROR', 'server_memory_exhausted'), ('transient', 'server_memory_exhausted')),
     # 그 밖의 입증된 입력 오류
     (AUDIO, lambda: AudioEmbeddingError('audio_file_empty', SECRET_PATH),
      ('INVALID_AUDIO', 'audio_file_empty'), ('input', 'audio_file_empty')),
@@ -645,3 +651,22 @@ def test_storage_without_classifier_keeps_default_failure_record(monkeypatch, tm
         with pytest.raises(type(error)):
             AudioEmbeddingStorage(generator=generator).store(MUSIC_ID, path, audio_revision=1)
         assert attempts.fail.call_args.args[2:] == expected
+
+
+def test_unproven_input_reason_without_detail_is_not_recorded_as_input():
+    """서비스 세부 사유가 없는 서버 쪽 분류에서 storage의 입력 사유 code를 input으로 남기지 않는다."""
+    classify = service_module._attempt_failure(None)
+    error = chained('audio_file_missing', RuntimeError('x'))
+    assert classify(error, 'transient', 'audio_generation_failed') == ('transient', 'audio_generation_failed')
+    assert classify(InferenceBusy(), 'input', 'audio_file_empty') == ('transient', 'audio_generation_failed')
+
+
+def test_attempt_detail_reasons_are_reported_by_status_lookup():
+    """기록하는 세부 사유는 모두 get_status가 unclassified_failure로 바꾸지 않고 돌려준다(DB는 Mock)."""
+    from app.repository.audio_processing_repository import AudioProcessingRepository
+    for reason in sorted(service_module._ATTEMPT_DETAIL_REASONS):
+        connection = Mock()
+        connection.execute.return_value.fetchone.return_value = (
+            AUDIO_SHA, None, 'attempt', 'failed', None, None, 'transient', reason, None)
+        status = AudioProcessingRepository(Mock()).get_status(connection, MUSIC_ID, 1, 'c' * 64)
+        assert (status.failure_kind, status.failure_reason) == ('transient', reason)

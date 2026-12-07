@@ -219,23 +219,31 @@ def _classify(error: Exception, mp3_info=None) -> RegistrationRejected:
     return RegistrationRejected(RegistrationFailureKind.FAILED, 'audio_registration_failed')
 
 
+# attempt failure_reason에 그대로 기록하는 서비스 세부 사유. 상태 조회(get_status)도 같은 값을 허용한다.
+_ATTEMPT_DETAIL_REASONS = frozenset({
+    'vbr_mp3_without_header_decoded_short', 'decoded_length_below_frame_length',
+    'audio_format_not_recognised', 'audio_file_malformed', 'audio_encoding_unsupported',
+    'decoder_system_error', 'server_memory_exhausted', 'server_os_error',
+    'audio_duration_below_minimum', 'audio_duration_above_maximum', 'audio_file_empty',
+    'audio_decode_or_preprocessing_failed',
+})
+
+
 def _attempt_failure(mp3_info):
     """storage가 최초 fail()에 기록할 (kind, reason)을 서비스 분류에 맞춘다.
 
     입증된 입력 문제만 'input'으로 남긴다. decoder 한계·판정 불가·서버 장애는 'transient'다.
-    reason은 상태 조회가 허용하는 기존 code만 쓰며, 세부 사유는 서비스 결과에만 남긴다.
+    reason은 서비스 세부 사유를 그대로 남겨 상태 조회에서도 원인을 구분할 수 있게 한다.
     """
     def classify(error, kind, reason):
         rejected = _classify(error, mp3_info)
-        if rejected.kind is RegistrationFailureKind.INVALID_AUDIO:
-            # storage 기본 reason은 audio_duration_*·audio_file_empty·audio_decode_or_preprocessing_failed다.
-            return 'input', reason
-        if rejected.kind in (RegistrationFailureKind.DECODER_LIMITATION,
-                             RegistrationFailureKind.DECODE_UNDETERMINED):
-            return 'transient', 'audio_decode_or_preprocessing_failed'
-        if kind == 'input':
+        # failure_kind는 재시도 가능 여부가 아니라 "입력 탓으로 입증됐는지"만 뜻한다.
+        kind = 'input' if rejected.kind is RegistrationFailureKind.INVALID_AUDIO else 'transient'
+        if rejected.reason in _ATTEMPT_DETAIL_REASONS:
+            return kind, rejected.reason
+        if reason in ('audio_duration_below_minimum', 'audio_duration_above_maximum', 'audio_file_empty'):
             # 입력 사유 code였지만 서버 장애 등으로 입력 문제가 입증되지 않았다.
-            return 'transient', 'audio_generation_failed'
+            return kind, 'audio_generation_failed'
         return kind, reason
     return classify
 
