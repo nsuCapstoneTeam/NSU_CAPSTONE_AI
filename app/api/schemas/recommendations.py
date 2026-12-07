@@ -12,7 +12,8 @@ from pydantic_core import PydanticCustomError
 # 015: Spring이 발급하는 소문자 hyphen UUIDv7. fullmatch로 끝의 개행도 거부한다.
 _MUSIC_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 # 017: ASCII 영문자, 공백, &, 쉼표, hyphen만 허용하고 공백이 아닌 문자가 하나 이상 있어야 한다.
-_CANONICAL_TEXT = re.compile(r"[A-Za-z &,\-]*[A-Za-z&,\-][A-Za-z &,\-]*")
+# 겹치는 반복이 없는 단일 문자 집합만 쓴다. 공백 아닌 문자 조건은 따로 검사해 선형 시간을 유지한다.
+_CANONICAL_TEXT = re.compile(r"[A-Za-z &,\-]+")
 # 017: resultVersion 형식. 현재 발급값은 app.matching.music_similarity.RESULT_VERSION(시연 한정)이다.
 _RESULT_VERSION = re.compile(r"[A-Za-z0-9._-]{1,64}")
 _MAX_AUDIO_REVISION = 9223372036854775807
@@ -47,7 +48,7 @@ class RecommendationSearchRequest(BaseModel):
     @field_validator("canonicalText")
     @classmethod
     def _check_canonical_text(cls, value: str) -> str:
-        if not _CANONICAL_TEXT.fullmatch(value):
+        if not _CANONICAL_TEXT.fullmatch(value) or not value.strip(" "):
             raise ValueError("canonicalText contains characters outside the agreed set")
         return value
 

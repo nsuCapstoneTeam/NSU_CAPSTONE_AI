@@ -204,6 +204,8 @@ def test_malformed_or_missing_fields_are_400(env, content):
 @pytest.mark.parametrize("body,code", [
     ({"canonicalText": "calm piano 2", "candidates": payload()["candidates"]}, "INVALID_CANONICAL_TEXT"),
     ({"canonicalText": "  ", "candidates": payload()["candidates"]}, "INVALID_CANONICAL_TEXT"),
+    ({"canonicalText": "", "candidates": payload()["candidates"]}, "INVALID_CANONICAL_TEXT"),
+    ({"canonicalText": "a" * 200_000 + "!", "candidates": payload()["candidates"]}, "INVALID_CANONICAL_TEXT"),
     ({"canonicalText": 1, "candidates": payload()["candidates"]}, "INVALID_CANONICAL_TEXT"),
     ({"canonicalText": "calm", "candidates": [{"musicId": music_id(0).upper(), "audioRevision": 1}]},
      "INVALID_CANDIDATE_FORMAT"),

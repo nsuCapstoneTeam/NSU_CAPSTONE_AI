@@ -6,6 +6,7 @@ HTTP 테스트는 app/main.py의 실제 app(공통 middleware·오류 handler·r
 
 import json
 import math
+import time
 
 import pytest
 from pydantic import ValidationError
@@ -64,7 +65,7 @@ def test_valid_request_keeps_text_and_pair_order_unchanged():
 
 @pytest.mark.parametrize(
     "text",
-    ["", " ", "   ", "calm piano 2", "잔잔한 피아노", "calm\tpiano", "calm piano\n", "calm\x00piano",
+    ["", " ", "   ", "calm piano 2", "calm!", "Hip-Hop, R&B?", "잔잔한 피아노", "calm\tpiano", "calm piano\n", "calm\x00piano",
      "calm_piano", "calm.piano", "café", None, 1, ["calm"]],
 )
 def test_rejects_canonical_text_outside_agreed_character_set(text):
@@ -75,6 +76,15 @@ def test_rejects_canonical_text_outside_agreed_character_set(text):
 @pytest.mark.parametrize("text", ["a", "&", "-", ",", " piano ", "Hip-Hop, R&B"])
 def test_accepts_agreed_character_set(text):
     assert RecommendationSearchRequest.model_validate(body(text=text)).canonicalText == text
+
+
+def test_long_canonical_text_with_trailing_forbidden_character_is_rejected_in_linear_time():
+    # 이전 정규식은 이 입력에서 길이의 제곱으로 backtracking했다(32,000자에 약 3초).
+    # 기준 1초는 선형 검사(수 ms)에 비해 넉넉하다.
+    started = time.perf_counter()
+    with pytest.raises(ValidationError):
+        RecommendationSearchRequest.model_validate(body(text="a" * 200_000 + "!"))
+    assert time.perf_counter() - started < 1.0
 
 
 @pytest.mark.parametrize(
