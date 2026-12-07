@@ -1,0 +1,111 @@
+{
+  "request_a": "b3737e41-2e60-46a0-aff9-761d8b31fbf2",
+  "request_b": "03e4fea7-8cce-4129-b811-90ea4d44252e",
+  "client_timeout_seconds": 0.5,
+  "client_a": "ReadTimeout",
+  "after_timeout_guard_locked": true,
+  "after_timeout_encode_finished": false,
+  "b_acquired_before_release": false,
+  "b_requested_before_release": true,
+  "b_status": 200,
+  "a_encode_end_before_guard_release": true,
+  "a_guard_release_before_b_acquire": true,
+  "a_db_after_client_disconnect": [
+    "db_connect",
+    "db_candidate_check",
+    "db_rank",
+    "db_close"
+  ],
+  "timeline": [
+    {
+      "t": 0.0,
+      "event": "guard_requested",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.0,
+      "event": "guard_acquired",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.0,
+      "event": "encode_start",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.4913,
+      "event": "guard_requested",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9809,
+      "event": "encode_end",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.981,
+      "event": "guard_releasing",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.9811,
+      "event": "db_connect",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.9811,
+      "event": "db_candidate_check",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.9814,
+      "event": "db_rank",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.9817,
+      "event": "db_close",
+      "request_id": "b3737e41-2e60-46a0-aff9-761d8b31fbf2"
+    },
+    {
+      "t": 0.9821,
+      "event": "guard_acquired",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9821,
+      "event": "encode_start",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9821,
+      "event": "encode_end",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9822,
+      "event": "guard_releasing",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9822,
+      "event": "db_connect",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9822,
+      "event": "db_candidate_check",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9823,
+      "event": "db_rank",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    },
+    {
+      "t": 0.9824,
+      "event": "db_close",
+      "request_id": "03e4fea7-8cce-4129-b811-90ea4d44252e"
+    }
+  ]
+}

@@ -8,8 +8,8 @@ info:
     Topics listed in 017 under "추가 협의 중(현재 계약 아님)" are not included.
     info.version labels this document; it does not establish a deployed API version.
 
-    The recommendation operation is contract-defined but implementation pending.
-    Current FastAPI routes are GET /health/live and GET /health/ready only.
+    Implemented FastAPI routes: GET /health/live, GET /health/ready and
+    POST /internal/v1/recommendations/search.
 
     Spring validates UI selections, applies predefined mapping to create a
     canonical English keyphrase, collects ACTIVE (musicId, audioRevision) pairs,
@@ -20,16 +20,17 @@ info:
     cosine descending, and returns up to 100 results. Spring preserves order.
 
     Raw cosine is internal and is not exposed. musicSimilarity is a
-    candidate-independent fixed 0..100 display value; its formula and calibration
-    are TBD. BPM/Rhythm, translation, LLM, Qwen, OPUS, and M2M100 are excluded.
+    candidate-independent fixed 0..100 display value. The current formula is a
+    demo-only provisional value, not a calibration (see RecommendationResult).
+    BPM/Rhythm, translation, LLM, Qwen, OPUS, and M2M100 are excluded.
 
     This applies 016 to input ownership and retains 012 policies not superseded
     by 016. Agreement 010's 503 RECOMMENDATION_UNAVAILABLE and 504
     RECOMMENDATION_TIMEOUT are Spring user-facing responses, not assertions
     about this AI endpoint's HTTP status mapping. Items still marked TBD remain
     unconstrained; typed recommendation JSON examples are omitted.
-    Internal result assembly validation is implemented separately; HTTP, final
-    DTO/serializer and resultVersion issuance remain pending.
+    Error status/code classification is from the 2026-12-07 Slack agreement
+    (017 follow-up, Linear 024) and is Proposed, not Accepted.
     RECOMMENDATION_RESPONSE_CONTRACT_PROPOSAL.md preserves the earlier proposed
     JSON as history; it is not the source of these schemas.
   x-server-agreement:
@@ -58,7 +59,7 @@ info:
     status: Accepted
     url: https://linear.app/nsu-capstone/document/018-016-이후-추천-결과-저장-항목과-행사-snapshot-정리-5fbe9ec72fa5
     scope: Spring internal storage and event snapshot; does not add AI wire fields.
-  x-implementation-status: pending
+  x-implementation-status: implemented (error classification, score formula and resultVersion are Proposed/provisional)
 
 paths:
   /health/live:
@@ -106,88 +107,168 @@ paths:
 
   /internal/v1/recommendations/search:
     post:
-      tags: [Recommendation contract (implementation pending)]
+      tags: [Recommendation]
       summary: Search eligible candidates by canonical text
       description: |
-        Contract defined by Accepted server agreement 017. Implementation
-        pending; this operation is not currently exposed by FastAPI.
+        Request/response shape: Accepted agreement 017. Implemented and
+        registered in FastAPI. Error status/code classification follows the
+        2026-12-07 Slack agreement recorded as a 017 follow-up and Linear 024
+        (both Proposed, not Accepted). musicSimilarity and resultVersion are
+        demo-only provisional values (see RecommendationResult and
+        RecommendationSearchResponse).
+
+        Processing order: request ID -> service token (023 Proposed, off by
+        default) -> request body size (1 MiB, off by default) -> schema
+        validation -> empty/too-many candidates -> Text Embedding -> candidate
+        validation and ranking in PostgreSQL.
 
         Spring collects ACTIVE candidate pairs, applies Eligibility, and sends
         the final passed pairs together with a canonical English keyphrase.
-        Candidate input upper bound is TBD and distinct from the maximum of
-        100 response results. Every supplied candidate must pass validation
-        before ranking. A missing or incompatible candidate fails the whole
-        request; partial success is not allowed. Neither 97 successful results
-        from 100 candidates with 3 invalid candidates nor Top100 from the valid
-        remainder of 500 candidates with any invalid candidates is a success.
-        Successful result count is min(supplied candidate pair count, 100).
-        AI must not substitute another audioRevision of the same musicId or
-        fall back to an incompatible generation profile or replace a validated
-        embedding identity with another row. musicId must not repeat in the
-        request or the response, even with a different audioRevision, and
-        duplicates must not be silently removed. Spring checks that each result
-        matches a supplied candidate by the exact (musicId, audioRevision) pair.
-        Empty-candidate behavior, the external representation of duplicate
-        errors, AI HTTP status/code other than the 422 cases below, retryable
-        values, and external invalid pair/reason schemas remain TBD.
+        Every supplied candidate must pass validation before ranking. A missing
+        or incompatible candidate fails the whole request with 422
+        CANDIDATE_UNUSABLE; partial success is not allowed. Successful result
+        count is min(supplied candidate pair count, 100). AI does not substitute
+        another audioRevision of the same musicId, fall back to an incompatible
+        generation profile, or replace a validated embedding identity. musicId
+        must not repeat, even with a different audioRevision; duplicates are
+        rejected, never silently removed.
 
         AI uses canonicalText as MSCLAP Text Embedding input without translation,
-        rewriting, or semantic reinterpretation. It ranks only within candidates
-        supplied by Spring, by raw cosine descending. Spring must not reorder.
+        rewriting, or semantic reinterpretation. It ranks only within the
+        supplied candidates, by raw cosine descending. Spring must not reorder.
         Raw cosine is not part of the response.
 
-        Typed examples are omitted so that sample values are not mistaken for
-        real scores or issued versions. X-Request-Id format is unconstrained;
-        behavior when absent remains TBD.
+        Candidate maximum: AI_RECOMMENDATION_MAX_CANDIDATES, default 5000
+        (demo setting, Slack 2026-12-07). It is not a validated operating limit.
+        504 AI_TIMEOUT is mapped but never returned: the AI internal request
+        time limit is undecided, so no limit is configured.
       operationId: searchRecommendationsByCanonicalText
+      security:
+        - {}
+        - serviceToken: []
       parameters:
         - name: X-Request-Id
           in: header
           required: false
           description: |
-            Tracing/correlation identifier supplied or generated by Spring.
-            UUID format is not required. AI should reuse it in response/error
-            handling and logs when available. Missing-header behavior is TBD.
+            Slack agreement 2026-12-07. A canonical 8-4-4-4-12 hexadecimal UUID
+            is reused unchanged; a missing, malformed, or repeated header is
+            replaced by an AI-generated UUID. The request is never rejected for
+            this reason. The same value appears in the response header, error
+            body requestId, and AI logs. The rejected raw value is not logged
+            and is not used as a deduplication key.
           schema:
             type: string
       requestBody:
         required: true
         description: >
           Request contains canonicalText and candidates. Candidate identity is
-          (musicId, audioRevision), using the MusicId and AudioRevision schemas.
+          (musicId, audioRevision). When AI_REQUEST_BODY_LIMIT_ENABLED=true,
+          bodies over 1 MiB (1,048,576 bytes) are rejected with 413 by
+          Content-Length or by bytes actually read, including chunked bodies.
+          The 1 MiB limit is not yet an agreed contract, so it is off by default.
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/RecommendationSearchRequest"
       responses:
-        "422":
-          description: >
-            canonicalText exceeds 77 GPT-2 tokens including the appended end marker
-            (no automatic truncation), or a musicId is not a lowercase hyphenated
-            UUIDv7 string. Exact error body and code, duplicate errors, and the
-            classification of all other errors remain TBD.
         "200":
           description: >
-            Search completed only after all supplied candidates pass validation.
-            Returns min(supplied candidate pair count, 100) results in AI-assigned
-            raw cosine descending order. Partial success and revision/profile
-            fallback are not allowed. Empty-candidate semantics remain TBD.
+            Search completed after all supplied candidates passed validation.
+            Returns min(supplied candidate pair count, 100) results in raw
+            cosine descending order.
           headers:
             X-Request-Id:
-              required: false
-              description: Echo the request correlation identifier when available. Whether AI generates one when the request header is absent remains TBD.
+              required: true
+              description: Request correlation identifier (reused or AI-generated).
               schema:
                 type: string
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/RecommendationSearchResponse"
-        default:
+        "400":
           description: >
-            AI internal API error. Exact HTTP status mapping and complete error
-            code list are TBD. Agreement 010 defines Spring user-facing 503/504
-            responses separately; this document does not assign those statuses
-            to this AI endpoint.
+            INVALID_REQUEST_BODY (Proposed). JSON syntax error, a missing
+            required field at any depth, or a body that is not a JSON object.
+            retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSearchError"
+        "401":
+          description: >
+            UNAUTHORIZED (023 Proposed). Only when AI_SERVICE_AUTH_ENABLED=true.
+            Missing, malformed, or mismatched `Authorization: Bearer` token.
+            Decided before body size and schema validation; no inference or
+            database access happens. retryable=false. /health/* is not protected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSearchError"
+        "413":
+          description: >
+            REQUEST_TOO_LARGE (Proposed). Only when AI_REQUEST_BODY_LIMIT_ENABLED=true.
+            retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSearchError"
+        "422":
+          description: |
+            Content errors (Proposed codes), retryable=false:
+            INVALID_CANONICAL_TEXT (characters or over 77 GPT-2 tokens, never
+            truncated), INVALID_CANDIDATE_FORMAT (musicId, audioRevision or
+            candidates type), DUPLICATE_CANDIDATE, EMPTY_CANDIDATES,
+            TOO_MANY_CANDIDATES, CANDIDATE_UNUSABLE (with invalidCandidates and
+            invalidCandidateCount). When several content errors exist, the code
+            is chosen in the order canonicalText, duplicate, candidate format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSearchError"
+        "429":
+          description: >
+            INFERENCE_BUSY (Proposed). Inference guard wait limit exceeded.
+            retryable=true with Retry-After.
+          headers:
+            Retry-After:
+              required: true
+              description: AI_RETRY_AFTER_SECONDS, default 1. Demo-only provisional value, to be adjusted after measurement.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSearchError"
+        "500":
+          description: >
+            INFERENCE_FAILED (Text Embedding failure) or INTERNAL_ERROR
+            (Proposed). retryable=false. Internal data inconsistencies such as
+            an ambiguous embedding profile are INTERNAL_ERROR and are not listed
+            in invalidCandidates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSearchError"
+        "503":
+          description: >
+            MODEL_NOT_READY or DATABASE_UNAVAILABLE (Proposed). retryable=true
+            with Retry-After (same setting as 429).
+          headers:
+            Retry-After:
+              required: true
+              description: AI_RETRY_AFTER_SECONDS, default 1. Demo-only provisional value.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationSearchError"
+        "504":
+          description: >
+            AI_TIMEOUT (Proposed). Mapped but not returned: the AI internal
+            request time limit is undecided.
           content:
             application/json:
               schema:
@@ -234,7 +315,7 @@ components:
       description: |
         Lowercase hyphenated UUIDv7 string issued by Spring (agreement 015). AI
         checks this format at the API boundary and rejects a mismatch with HTTP
-        422. Error body and code remain TBD. The pattern follows ECMA regular
+        422 INVALID_CANDIDATE_FORMAT (Proposed code). The pattern follows ECMA regular
         expressions, where $ matches only the end of the string, so a trailing
         newline is invalid. Python re lets $ match before a trailing newline;
         an implementation must reject that input too.
@@ -247,12 +328,12 @@ components:
       description: |
         Source-audio revision issued by Spring (agreement 015). Must be a JSON
         integer, never a JSON string. AI must not assume consecutive revisions.
-        The HTTP status for an invalid audioRevision remains TBD.
+        An invalid audioRevision is 422 INVALID_CANDIDATE_FORMAT (Proposed code).
 
     RecommendationSearchRequest:
       type: object
       description: |
-        Contract-defined request for a pending operation. Candidate identifiers
+        Request for the implemented search operation. Candidate identifiers
         use the shared MusicId and AudioRevision schemas. Accepted canonical
         text constraints are defined below.
       required: [canonicalText, candidates]
@@ -268,8 +349,8 @@ components:
             hyphen and comma from approved Spring mappings are allowed. Control
             characters are forbidden. The GPT-2 tokenizer limit is 77 tokens,
             including the AI-appended ' <|endoftext|>'. Over-limit requests are
-            rejected with HTTP 422 without truncation. Character-violation
-            HTTP status and error codes remain TBD.
+            rejected with HTTP 422 without truncation. Both character and
+            token violations are 422 INVALID_CANONICAL_TEXT (Proposed code).
         candidates:
           type: array
           description: |
@@ -279,9 +360,11 @@ components:
             the whole request without revision/profile fallback or partial success.
             musicId must not repeat, even with a different audioRevision, and
             duplicates must not be silently removed.
-            Input maximum is TBD and independent of the 100-result maximum.
-            Empty-array behavior and the HTTP/code/retryable/external diagnostic
-            mapping for failures, including duplicates, are TBD.
+            Input maximum is AI_RECOMMENDATION_MAX_CANDIDATES (default 5000, demo
+            setting, not a validated operating limit), independent of the
+            100-result maximum. An empty array is 422 EMPTY_CANDIDATES, more
+            than the maximum is 422 TOO_MANY_CANDIDATES, and a repeated musicId
+            is 422 DUPLICATE_CANDIDATE (Proposed codes).
           items:
             $ref: "#/components/schemas/RecommendationCandidate"
 
@@ -297,7 +380,7 @@ components:
 
     RecommendationSearchResponse:
       type: object
-      description: Search response for a pending operation. Some rules remain TBD as noted below.
+      description: Search response.
       required: [resultVersion, results]
       properties:
         resultVersion:
@@ -309,8 +392,11 @@ components:
             Single top-level version of the recommendation processing criteria.
             It does not change per request or candidate set. AI issues it, and
             Spring stores it unchanged without interpreting its structure.
-            Issuance is not implemented; issuance rules and the mapping to
-            internal versions remain TBD. Spring stores mappingVersion
+            Current value: rec1.msclap2023.rawcos.lin0-0.4.provisional (43
+            characters, demo-only, Slack 2026-12-07). Its mapping to the Audio
+            and Text generation profiles is kept in
+            docs/guides/RECOMMENDATION_SEARCH_API.md. General issuance rules
+            remain TBD. Spring stores mappingVersion
             separately with canonicalText and does not send it in the AI request.
             The pattern follows ECMA regular expressions, so a trailing newline
             is invalid. Python re lets $ match before a trailing newline; an
@@ -324,8 +410,9 @@ components:
             raw cosine order. Partial success is not allowed. musicId must not
             repeat, and each result must match a supplied candidate by the exact
             (musicId, audioRevision) pair. Along this order, musicSimilarity
-            never increases; equal values are allowed. Empty-input policy and
-            the minimum result count remain TBD.
+            never increases; equal values are allowed. Empty input is rejected
+            with 422 EMPTY_CANDIDATES, so a successful response has at least
+            one result.
           items:
             $ref: "#/components/schemas/RecommendationResult"
 
@@ -348,9 +435,10 @@ components:
           maximum: 100
           description: |
             Finite, candidate-independent fixed 0..100 display similarity. Not raw
-            cosine, probability, or a candidate-relative score. Formula and
-            calibration remain TBD. Numeric examples are omitted because they
-            could be mistaken for an approved score mapping. AI transmits the
+            cosine, probability, accuracy, or a candidate-relative score.
+            Current demo-only provisional formula (Slack 2026-12-07, not a
+            calibration): clamp(100 * rawCosine / 0.4, 0, 100). Ranking stays
+            by raw cosine and is never re-sorted by this value. AI transmits the
             unrounded decimal value and Spring stores it unchanged; only screen
             presentation rounds to an integer. Experiment 1dp displays do not
             establish transmission precision.
@@ -367,13 +455,14 @@ components:
     RecommendationSearchError:
       type: object
       description: |
-        Proposed common AI internal error body based on agreement 010.
-        Exact AI HTTP status mapping and complete code list remain TBD.
+        Common AI error body (agreement 010 Accepted: code, message, retryable,
+        requestId required). Status/code classification and the optional
+        fields below are Proposed (017 follow-up, Linear 024).
       required: [code, message, retryable, requestId]
       properties:
         code:
           type: string
-          description: AI error code; complete code list TBD.
+          description: AI error code (Proposed list, see the operation responses).
         message:
           type: string
           description: Diagnostic message; user-facing semantics TBD.
@@ -382,4 +471,35 @@ components:
           description: Retry guidance subject to agreement 010's maximum one retry.
         requestId:
           type: string
-          description: Correlation identifier included in AI error responses. If X-Request-Id is absent, whether AI generates the value remains TBD.
+          description: Same value as the X-Request-Id response header (reused or AI-generated).
+        invalidCandidates:
+          type: array
+          maxItems: 100
+          description: Only for 422 CANDIDATE_UNUSABLE. At most 100 entries, in request order (Proposed).
+          items:
+            type: object
+            required: [musicId, audioRevision, reason]
+            properties:
+              musicId:
+                type: string
+              audioRevision:
+                type: integer
+                format: int64
+              reason:
+                type: string
+                enum: [NOT_FOUND, EMBEDDING_MISSING, PROFILE_INCOMPATIBLE, DELETED]
+                description: Proposed names.
+        invalidCandidateCount:
+          type: integer
+          minimum: 1
+          description: Only for 422 CANDIDATE_UNUSABLE. Total number of unusable candidates (Proposed).
+
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      description: |
+        023 (Proposed). Required for /internal/v1/** only when
+        AI_SERVICE_AUTH_ENABLED=true; AI_SERVICE_TOKEN must then be a 96-512
+        character b64token or the server refuses to start. /health/* is never
+        protected.

@@ -1,5 +1,6 @@
 import math
 import os
+import re
 from dataclasses import dataclass, field
 
 
@@ -93,3 +94,70 @@ class ModelRuntimeSettings:
             inference_lock_timeout_seconds=timeout,
             load_failure_exit=_boolean_environment("AI_MODEL_LOAD_FAILURE_EXIT", True),
         )
+
+
+# 023(Proposed) 서비스 토큰: RFC 6750 b64token 문자, 96~512자.
+_SERVICE_TOKEN = re.compile(r"[A-Za-z0-9._~+/-]+=*")
+_SERVICE_TOKEN_LENGTH = (96, 512)
+
+
+@dataclass(frozen=True)
+class HttpSettings:
+    """업무 HTTP API 공통 설정. 잘못된 값은 서버 시작을 거부한다(조용히 끄지 않는다)."""
+
+    service_auth_enabled: bool = False
+    # 토큰은 repr·로그·응답에 나오지 않게 한다.
+    service_token: str | None = field(default=None, repr=False)
+    # 본문 크기 제한(017 후속, 미Accepted)은 외부 활성화를 기본으로 끈다.
+    request_body_limit_enabled: bool = False
+    # 시연용 임시값이며 계약값이 아니다. 측정 후 조정한다(429·503 Retry-After).
+    retry_after_seconds: int = 1
+
+    def __post_init__(self):
+        if self.service_auth_enabled:
+            token = self.service_token
+            if (not isinstance(token, str)
+                    or not _SERVICE_TOKEN_LENGTH[0] <= len(token) <= _SERVICE_TOKEN_LENGTH[1]
+                    or not _SERVICE_TOKEN.fullmatch(token)):
+                # 값 자체는 메시지에 넣지 않는다.
+                raise ValueError("AI_SERVICE_TOKEN은 96~512자 b64token이어야 합니다.")
+        if type(self.retry_after_seconds) is not int or self.retry_after_seconds < 1:
+            raise ValueError("AI_RETRY_AFTER_SECONDS는 1 이상의 정수여야 합니다.")
+
+    @classmethod
+    def from_environment(cls):
+        retry_after = os.environ.get("AI_RETRY_AFTER_SECONDS")
+        if retry_after is None:
+            retry_after = 1
+        else:
+            try:
+                retry_after = int(retry_after.strip())
+            except ValueError:
+                raise ValueError("AI_RETRY_AFTER_SECONDS는 1 이상의 정수여야 합니다.") from None
+        return cls(
+            service_auth_enabled=_boolean_environment("AI_SERVICE_AUTH_ENABLED", False),
+            service_token=os.environ.get("AI_SERVICE_TOKEN") or None,
+            request_body_limit_enabled=_boolean_environment("AI_REQUEST_BODY_LIMIT_ENABLED", False),
+            retry_after_seconds=retry_after,
+        )
+
+
+@dataclass(frozen=True)
+class RecommendationSettings:
+    """추천 검색 설정. 후보 상한은 시연 설정값이며 검증된 운영 한계가 아니다(Slack 합의 12-07)."""
+
+    max_candidates: int = 5000
+
+    def __post_init__(self):
+        if type(self.max_candidates) is not int or self.max_candidates < 1:
+            raise ValueError("AI_RECOMMENDATION_MAX_CANDIDATES는 1 이상의 정수여야 합니다.")
+
+    @classmethod
+    def from_environment(cls):
+        value = os.environ.get("AI_RECOMMENDATION_MAX_CANDIDATES")
+        if value is None:
+            return cls()
+        try:
+            return cls(max_candidates=int(value.strip()))
+        except ValueError:
+            raise ValueError("AI_RECOMMENDATION_MAX_CANDIDATES는 1 이상의 정수여야 합니다.") from None
