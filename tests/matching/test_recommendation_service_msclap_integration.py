@@ -108,7 +108,8 @@ def test_real_msclap_search_validates_all_candidates_and_ranks_top_100(runtime, 
     audio_profiles = {item['generation_profile_sha256'] for item in evidence['audio_inputs']}
     assert len(audio_profiles) == 1
     evidence['audio_generation_profile_sha256'] = audio_profiles.pop()
-    evidence['audio_generation_version'] = distinct[0][2].metadata['generation_version']
+    # Audio metadata는 generation_version 대신 preprocessing_version으로 생성 방식을 표시한다.
+    evidence['audio_preprocessing_version'] = distinct[0][2].metadata['preprocessing_version']
 
     for text in TEXTS:
         query = text_generator.generate(text)
