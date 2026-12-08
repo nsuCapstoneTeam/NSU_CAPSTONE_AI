@@ -8,8 +8,10 @@ info:
     Topics listed in 017 under "추가 협의 중(현재 계약 아님)" are not included.
     info.version labels this document; it does not establish a deployed API version.
 
-    Implemented FastAPI routes: GET /health/live, GET /health/ready and
-    POST /internal/v1/recommendations/search.
+    Implemented FastAPI routes: GET /health/live, GET /health/ready,
+    POST /internal/v1/recommendations/search, and PUT and GET
+    /internal/v1/audio-embeddings/{musicId}. The Audio Embedding paths follow
+    agreement 019 1-1; each operation marks its Accepted and Proposed items.
 
     Spring validates UI selections, applies predefined mapping to create a
     canonical English keyphrase, collects ACTIVE (musicId, audioRevision) pairs,
@@ -274,6 +276,298 @@ paths:
               schema:
                 $ref: "#/components/schemas/RecommendationSearchError"
 
+  /internal/v1/audio-embeddings/{musicId}:
+    parameters:
+      - name: musicId
+        in: path
+        required: true
+        description: |
+          Lowercase hyphenated UUIDv7 (agreement 015). A mismatch is 422
+          INVALID_MUSIC_ID (024 Proposed code), checked before the body or query.
+        schema:
+          type: string
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: |
+          Slack agreement 2026-12-07. A canonical 8-4-4-4-12 hexadecimal UUID
+          is reused unchanged; a missing, malformed, or repeated header is
+          replaced by an AI-generated UUID. The request is never rejected for
+          this reason. The same value appears in the response header, error
+          body requestId, and AI logs. The rejected raw value is not logged
+          and is not used as a deduplication key.
+        schema:
+          type: string
+    put:
+      tags: [Audio Embedding]
+      summary: Register the Audio Embedding of one source-audio revision
+      description: |
+        Request/response shape: Accepted agreement 019 1-1 and NSU_CAPSTONE
+        AiAudioWire (PR #335). Implemented and registered in FastAPI. Usage and
+        settings: docs/guides/AUDIO_REGISTRATION_API.md.
+
+        Accepted (019): 201 created / 200 reused with the body below; 409
+        AUDIO_PROCESSING, REVISION_SOURCE_CONFLICT, AUDIO_DELETED; 422
+        SOURCE_SHA_MISMATCH and INVALID_AUDIO_INPUT with its five reason values;
+        500 AUDIO_DECODER_UNSUPPORTED; 429 and 503 with Retry-After.
+        Proposed: 400 INVALID_AUDIO_REQUEST, 422 INVALID_MUSIC_ID, 413, 500
+        AUDIO_DECODE_UNDETERMINED and AUDIO_SERVER_ERROR, the 429 and 503 code
+        names (024), and the required generationProfileSha256 response field.
+
+        Processing order: request ID -> service token (023 Proposed, off by
+        default) -> musicId format -> multipart parts -> temporary copy and
+        sourceSha256 check -> allowed-format precheck (MPEG-1/2/2.5 Layer III,
+        ID3v2/ID3v1 allowed) -> registration slot -> decode and Embedding
+        generation -> storage. The temporary file is always removed. Input
+        rejected by the format precheck leaves no processing attempt, so a
+        later status query returns 404. Accepted duration is 56 to 60 seconds
+        of decoded samples, without tolerance.
+
+        This operation has no 404. Unexpected server errors use the common
+        500 INTERNAL_ERROR body (retryable=false).
+      operationId: registerAudioEmbedding
+      security:
+        - {}
+        - serviceToken: []
+      requestBody:
+        required: true
+        description: >
+          multipart/form-data with exactly one of each part. A missing,
+          repeated, or malformed part, or a non-multipart body, is 400
+          INVALID_AUDIO_REQUEST (Proposed). Without AI_AUDIO_UPLOAD_LIMIT_ENABLED=true
+          AI does not reject by size and relies on Spring's 10 MiB precheck.
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [audioRevision, file, sourceSha256]
+              properties:
+                audioRevision:
+                  type: string
+                  pattern: '^[1-9][0-9]{0,18}$'
+                  description: Decimal string of a positive int64 (agreement 015), at most 9223372036854775807.
+                sourceSha256:
+                  type: string
+                  pattern: '^[0-9a-f]{64}$'
+                  description: Lowercase hexadecimal SHA-256 of the uploaded bytes.
+                file:
+                  type: string
+                  format: binary
+                  description: MP3 file bytes (part name `file`, as in PR #335).
+      responses:
+        "201":
+          description: Registered and stored (019 Accepted).
+          headers:
+            X-Request-Id:
+              required: true
+              description: Request correlation identifier (reused or AI-generated).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioRegistrationResponse"
+        "200":
+          description: An existing ready Embedding for the same revision and source was reused (019 Accepted).
+          headers:
+            X-Request-Id:
+              required: true
+              description: Request correlation identifier (reused or AI-generated).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioRegistrationResponse"
+        "400":
+          description: >
+            INVALID_AUDIO_REQUEST (Proposed). Not multipart, or a missing,
+            repeated, or malformed audioRevision, sourceSha256, or file part.
+            retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "401":
+          description: >
+            UNAUTHORIZED (023 Proposed). Only when AI_SERVICE_AUTH_ENABLED=true.
+            Missing, malformed, or mismatched `Authorization: Bearer` token.
+            Decided before the body is read; no inference or database access
+            happens. retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "409":
+          description: |
+            019 Accepted, retryable=false:
+            AUDIO_PROCESSING (the same revision is being processed by another
+            owner, or ownership moved), REVISION_SOURCE_CONFLICT (the revision
+            is associated with a different source), AUDIO_DELETED (the revision
+            was logically deleted).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "413":
+          description: >
+            AUDIO_UPLOAD_TOO_LARGE (Proposed, 019 conditional). Only when
+            AI_AUDIO_UPLOAD_LIMIT_ENABLED=true; the limit is AI_AUDIO_UPLOAD_MAX_BYTES.
+            Off by default. retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "422":
+          description: |
+            retryable=false.
+            019 Accepted: SOURCE_SHA_MISMATCH (sourceSha256 differs from the
+            uploaded bytes); INVALID_AUDIO_INPUT with reason one of
+            unsupported_format, audio_decode_failed, audio_duration_below_minimum,
+            audio_duration_above_maximum, audio_file_empty.
+            Proposed code (024): INVALID_MUSIC_ID (agreement 015 format violation).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "429":
+          description: >
+            019 Accepted status with Retry-After. Codes REGISTRATION_BUSY or
+            INFERENCE_BUSY are 024 Proposed names. retryable=true.
+          headers:
+            Retry-After:
+              required: true
+              description: AI_RETRY_AFTER_SECONDS, default 1. Demo-only provisional value, to be adjusted after measurement.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "500":
+          description: |
+            019 Accepted: AUDIO_DECODER_UNSUPPORTED (decoder limitation such as
+            VBR MP3 without a Xing/Info header), retryable=false, no reason.
+            Proposed: AUDIO_DECODE_UNDETERMINED (decode failure not proven to be
+            caused by the input), retryable=false; AUDIO_SERVER_ERROR (other
+            server errors), retryable=true.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "503":
+          description: >
+            019 Accepted status with Retry-After. Codes MODEL_NOT_READY or
+            DATABASE_UNAVAILABLE are 024 Proposed names. retryable=true.
+          headers:
+            Retry-After:
+              required: true
+              description: AI_RETRY_AFTER_SECONDS, default 1. Demo-only provisional value.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+    get:
+      tags: [Audio Embedding]
+      summary: Get the processing status of one revision and generation profile
+      description: |
+        Implemented and registered in FastAPI (019 1-1). audioRevision and
+        generationProfileSha256 are both required and may appear only once;
+        otherwise 400 INVALID_AUDIO_REQUEST (Proposed). Requiring
+        generationProfileSha256 is Proposed; a list query without it is a
+        post-demo 019 item. The response does not say whether re-registration
+        is allowed.
+
+        Proposed: 404 AUDIO_NOT_FOUND, the failure.reason representation, and
+        the per-reason retryable value (see AudioStatusResponse).
+      operationId: getAudioEmbeddingStatus
+      security:
+        - {}
+        - serviceToken: []
+      parameters:
+        - name: audioRevision
+          in: query
+          required: true
+          description: Decimal string of a positive int64 (agreement 015).
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,18}$'
+        - name: generationProfileSha256
+          in: query
+          required: true
+          description: Lowercase hexadecimal SHA-256 of the generation profile. Requiring it is Proposed.
+          schema:
+            type: string
+            pattern: '^[0-9a-f]{64}$'
+      responses:
+        "200":
+          description: Status of the latest processing attempt for the triple.
+          headers:
+            X-Request-Id:
+              required: true
+              description: Request correlation identifier (reused or AI-generated).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioStatusResponse"
+        "400":
+          description: >
+            INVALID_AUDIO_REQUEST (Proposed). Missing, repeated, or malformed
+            audioRevision or generationProfileSha256. retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "401":
+          description: >
+            UNAUTHORIZED (023 Proposed). Only when AI_SERVICE_AUTH_ENABLED=true.
+            Decided before any database access. retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "404":
+          description: >
+            AUDIO_NOT_FOUND (Proposed, 019 C4 undecided). No status exists for
+            the (musicId, audioRevision, generationProfileSha256) combination.
+            retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "422":
+          description: INVALID_MUSIC_ID (024 Proposed code). retryable=false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "500":
+          description: >
+            AUDIO_SERVER_ERROR (Proposed), retryable=true, for an inconsistent
+            stored state such as a ready attempt without an Embedding.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+        "503":
+          description: >
+            DATABASE_UNAVAILABLE (024 Proposed code). retryable=true with Retry-After.
+          headers:
+            Retry-After:
+              required: true
+              description: AI_RETRY_AFTER_SECONDS, default 1. Demo-only provisional value.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudioEmbeddingError"
+
 components:
   schemas:
     LiveResponse:
@@ -493,6 +787,113 @@ components:
           type: integer
           minimum: 1
           description: Only for 422 CANDIDATE_UNUSABLE. Total number of unusable candidates (Proposed).
+
+    AudioRegistrationResponse:
+      type: object
+      description: Registration success body (019 1-1 Accepted; generationProfileSha256 required is Proposed).
+      required: [musicId, audioRevision, sourceSha256, generationProfileSha256, state]
+      properties:
+        musicId:
+          $ref: "#/components/schemas/MusicId"
+        audioRevision:
+          $ref: "#/components/schemas/AudioRevision"
+        sourceSha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        generationProfileSha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: Generation profile of the stored Embedding. Requiring it is Proposed.
+        state:
+          type: string
+          enum: [ready]
+
+    AudioStatusResponse:
+      type: object
+      description: |
+        Status query body (019 1-1). failure and retryable have values only
+        when state is failed; otherwise they are null.
+      required: [musicId, audioRevision, generationProfileSha256, sourceSha256, state,
+                 startedAt, finishedAt, failure, retryable]
+      properties:
+        musicId:
+          $ref: "#/components/schemas/MusicId"
+        audioRevision:
+          $ref: "#/components/schemas/AudioRevision"
+        generationProfileSha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        sourceSha256:
+          type: string
+          nullable: true
+          pattern: '^[0-9a-f]{64}$'
+        state:
+          type: string
+          enum: [ready, processing, failed, deleted]
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: UTC timestamp with a Z suffix.
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: UTC timestamp with a Z suffix; null while processing.
+        failure:
+          type: object
+          nullable: true
+          description: |
+            Only when state is failed (representation Proposed).
+            kind=input: reason is one of the five 019 values
+            (unsupported_format, audio_decode_failed, audio_duration_below_minimum,
+            audio_duration_above_maximum, audio_file_empty). Other kinds send the
+            stored reason unchanged (Proposed).
+          required: [kind, reason]
+          properties:
+            kind:
+              type: string
+              description: Current implementation values are input and transient.
+            reason:
+              type: string
+              nullable: true
+        retryable:
+          type: boolean
+          nullable: true
+          description: |
+            Only when state is failed (Proposed). Decided from the stored reason;
+            unknown reasons are false.
+            false: every input reason, vbr_mp3_without_header_decoded_short,
+            decoded_length_below_frame_length, audio_decode_or_preprocessing_failed,
+            unclassified_failure.
+            true: audio_generation_failed, audio_storage_failed,
+            audio_embedding_failed, decoder_system_error, server_memory_exhausted,
+            server_os_error, stale_takeover, audio_source_changed.
+
+    AudioEmbeddingError:
+      type: object
+      description: |
+        Common AI error body (agreement 010 Accepted: code, message, retryable,
+        requestId required). Which codes are Accepted or Proposed is listed on
+        each Audio Embedding response.
+      required: [code, message, retryable, requestId]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+          description: Diagnostic message; user-facing semantics TBD.
+        retryable:
+          type: boolean
+          description: Retry guidance subject to agreement 010's maximum one retry.
+        requestId:
+          type: string
+          description: Same value as the X-Request-Id response header (reused or AI-generated).
+        reason:
+          type: string
+          enum: [unsupported_format, audio_decode_failed, audio_duration_below_minimum,
+                 audio_duration_above_maximum, audio_file_empty]
+          description: Only for 422 INVALID_AUDIO_INPUT (019 1-1 Accepted).
 
   securitySchemes:
     serviceToken:

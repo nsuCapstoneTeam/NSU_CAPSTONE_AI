@@ -9,6 +9,7 @@
 | 공통 Audio 임베딩·전처리 | [Audio 생성](AUDIO_EMBEDDING.md) |
 | 모델 1개 소유·추론 직렬화·생명주기 | [ModelRuntime](MODEL_RUNTIME.md) |
 | 테이블 생성·음악 ID별 저장 | [임베딩 저장](EMBEDDING_STORAGE.md) |
+| Audio 등록(PUT)·상태 조회(GET) HTTP API | [Audio 등록 API](AUDIO_REGISTRATION_API.md) |
 | 파일 목록을 이용한 후보 검색 | [Audio 검색](AUDIO_SEARCH.md) |
 | DB 저장 벡터를 이용한 후보 검색 | [DB 검색](DATABASE_AUDIO_SEARCH.md) |
 | 추천 검색 HTTP API·오류·인증·설정 | [추천 검색 API](RECOMMENDATION_SEARCH_API.md) |

@@ -83,6 +83,10 @@ class AudioProcessingRepository:
             'audio_duration_below_minimum', 'audio_duration_above_maximum', 'audio_file_empty',
             'audio_source_changed', 'audio_embedding_failed', 'audio_decode_or_preprocessing_failed',
             'audio_generation_failed', 'audio_storage_failed', 'stale_takeover',
+            # 등록 서비스가 기록하는 decode·서버 원인 세부 사유
+            'vbr_mp3_without_header_decoded_short', 'decoded_length_below_frame_length',
+            'audio_format_not_recognised', 'audio_file_malformed', 'audio_encoding_unsupported',
+            'decoder_system_error', 'server_memory_exhausted', 'server_os_error',
         ):
             reason = 'unclassified_failure'
         return AudioProcessingStatus(music_id, audio_revision, source, profile_sha256,
