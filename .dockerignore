@@ -17,5 +17,5 @@ checkpoints
 *.pth
 *.ckpt
 *.bin
+.experiment-runs
 .codex-runs
-.codex-runtime

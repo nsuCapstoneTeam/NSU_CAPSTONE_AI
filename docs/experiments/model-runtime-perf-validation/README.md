@@ -466,7 +466,7 @@ W1의 "모델 1개 공유 시 동시 요청이 메모리를 크게 늘리지 않
 
 이 README의 `<!-- BEGIN generated:… -->` 표는 `render`로 `results.json`에서 만들었다. `verify`가 README 표와 `summary.csv`가 `results.json`과 같은지 확인한다.
 
-raw는 Git에 넣지 않았다. 위치는 worktree의 `.codex-runs/runtime-perf/`이다.
+raw는 Git에 넣지 않았다. 현재 로컬 원본 경로는 `.experiment-runs/runtime-perf/`이다. 실행 당시에는 Worktree의 `.codex-runs/runtime-perf/`를 사용했으며 원본 및 결과의 SHA-256과 당시 경로 기록을 보존한다.
 
 - `runs/<B|C>/<thread>-r<k>/`: 주 결과 23 run(`result.json`, `samples.csv`, `sampler-final.json`, `probe.csv`, `probe.json`, `stdout.log`, `exit_code`)
 - `host/`: run별 사전·사후 snapshot(재측정은 `-remeasure` 접미사), 재측정 대기 이력 `wait-*-remeasure.txt`
