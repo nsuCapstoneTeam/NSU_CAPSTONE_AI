@@ -1,9 +1,18 @@
 import os
+import struct
 
 import pytest
 
 from app.embedding.mp3_frame_probe import probe_mp3_frames
 from tests.helpers.mp3_frames import mp3_stream
+
+
+def wav_with_mp3_frames(frames=5):
+    """PCM WAV header 뒤 sample 영역 안에 유효한 Layer III 프레임 열을 넣은 입력."""
+    samples = bytes(2000) + mp3_stream(frames, vbr=False) + bytes(2000)
+    fmt = struct.pack('<4sIHHIIHH', b'fmt ', 16, 1, 2, 44_100, 44_100 * 4, 4, 16)
+    data = b'data' + struct.pack('<I', len(samples)) + samples
+    return b'RIFF' + struct.pack('<I', 4 + len(fmt) + len(data)) + b'WAVE' + fmt + data
 
 
 def test_cbr_without_header():
@@ -39,3 +48,18 @@ def test_partial_last_frame_and_trailing_tag_not_counted():
                                   mp3_stream(1, vbr=False)])
 def test_non_mp3_returns_none(data):
     assert probe_mp3_frames(data) is None
+
+
+@pytest.mark.parametrize('frames', [2, 50])
+def test_frames_inside_wav_samples_are_not_mp3(frames):
+    assert probe_mp3_frames(wav_with_mp3_frames(frames)) is None
+
+
+@pytest.mark.parametrize('gap', [b'\0', b'junk', bytes(1000)], ids=['nul', 'junk', 'zeros1000'])
+def test_bytes_between_id3v2_and_first_frame_are_not_mp3(gap):
+    tagged = mp3_stream(20, vbr=False, id3_bytes=512)
+    assert probe_mp3_frames(tagged[:512] + gap + tagged[512:]) is None
+
+
+def test_leading_bytes_before_first_frame_are_not_mp3():
+    assert probe_mp3_frames(b'\0' + mp3_stream(20, vbr=False)) is None

@@ -22,6 +22,7 @@ from app.repository.embedding_repository import EmbeddingConflict, EmbeddingSave
 from tests.helpers.model_runtime import runtime_settings
 from tests.helpers.mp3_frames import mp3_stream
 from test_embedding_storage import make_result
+from test_mp3_frame_probe import wav_with_mp3_frames
 
 
 MUSIC_ID = '01936f3e-8b2a-7c4d-9e5f-0123456789ab'
@@ -341,6 +342,18 @@ def test_non_mp3_content_is_rejected_before_storage(runtime, temp_dir, fake_stor
         register(runtime, temp_dir, content=content)
     assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind.INVALID_AUDIO,
                                                         'audio_format_not_allowed')
+    assert fake_storage.calls == []
+    assert list(temp_dir.iterdir()) == []
+
+
+def test_wav_with_mp3_frames_in_samples_is_rejected_before_storage(runtime, temp_dir, fake_storage, monkeypatch):
+    generator_calls = []
+    monkeypatch.setattr(runtime, 'audio_generator', lambda: generator_calls.append(True))
+    with pytest.raises(RegistrationRejected) as caught:
+        register(runtime, temp_dir, content=wav_with_mp3_frames(50))
+    assert (caught.value.kind, caught.value.reason) == (RegistrationFailureKind.INVALID_AUDIO,
+                                                        'audio_format_not_allowed')
+    assert generator_calls == []
     assert fake_storage.calls == []
     assert list(temp_dir.iterdir()) == []
 

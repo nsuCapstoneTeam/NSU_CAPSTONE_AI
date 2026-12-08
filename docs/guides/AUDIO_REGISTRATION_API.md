@@ -27,7 +27,7 @@ NSU_CAPSTONE `AiAudioWire`(PR #335)다. 아래에서 **Proposed**로 표시한 �
 2. musicId 형식 검사
 3. multipart 검사
 4. 임시 파일 복사와 SHA 검사
-5. 허용 형식 사전 검사(MPEG-1·2·2.5 Layer III, ID3v2·ID3v1 허용)
+5. 허용 형식 사전 검사(MPEG-1·2·2.5 Layer III, ID3v2·ID3v1 허용. 첫 프레임은 ID3v2 바로 뒤, tag가 없으면 파일 처음에 있어야 한다)
 6. 등록 slot → decode·생성 → 저장
 
 임시 파일은 성공·실패와 관계없이 지운다.

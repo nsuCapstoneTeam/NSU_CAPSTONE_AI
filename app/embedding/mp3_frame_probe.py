@@ -13,7 +13,6 @@ _BITRATES_KBPS = {
     'mpeg2': (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
 }
 _SAMPLE_RATES = {3: (44_100, 48_000, 32_000), 2: (22_050, 24_000, 16_000), 0: (11_025, 12_000, 8_000)}
-_FIRST_FRAME_SEARCH_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -66,22 +65,18 @@ def _has_vbr_header(data, offset, version_bits, channel_mode):
 
 
 def probe_mp3_frames(data: bytes) -> Mp3FrameInfo | None:
-    """연속된 Layer III 프레임을 세어 반환한다. MP3로 볼 수 없으면 None이다."""
-    start = _id3v2_size(data)
-    limit = min(len(data), start + _FIRST_FRAME_SEARCH_BYTES)
-    offset = start
-    first = None
-    while offset < limit:
-        parsed = _parse_header(data, offset)
-        if parsed is not None:
-            following = offset + parsed[3]
-            next_parsed = _parse_header(data, following)
-            # 우연한 sync 패턴을 피하려고 다음 프레임도 같은 version·sample rate인지 확인한다.
-            if next_parsed is not None and next_parsed[:2] == parsed[:2]:
-                first = parsed
-                break
-        offset += 1
+    """연속된 Layer III 프레임을 세어 반환한다. MP3로 볼 수 없으면 None이다.
+
+    첫 프레임은 ID3v2 tag 바로 뒤(tag가 없으면 파일 처음)에 있어야 한다. 다른 컨테이너 안에
+    섞인 프레임을 MP3로 인정하지 않도록 그 밖의 위치는 찾지 않는다.
+    """
+    offset = _id3v2_size(data)
+    first = _parse_header(data, offset)
     if first is None:
+        return None
+    following = _parse_header(data, offset + first[3])
+    # 우연한 sync 패턴을 피하려고 다음 프레임도 같은 version·sample rate인지 확인한다.
+    if following is None or following[:2] != first[:2]:
         return None
     version_bits, sample_rate, _, _, channel_mode = first
     has_vbr_header = _has_vbr_header(data, offset, version_bits, channel_mode)
