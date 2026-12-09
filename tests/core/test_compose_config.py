@@ -14,13 +14,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @unittest.skipUnless(shutil.which("docker"), "Docker Compose CLI is not installed")
 class ComposeConfigurationTests(unittest.TestCase):
-    def compose(self, *, development=False, missing=None):
+    def compose(self, *, development=False, missing=None, extra=None):
         environment = dict(os.environ)
         # 개발자의 secret/.env/COMPOSE_FILE이 테스트 대상에 섞이지 않게 한다.
         for key in list(environment):
-            if key.startswith(("DB_", "COMPOSE_")) or key in ("AI_IMAGE", "AI_PORT"):
+            if key.startswith(("DB_", "COMPOSE_", "AI_")):
                 environment.pop(key)
         environment.update(DB_HOST="test-db", DB_PASSWORD="test-only-password")
+        environment.update(extra or {})
         if missing:
             environment.pop(missing)
         with tempfile.TemporaryDirectory() as directory:
@@ -43,6 +44,29 @@ class ComposeConfigurationTests(unittest.TestCase):
         self.assertEqual(ai["environment"]["DB_HOST"], "test-db")
         # 운영 compose는 모델 preload 기본값(true)을 바꾸지 않는다.
         self.assertNotIn("AI_MODEL_PRELOAD", ai["environment"])
+
+    def test_runtime_passes_ai_settings_only_when_set(self):
+        # 값을 주지 않은 AI_* 변수는 컨테이너에서도 미설정이어야 config.py 기본값이 적용된다.
+        # 빈 문자열은 대부분의 설정에서 시작을 거부하므로 넣으면 안 된다.
+        result = self.compose()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        environment = json.loads(result.stdout)["services"]["ai"]["environment"]
+        optional = ("AI_TORCH_NUM_THREADS", "AI_INFERENCE_LOCK_TIMEOUT_SECONDS", "AI_SERVICE_AUTH_ENABLED",
+                    "AI_SERVICE_TOKEN", "AI_REQUEST_BODY_LIMIT_ENABLED", "AI_RETRY_AFTER_SECONDS",
+                    "AI_RECOMMENDATION_MAX_CANDIDATES", "AI_AUDIO_UPLOAD_LIMIT_ENABLED",
+                    "AI_AUDIO_UPLOAD_MAX_BYTES")
+        for name in optional:
+            self.assertIsNone(environment.get(name), name)
+        self.assertEqual(environment["AI_AUDIO_UPLOAD_TEMP_DIR"], "/tmp")
+        self.assertNotIn("AI_MODEL_LOAD_FAILURE_EXIT", environment)
+
+        values = {name: f"value-{index}" for index, name in enumerate(optional)}
+        values["AI_AUDIO_UPLOAD_TEMP_DIR"] = "/var/tmp/uploads"
+        result = self.compose(extra=values)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        environment = json.loads(result.stdout)["services"]["ai"]["environment"]
+        for name, value in values.items():
+            self.assertEqual(environment[name], value, name)
 
     def test_development_merges_writable_cache_and_readonly_sources(self):
         result = self.compose(development=True)
