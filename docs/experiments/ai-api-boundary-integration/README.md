@@ -4,7 +4,7 @@
 Router, Middleware, 오류 handler, 등록 서비스, CandidateSearch, Repository, PostgreSQL/pgvector는 모두
 production component다.
 
-> - **가짜 모델 결과와 실제 모델 결과를 구분한다.** 18건은 `ModelRuntime`의 로더·생성기만 fake로 바꿨다.
+> - **가짜 모델 결과와 실제 모델 결과를 구분한다.** 23건은 `ModelRuntime`의 로더·생성기만 fake로 바꿨다.
 >   실제 MSCLAP은 대표 경로 1건에서만 실행했다.
 > - 오류 status·code 다수와 인증·본문 한도는 **Proposed**다. 이 문서는 현재 구현의 회귀 결과이며 계약을 확정하지 않는다.
 > - 성능 측정이 아니다. 실측 성능은 [추천 HTTP 실측](../recommendation-http-api-validation/README.md)과
@@ -14,9 +14,9 @@ production component다.
 
 | 실행 | 결과 |
 | --- | --- |
-| CI 기본(`pytest tests`, opt-in 없음) | 1979 passed, 195 skipped, 0 failed (아래 "CI 기본" 참고) |
-| 새 opt-in 테스트, 실제 PostgreSQL, fake 모델 | **18 passed**, 1 skipped(실제 MSCLAP 케이스, 별도 opt-in) |
-| 실제 MSCLAP 대표 경로 1회 | **1 passed**. 실제 MP3 등록 201 `ready` → GET `ready` → 실제 Text 검색 결과 rank 1에 그 곡 |
+| CI 기본(`pytest tests`, opt-in 없음) | `2cdcf63`에서 1979 passed, 195 skipped, 0 failed (아래 "CI 기본" 참고). 추가 commit은 같은 opt-in skip 표시 아래 테스트만 더해 다시 실행하지 않았다 |
+| 새 opt-in 테스트, 실제 PostgreSQL, fake 모델 | **23 passed**, 1 skipped(실제 MSCLAP 케이스, 별도 opt-in). 1차(`2cdcf63`)는 18 passed, 검증 후 identity 변경 5건을 추가했다 |
+| 실제 MSCLAP 대표 경로 | **1 passed** (2회 실행, 아래 표). 실제 MP3 등록 201 `ready` → GET `ready` → 실제 Text 검색 결과 rank 1에 그 곡 |
 | `app/` 결함 | 발견하지 않음 |
 
 새 테스트: [`tests/api/test_http_boundary_integration.py`](../../../tests/api/test_http_boundary_integration.py)
@@ -68,7 +68,7 @@ docker run --rm --network w5a-net -v <worktree>:/workspace:ro `
   -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e HF_HUB_CACHE=/model-cache -e TRANSFORMERS_CACHE=/model-cache `
   -e AI_TORCH_NUM_THREADS=2 -e MSCLAP_HTTP_MP3=/fixtures/M1-58.0s-mp3_cbr128.mp3 `
   -e DB_HOST=w5a-pg -e DB_PASSWORD=<pw> `
-  nsu-capstone-ai:w3-dev python -m pytest tests/api/test_http_boundary_integration.py -k real_msclap -s -p no:cacheprovider
+  nsu-capstone-ai:w3-dev python -m pytest tests/api/test_http_boundary_integration.py -k real_msclap -v -s -p no:cacheprovider
 
 # 정리: 이번에 만든 컨테이너·network만 지운다
 docker stop w5a-pg; docker network rm w5a-net
@@ -77,7 +77,7 @@ docker stop w5a-pg; docker network rm w5a-net
 ### opt-in 변수
 
 - `RUN_IDENTITY_MIGRATION_TESTS=1`: 기존 격리 DB 테스트와 같은 변수다. 없으면 파일 전체가 skip된다.
-  **CI 기본 실행에서는 이 파일의 19건이 모두 skip된다.** CI 성공은 이 검증을 대신하지 않는다.
+  **CI 기본 실행에서는 이 파일의 24건이 모두 skip된다.** CI 성공은 이 검증을 대신하지 않는다.
 - 실제 MSCLAP 케이스는 기존 `RUN_REAL_MSCLAP_SEARCH_TESTS=1`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`,
   `HF_HUB_CACHE`를 재사용한다. 기존 `MSCLAP_SEARCH_AUDIO_DIR`은 WAV 폴더를 뜻하므로, MP3 파일 1개를 가리키는
   `MSCLAP_HTTP_MP3`만 새로 두었다.
@@ -107,6 +107,7 @@ docker stop w5a-pg; docker network rm w5a-net
 | `500_candidates_with_some_invalid_fail_even_if_top100_possible` | 500개 중 3개(없는 revision, 없는 음악, 삭제) invalid → 422, Top100 부분 성공 없음, 순위 계산 0회 | NSUAI-49 |
 | `more_than_100_invalid_candidates_are_capped_with_total_count` | invalid 150개 → 목록 100개(요청 순서), 개수 150 | Proposed |
 | `result_count_is_min_of_candidates_and_100_…` [1, 3, 100, 101, 500] | 결과 수 = min(후보, 100), rank 1..n 연속, raw cosine 순서, 표시 점수 비증가·임시식과 일치, `details=null`, 요청 밖 identity(더 높은 cosine의 다른 음악, 같은 음악의 revision 2) 제외, 순위 계산 1회 | 017 Accepted, 점수·resultVersion은 시연 임시값 |
+| `change_after_validation_never_substitutes_or_partially_succeeds` [logical_delete, physical_delete, second_profile, vector_update, newer_revision] | 실제 후보 검증 직후·순위 계산 전에, 요청 처리 thread 안에서 다른 DB 연결로 변경을 commit했다. 그 요청은 같은 snapshot의 검증된 identity로 변경 전과 같은 200 본문을 냈다(대체·부분 성공 없음). 다음 요청에만 반영됐다: 논리 삭제 422 `DELETED`, embedding 행 삭제 422 `EMBEDDING_MISSING`, 같은 revision의 두 번째 호환 profile 500 `INTERNAL_ERROR`(`AMBIGUOUS_PROFILE`), vector 변경은 순서만 바뀜, 더 높은 cosine의 새 revision은 요청한 revision을 대신하지 않음. 실패 요청은 `results` 없음, 순위 계산 미호출 | NSUAI-49. 422 reason·500 분류는 Proposed |
 | `empty_and_invalid_inputs_do_not_reach_model_or_database` | 0건: 빈 후보 422 `EMPTY_CANDIDATES`, 없는 상태 404. 잘못된 입력: 400 JSON 문법·필드 누락, 422 canonicalText·musicId·audioRevision(0, 문자열)·중복, PUT 422 musicId·SHA 불일치·`unsupported_format`, 400 revision·비 multipart, 409 revision source 충돌, GET 400 profile 누락. 모델·순위 호출 0, 임시 파일 0 | 015·019 1-1 일부 Accepted, code 다수 Proposed |
 | `text_embedding_failure_is_500_without_ranking` | Text Embedding 실패 500 `INFERENCE_FAILED` retryable=false, 순위 계산 0회, 이후 정상 회복 | Proposed |
 | `database_failure_is_503_for_all_business_routes_and_health_ready` | DB 연결 불가: POST·GET·PUT 모두 503 `DATABASE_UNAVAILABLE` + `Retry-After`, 임시 파일 0. `/health/ready` 503 `not_ready`, `/health/live` 200 | 019 1-1(503+Retry-After) Accepted, code Proposed |
@@ -120,7 +121,7 @@ docker stop w5a-pg; docker network rm w5a-net
 | 항목 | 값 |
 | --- | --- |
 | 서버 | 실제 uvicorn + lifespan + 실제 `ModelRuntime`. 인증 켬 |
-| 모델 READY | 24.3 s (서버 시작부터) |
+| 모델 READY | 1차 24.3 s, 2차 27.2 s (서버 시작부터) |
 | PUT | 201, `state=ready`, `sourceSha256` = 입력 SHA-256 |
 | Audio generation profile SHA-256 | `d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216` (기존 실측과 같음) |
 | GET | 200 `ready` |
@@ -128,6 +129,40 @@ docker stop w5a-pg; docker network rm w5a-net
 | schema | 세 응답 모두 openapi.yaml 통과. 임시 파일 0 |
 
 이 1건은 연결 확인이다. 음악적 품질이나 순위 품질을 검증하지 않는다.
+
+2차 실행(위 "명령"의 실제 MSCLAP 명령 그대로) 출력 끝부분:
+
+```text
+collecting ... collected 24 items / 23 deselected / 1 selected
+
+tests/api/test_http_boundary_integration.py::test_real_msclap_register_status_and_search_over_http REAL_MSCLAP_HTTP model_ready_s=27.2 source_sha256=d7162ffe8b565ac87796b192d39f9302492bf1e707063ead3f35372e08e8242e audio_profile_sha256=d4f339d816b89637532a45bd0045ad2fdea893374af5734f4b1252c5687a4216 music_similarity=57.65563757261555
+PASSED
+
+====================== 1 passed, 23 deselected in 32.14s =======================
+```
+
+## NSUAI-49 완료 조건과 테스트 대응
+
+| 완료 조건 | HTTP 검증 테스트 | 상태 |
+| --- | --- | --- |
+| 요청 validation, route/service/repository 연결, response schema | `register_status_search_flow_…`, `empty_and_invalid_inputs_…`, 모든 응답의 openapi.yaml 검사, `real_msclap_…` | HTTP 검증 |
+| 정상·0건·잘못된 입력 | `register_status_search_flow_…`, `empty_and_invalid_inputs_…`(빈 후보 422, 상태 없음 404) | HTTP 검증 |
+| Embedding·DB 실패 | `failed_registration_…`(Audio), `text_embedding_failure_…`, `database_failure_…` | HTTP 검증 |
+| revision identity·candidate compatibility end-to-end | `revision_is_not_substituted_…`, `result_count_is_min_…` | HTTP 검증 |
+| Health 회귀·동기 응답 | `database_failure_…`, `auth_401_…`, `request_id_…`, `health_and_503_while_model_is_loading`, `register_status_search_flow_…` | HTTP 검증 |
+| 미확정 계약 비확정, 환경·isolation 기록 | 이 문서의 "실행 환경", "Proposed 계약에 의존하는 항목" | 기록 |
+| A/revision 2만 있을 때 revision 3 요청은 fallback 없음 | `revision_is_not_substituted_…` | HTTP 검증 |
+| 100개 중 3개 invalid → 97개 정상 응답 없음 | `100_candidates_with_3_invalid_…` | HTTP 검증 |
+| 500개 중 일부 invalid → Top100 정상 응답 없음 | `500_candidates_with_some_invalid_…` | HTTP 검증 |
+| 진단에 invalid가 있으면 ranking 미호출 | 위 두 테스트와 `failed_registration_…`, `revision_is_not_substituted_…`의 `rank_calls == []` | HTTP 검증 |
+| 요청 밖 revision/profile·미선택 identity가 결과에 없음 | `result_count_is_min_…`, `change_after_validation_…`[newer_revision] | HTTP 검증 |
+| 검증 이후 identity 소실 시 대체·부분 성공 없음 | `change_after_validation_…` 5건 | HTTP 검증. 같은 내용의 내부 테스트: `tests/matching/test_candidate_search_integration.py`의 `test_change_after_diagnostics_affects_only_new_requests`, `test_vector_update_after_diagnostics_keeps_the_original_cosine`, `test_new_revision_after_diagnostics_keeps_the_selected_identity` |
+| 결과 수 min(후보, 100), identity·rank·순서 유지 | `result_count_is_min_…` [1, 3, 100, 101, 500] | HTTP 검증 |
+
+- 검증 직후 변경은 테스트가 `AudioEmbeddingRepository.check_candidate_compatibility`를 감싸 만든 시점이다. 실제 동시 요청의
+  타이밍을 재현한 것은 아니다. 동시 thread·lock 경합은 위 내부 테스트가 다룬다.
+- 검증 SQL 이전(Text 생성 중)에 commit된 삭제가 거절되는 경우는 내부 테스트
+  `test_delete_committed_before_the_first_candidate_query_is_rejected`만 있고 HTTP로는 실행하지 않았다.
 
 ## CI 기본
 

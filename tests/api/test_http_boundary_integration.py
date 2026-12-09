@@ -520,6 +520,97 @@ def test_result_count_is_min_of_candidates_and_100_with_order_and_identity(serve
     assert rank_calls == [count]
 
 
+@pytest.fixture
+def after_check(monkeypatch):
+    """실제 후보 검증 직후, 순위 계산 전에 다른 연결에서 변경을 commit한다(요청 처리 thread 안)."""
+    changes = []
+    original = AudioEmbeddingRepository.check_candidate_compatibility
+
+    def checked(self, *args, **kwargs):
+        diagnostics = original(self, *args, **kwargs)
+        while changes:
+            changes.pop(0)()
+        return diagnostics
+
+    monkeypatch.setattr(AudioEmbeddingRepository, 'check_candidate_compatibility', checked)
+    return changes
+
+
+def execute(statement, params=()):
+    with connect_database() as connection:
+        return connection.execute(statement, params).rowcount
+
+
+def _logical_delete():
+    with connect_database() as connection:
+        AudioLifecycleRepository().delete_through(connection, music_id(1), 1)
+
+
+def _physical_delete():
+    assert execute('DELETE FROM ai_embeddings.audio_embeddings WHERE music_id = %s', (music_id(1),)) == 1
+
+
+def _second_compatible_profile():
+    # 같은 revision에 호환되는 다른 profile 행이 생긴다(device만 다름).
+    with connect_database() as connection:
+        store(connection, music_id(1), (0, 1), device='cuda')
+
+
+def _vector_update():
+    assert execute('UPDATE ai_embeddings.audio_embeddings SET embedding = %s::vector WHERE music_id = %s',
+                   (str(vector(0, 1)[0].tolist()), music_id(1))) == 1
+
+
+def _newer_revision():
+    # cosine이 더 높은 새 revision이 생겨도 요청한 revision을 대신하지 않는다.
+    seed({2: (1, 0)}, revision=2)
+
+
+@pytest.mark.parametrize('change,next_status,next_code,next_reason', [
+    (_logical_delete, 422, 'CANDIDATE_UNUSABLE', 'DELETED'),
+    (_physical_delete, 422, 'CANDIDATE_UNUSABLE', 'EMBEDDING_MISSING'),
+    # AMBIGUOUS_PROFILE은 외부 reason이 없어 500 INTERNAL_ERROR다(Main 승인 12-07, Proposed).
+    (_second_compatible_profile, 500, 'INTERNAL_ERROR', None),
+    (_vector_update, 200, None, None),
+    (_newer_revision, 200, None, None),
+], ids=['logical_delete', 'physical_delete', 'second_profile', 'vector_update', 'newer_revision'])
+def test_change_after_validation_never_substitutes_or_partially_succeeds(
+        server, after_check, rank_calls, change, next_status, next_code, next_reason):
+    http = server.http
+    seed({1: (1, 0), 2: (1, 1)})
+    pairs = ((music_id(1), 1), (music_id(2), 1))
+    before = search(http, *pairs)
+    assert_ranked(before, list(pairs), (1, 0), {pairs[0]: (1, 0), pairs[1]: (1, 1)})
+
+    # 검증과 순위 계산 사이에 identity가 바뀌어도 같은 snapshot의 검증된 identity로 전체 결과를 낸다.
+    after_check.append(change)
+    during = search(http, *pairs)
+    assert after_check == []
+    assert during.status_code == 200, during.text
+    assert during.json() == before.json()
+    assert rank_calls == [2, 2]
+
+    # 바뀐 상태는 다음 요청에만 반영되고, 다른 revision·profile로 대체되거나 일부만 성공하지 않는다.
+    after = search(http, *pairs)
+    if next_status == 200:
+        assert after.status_code == 200, after.text
+        results = [(r['musicId'], r['audioRevision']) for r in after.json()['results']]
+        assert sorted(results) == sorted(pairs)
+        if change is _vector_update:
+            assert results == [pairs[1], pairs[0]]
+        else:
+            assert after.json() == before.json()
+            newer = search(http, (music_id(2), 2))
+            assert [(r['musicId'], r['audioRevision']) for r in newer.json()['results']] == [(music_id(2), 2)]
+    else:
+        body = assert_error(after, SEARCH, 'post', next_status, next_code, False)
+        assert 'results' not in body
+        if next_reason is not None:
+            assert body['invalidCandidates'] == [{'musicId': music_id(1), 'audioRevision': 1,
+                                                  'reason': next_reason}]
+        assert rank_calls == [2, 2]
+
+
 # ---------------------------------------------------------------------------
 # 0건·잘못된 입력·Embedding 실패·DB 실패
 
