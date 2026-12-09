@@ -6,6 +6,7 @@
 | 관심 기능 | 문서 |
 | --- | --- |
 | Docker 개발/runtime·최초 준비 | [개발 환경](DEVELOPMENT_ENVIRONMENT.md) |
+| AWS 배포 담당자 인수인계(이미지·환경 변수·모델 캐시·토큰·사양·장애 대응) | [배포 인수인계](AI_SERVER_DEPLOYMENT_HANDOFF.md) |
 | 공통 Audio 임베딩·전처리 | [Audio 생성](AUDIO_EMBEDDING.md) |
 | 모델 1개 소유·추론 직렬화·생명주기 | [ModelRuntime](MODEL_RUNTIME.md) |
 | 테이블 생성·음악 ID별 저장 | [임베딩 저장](EMBEDDING_STORAGE.md) |

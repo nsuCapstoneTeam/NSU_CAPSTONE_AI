@@ -11,6 +11,20 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env to the existing PostgreSQL password}
       DB_CONNECT_TIMEOUT: ${DB_CONNECT_TIMEOUT:-3}
       HF_HOME: /var/cache/huggingface
+      # 값 없는 key는 .env·shell에 있을 때만 전달하고, 없으면 컨테이너에서도 미설정으로 둔다.
+      # 그래야 app/core/config.py의 기본값이 적용된다. ${VAR-}는 빈 문자열을 넣어 시작을 거부시키므로 쓰지 않는다.
+      # .env에 빈 값(VAR=)을 적으면 빈 문자열이 전달된다. 쓰지 않을 변수는 줄을 지운다.
+      AI_TORCH_NUM_THREADS:
+      AI_INFERENCE_LOCK_TIMEOUT_SECONDS:
+      AI_SERVICE_AUTH_ENABLED:
+      AI_SERVICE_TOKEN:
+      AI_REQUEST_BODY_LIMIT_ENABLED:
+      AI_RETRY_AFTER_SECONDS:
+      AI_RECOMMENDATION_MAX_CANDIDATES:
+      # 등록 임시 파일 폴더. 기본은 아래 tmpfs /tmp(등록 서비스는 자기 접두사 파일만 다룬다).
+      AI_AUDIO_UPLOAD_TEMP_DIR: ${AI_AUDIO_UPLOAD_TEMP_DIR:-/tmp}
+      AI_AUDIO_UPLOAD_LIMIT_ENABLED:
+      AI_AUDIO_UPLOAD_MAX_BYTES:
     volumes:
       - type: volume
         source: huggingface_cache

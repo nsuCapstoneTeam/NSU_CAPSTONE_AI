@@ -1,0 +1,44 @@
+# 로컬 실기동 검증 전용 override. compose.yaml을 바꾸지 않고 그 위에 겹쳐 쓴다.
+# 운영 설정이 아니다. 비밀값은 실행하는 shell의 환경변수로만 넘기고 파일에 적지 않는다.
+#
+#   docker compose -p w5b-rtval -f compose.yaml \
+#     -f docs/experiments/runtime-image-local-validation/compose.validation.yaml up -d
+#
+# 필요한 shell 환경변수: AI_IMAGE, DB_HOST=db(compose.yaml 필수값), DB_PASSWORD,
+# AI_SERVICE_TOKEN(96~512자 b64token)
+services:
+  ai:
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AI_TORCH_NUM_THREADS: "2"
+      AI_SERVICE_AUTH_ENABLED: "true"
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in the shell}
+      AI_REQUEST_BODY_LIMIT_ENABLED: "true"
+      # 등록 임시 파일. compose.yaml의 tmpfs /tmp를 쓴다.
+      AI_AUDIO_UPLOAD_TEMP_DIR: /tmp
+      AI_AUDIO_UPLOAD_LIMIT_ENABLED: "true"
+      # 검증용 값(10 MiB). 019 조건부 항목이 확정되지 않아 계약값이 아니다.
+      AI_AUDIO_UPLOAD_MAX_BYTES: "10485760"
+    cpus: 2
+    mem_limit: 4g
+    memswap_limit: 4g
+
+  db:
+    image: pgvector/pgvector:0.8.6-pg18
+    environment:
+      POSTGRES_DB: ${DB_NAME:-capstone_db}
+      POSTGRES_USER: ${DB_USER:-capstone}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the shell}
+    volumes:
+      # PostgreSQL 18 이미지는 /var/lib/postgresql 아래에 버전별 data 디렉터리를 만든다.
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db_data:
