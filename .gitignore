@@ -26,13 +26,13 @@ env/
 !.env.example
 *.key
 *.pem
+.experiment-runs/
 .codex-runs/
 
 # =========================
 # Python tools
 # =========================
 .pytest_cache/
-.codex-runtime/
 .mypy_cache/
 .ruff_cache/
 

@@ -305,7 +305,7 @@ N=4에서 lock 획득 순서별 요청 총시간 p50:
 | `scripts/experiments/measure_demo_memory.py` | harness (`sample`, `prepare-db`, `run`, `aggregate`) |
 | `tests/experiments/test_measure_demo_memory.py` | model 없는 unit test |
 
-raw 데이터(100ms 샘플, 요청별 기록, stdout, VM/PG snapshot)는 Git에 포함하지 않았다. 위치는 `.codex-runs/demo-memory-swap/runs/<조건>/<run>/`이다.
+raw 데이터(100ms 샘플, 요청별 기록, stdout, VM/PG snapshot)는 Git에 포함하지 않았다. 위치는 `.experiment-runs/demo-memory-swap/runs/<조건>/<run>/`이다.
 
 - 1차 집계는 `aggregate/`에 보존했다. 재집계는 `aggregate-v2/`에 있다.
 - 재측정 때 격리 DB를 같은 절차로 다시 만들었다. 적재 결과(`prepare-db-2.json`)는 1차와 같다.
