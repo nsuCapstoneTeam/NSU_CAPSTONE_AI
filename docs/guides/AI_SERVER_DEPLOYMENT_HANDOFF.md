@@ -250,7 +250,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/internal/
 # 503 → 로드 중, 422 → 준비 완료
 ```
 
-- 로컬 측정(`--cpus=2`, page cache warm 추정): 컨테이너 시작 → live·ready 200 약 1.4 s, → 모델 응답 **16.05~21.00 s**(1차 3회). 2차 재검증에서 READY 로그는 컨테이너 시작 11.61 s 뒤였다. W5-A 실모델 24.3·27.2 s, W2 19.7~36.9 s(메모리·thread 조건별). AWS 첫 기동은 더 길 수 있다.
+- 로컬 측정(`--cpus=2`, page cache warm 추정): 컨테이너 시작 → live·ready 200 약 1.4 s, → 모델 응답 **16.05~21.00 s**(1차 3회). 2차 재검증에서 READY 로그는 컨테이너 시작 11.61 s 뒤였다. [W5-A](../experiments/ai-api-boundary-integration/README.md) 실모델 24.3·27.2 s, W2 19.7~36.9 s(메모리·thread 조건별). AWS 첫 기동은 더 길 수 있다.
 
 ## 9. 권장 EC2 사양 (AWS 미검증)
 

@@ -242,7 +242,7 @@ runtime 이미지는 `uvicorn app.main:app`을 기본 logging 설정으로 실�
 | thread | `--cpus=2`에서 `AI_TORCH_NUM_THREADS=2`가 Text·Audio·동시성 모두 가장 빠름(Text p50 약 0.10 s, Audio 1.6~1.8 s) | [W2](../model-runtime-perf-validation/README.md) §9 |
 | 추천 HTTP 부하 | 후보 5,000·동시 2 최악 왕복 4.792 s, 1,170 요청 429 0건 | [W4](../recommendation-http-api-validation/README.md) |
 | 등록 HTTP | 정상 201 1.13~1.35 s, 재전송 0.03~0.05 s, 무토큰 401, 413 미검증(이번에 확인) | [W3](../audio-registration-http-validation/README.md) |
-| HTTP 경계 통합 | fake 모델 23건 + 실모델 대표 경로, 모델 READY 24.3·27.2 s | W5-A `ai-api-boundary-integration`(브랜치 `JinSol-glitch/w5a-http-boundary` `1b2129d`, 이 문서 작성 시점 main 미반영) |
+| HTTP 경계 통합 | fake 모델 23건 + 실모델 대표 경로, 모델 READY 24.3·27.2 s | [W5-A](../ai-api-boundary-integration/README.md)(PR #110(054a144)으로 main 반영) |
 
 ## 8. 미검증 항목
 
