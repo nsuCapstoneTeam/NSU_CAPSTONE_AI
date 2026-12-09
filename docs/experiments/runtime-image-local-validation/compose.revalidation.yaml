@@ -1,0 +1,32 @@
+# 수정한 compose.yaml 재검증 전용 override. AI_* 값은 넣지 않는다.
+# AI_* 는 compose.yaml이 shell·.env에서 전달하는지 확인하는 대상이기 때문이다. 운영 설정이 아니다.
+#
+#   docker compose -p w5b-rtval -f compose.yaml \
+#     -f docs/experiments/runtime-image-local-validation/compose.revalidation.yaml up -d
+#
+# 필요한 shell 환경변수: AI_IMAGE, DB_HOST=db, DB_PASSWORD. 검증할 AI_* 값도 shell에서 준다.
+services:
+  ai:
+    depends_on:
+      db:
+        condition: service_healthy
+    cpus: 2
+    mem_limit: 4g
+    memswap_limit: 4g
+
+  db:
+    image: pgvector/pgvector:0.8.6-pg18
+    environment:
+      POSTGRES_DB: ${DB_NAME:-capstone_db}
+      POSTGRES_USER: ${DB_USER:-capstone}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the shell}
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db_data:

@@ -20,7 +20,8 @@ GHCR에 게시된 runtime 이미지를 `compose.yaml`로 띄우고 실제 MSCLAP
 | 재시작 | `compose down`(volume 유지) → `up` 후 2곡 모두 `ready`, 검색 결과 동일 |
 | 콜드 스타트 → 모델 응답 | 16.05~21.00 s (3회, 컨테이너 시작 기준). `/health/live`·`/health/ready`는 1.35~1.37 s에 이미 200 |
 | 메모리 | `memory.peak` 1,628.5~1,643.6 MiB(로드 중, page cache 포함). READY 후 약 1.0~1.18 GiB. OOM 0 |
-| 발견 결함 | §5. ① `compose.yaml`이 `AI_*` 변수를 컨테이너에 전달하지 않음 ② 모델 READY INFO 로그가 runtime 로그에 나오지 않음. 둘 다 **수정은 별도 승인 대기** |
+| 발견 결함 | §5. ① `compose.yaml`이 `AI_*` 변수를 컨테이너에 전달하지 않음 → **수정됨**(`db4b982`, §10) ② 모델 READY INFO 로그가 기본 runtime 로그에 나오지 않음 → 선택 override로 해결 가능, 기본 출력 변경은 `app/` 변경 필요(승인 대기) |
+| 수정 후 재검증 | §10. 같은 이미지, 수정한 `compose.yaml` + DB만 더한 override. 전달·인증·등록·검색·413·기본 설정 회귀 PASS |
 
 ## 2. 환경
 
@@ -174,9 +175,14 @@ $C up -d ai
 `down`은 컨테이너와 network만 지우고 `w5b-rtval_db_data`, `w5b-rtval_huggingface_cache`는 남겼다. `up -d` 뒤:
 GET `…b501`·`…b502` 모두 200 `ready`, 추천 200 `[(1, b502, 58.526), (2, b501, 57.656)]`(0.150 s).
 
-## 5. 발견 결함 (수정은 별도 승인 대기)
+## 5. 발견 결함
 
-`compose.yaml`, `Dockerfile`, `app/`은 고치지 않았다.
+| # | 결함 | 상태 |
+| --- | --- | --- |
+| 5.1 | `compose.yaml`이 `AI_*` 환경변수를 컨테이너에 전달하지 않음 | **수정됨** — commit `db4b982`(`compose.yaml`, `.env.example`, `tests/core/test_compose_config.py`). 재검증 §10 |
+| 5.2 | 모델 READY INFO 로그가 runtime 로그에 나오지 않음 | **선택 override로 해결 가능**([`compose.logging.yaml`](compose.logging.yaml), §10.4). 기본 출력까지 바꾸려면 `app/` 변경이 필요하며 승인 대기 |
+
+아래 5.1·5.2 본문은 1차 검증(수정 전) 당시 기록이다. 1차 검증 때는 `compose.yaml`, `Dockerfile`, `app/`을 고치지 않았다.
 
 ### 5.1 `compose.yaml`이 `AI_*` 환경변수를 컨테이너에 전달하지 않는다
 
@@ -199,7 +205,7 @@ docker inspect w5b-plain --format '{{range .Config.Env}}{{println .}}{{end}}'
 | `AI_TORCH_NUM_THREADS` | 전달 안 됨(torch 기본값) |
 
 영향: `compose.yaml`만으로는 Audio 등록이 동작하지 않고, 인증과 본문 한도를 켤 수 없다.
-현재 우회: 배포용 override 파일로 `AI_*`를 넣는다([인수인계 문서](../../guides/AI_SERVER_DEPLOYMENT_HANDOFF.md)의 예시). 검증용 override를 겹치면 모두 정상 동작했다(§4).
+당시 우회: override 파일로 `AI_*`를 넣었다. 검증용 override를 겹치면 모두 정상 동작했다(§4). 이후 `compose.yaml`을 고쳤다(§10).
 
 ### 5.2 모델 READY INFO 로그가 runtime 로그에 나오지 않는다
 
@@ -210,7 +216,7 @@ runtime 이미지는 `uvicorn app.main:app`을 기본 logging 설정으로 실�
 재현: §4.2의 2·3회차 `docker logs -t w5b-rtval-ai-1`. uvicorn INFO, 접근 로그, `request failed …`(WARNING)는 있지만
 `MSCLAP model runtime is ready.` 줄은 0건이다. 로드 실패(V1)의 ERROR 줄 3개는 나온다.
 
-영향: 운영자가 로그로 모델 준비 완료 시각을 알 수 없다. 현재는 업무 API의 503→non-503 전환으로 확인한다(§4.2).
+영향: 기본 설정에서는 운영자가 로그로 모델 준비 완료 시각을 알 수 없다. 업무 API의 503→non-503 전환으로 확인하거나(§4.2), 선택 override로 INFO 로그를 켠다(§10.4).
 
 ### 5.3 참고(결함 아님)
 
@@ -226,7 +232,7 @@ runtime 이미지는 `uvicorn app.main:app`을 기본 logging 설정으로 실�
 | 실패 1건 `tests/embedding/test_audio_highlight_msclap_validation.py::test_programming_errors_are_not_hidden` | 원인은 환경이다. 이 worktree의 `.git`은 host Windows 경로를 가리키는 pointer 파일이라 컨테이너 안 `git rev-parse HEAD`가 exit 128이었다 |
 | 같은 commit(`28344fc`)을 임시 clone(실제 `.git` 포함)해 그 파일만 다시 실행(`safe.directory=/workspace`) | 23 passed |
 
-이번 변경은 문서와 검증용 override뿐이며 `app/`·`tests/`·`scripts/`는 바꾸지 않았다.
+1차 변경은 문서와 검증용 override뿐이었다. 2차(§10)에서는 `compose.yaml`, `.env.example`, `tests/core/test_compose_config.py`를 바꿨고 회귀 결과는 §10.6에 있다. `app/`·`scripts/`는 바꾸지 않았다.
 
 ## 7. 인용한 기존 실측 (다시 재지 않음)
 
@@ -251,7 +257,96 @@ runtime 이미지는 `uvicorn app.main:app`을 기본 logging 설정으로 실�
 
 | 위치 | 내용 |
 | --- | --- |
-| [`compose.validation.yaml`](compose.validation.yaml) | 검증용 override(비밀값 없음) |
-| `.experiment-runs/runtime-image-local-validation/`(Git 제외) | `driver.py`(측정 client), `cold2-recreate.json`, `cold3-down-up.json`, `functional.json`, `load.json`, `after-restart.json`, `db-outage.txt`, `*-stats.csv`, `v1-ai.log`, `v2-ai.log`, `cold3-ai.log`, `db-rows.txt`, `migrate.txt`, `plain-compose-*.txt`, `pytest.txt`, `pytest-git-rerun.txt` |
+| [`compose.validation.yaml`](compose.validation.yaml) | 1차 검증용 override(AI 설정 포함, 비밀값 없음) |
+| [`compose.revalidation.yaml`](compose.revalidation.yaml) | 2차 재검증용 override(DB와 리소스 제한만, AI 설정 없음) |
+| [`compose.logging.yaml`](compose.logging.yaml) | 선택 override: `app.*` INFO 로그 출력 |
+| `.experiment-runs/runtime-image-local-validation/`(Git 제외) | `driver.py`(측정 client), `cold2-recreate.json`, `cold3-down-up.json`, `functional.json`, `load.json`, `after-restart.json`, `db-outage.txt`, `*-stats.csv`, `v1-ai.log`, `v2-ai.log`, `cold3-ai.log`, `db-rows.txt`, `migrate.txt`, `plain-compose-*.txt`, `pytest.txt`, `pytest-git-rerun.txt`, 2차: `reval.py`, `reval-*.json`, `reval-*-ai.log`, `reval-logging-failure.log`, `empty-vs-unset.txt`, `reval-pytest.txt` |
 
-정리: 이번에 만든 `w5b-rtval` project의 컨테이너·network·volume(`w5b-rtval_db_data`, `w5b-rtval_huggingface_cache`)과 `w5b-plain`만 지웠다. 기존 Docker 자원은 건드리지 않았다.
+정리: 이번에 만든 `w5b-rtval` project의 컨테이너·network·volume(`w5b-rtval_db_data`, `w5b-rtval_huggingface_cache`), `w5b-plain`, 2차 Compose 동작 확인용 `w5b-ctest`만 지웠다. 기존 Docker 자원은 건드리지 않았다.
+
+## 10. 수정 후 Compose 재검증
+
+`compose.yaml`이 `AI_*` 변수를 전달하도록 고친 뒤(commit `db4b982`), 영향 범위만 실제 MSCLAP으로 다시 확인했다.
+이미지는 1차와 같은 `sha-28344fc…`(`sha256:b66c6ad8…`)다. `compose.yaml`은 이미지 내용에 들어가지 않으므로 새로 빌드하지 않았다.
+성능은 다시 재지 않았다(§4 값을 쓴다). 실행 시각 2026-12-09T09:00Z~09:10Z, 환경은 §2와 같다(`cpus: 2`, `mem_limit: 4g`, swap 0).
+
+### 10.1 바꾼 내용
+
+- `ai.environment`에 값 없는 key 10개를 더했다: `AI_TORCH_NUM_THREADS`, `AI_INFERENCE_LOCK_TIMEOUT_SECONDS`, `AI_SERVICE_AUTH_ENABLED`, `AI_SERVICE_TOKEN`, `AI_REQUEST_BODY_LIMIT_ENABLED`, `AI_RETRY_AFTER_SECONDS`, `AI_RECOMMENDATION_MAX_CANDIDATES`, `AI_AUDIO_UPLOAD_LIMIT_ENABLED`, `AI_AUDIO_UPLOAD_MAX_BYTES`, 그리고 `AI_AUDIO_UPLOAD_TEMP_DIR: ${AI_AUDIO_UPLOAD_TEMP_DIR:-/tmp}`.
+- `env_file`은 쓰지 않았다. 토큰·비밀번호는 하드코딩하지 않았다.
+- `AI_MODEL_PRELOAD`, `AI_MODEL_LOAD_FAILURE_EXIT`는 개발·진단용이라 전달하지 않는다(dev Compose는 `AI_MODEL_PRELOAD=false`를 계속 직접 설정한다).
+- `.env.example`에는 변수 이름만 주석(`# AI_...=`)으로 더했다. 빈 값 줄을 그대로 두면 아래 10.2 때문에 시작이 거부되기 때문이다.
+- `tests/core/test_compose_config.py`: 값을 주지 않으면 미설정(`null`), 값을 주면 그대로 전달, `AI_AUDIO_UPLOAD_TEMP_DIR` 기본 `/tmp`를 확인하는 테스트를 더했다. host에서 `python -m unittest tests.core.test_compose_config` 4건 OK. 이 파일은 Docker CLI가 없으면 skip되므로 CI 컨테이너에서는 실행되지 않는다.
+
+### 10.2 빈 값과 미설정의 차이
+
+Compose 동작(alpine으로 확인):
+
+| compose 표기 | `.env`·shell에 없음 | `.env`에 `X=` | `.env`에 `X=v` |
+| --- | --- | --- | --- |
+| `X:`(값 없는 key) | 컨테이너에서 미설정 | 빈 문자열 | `v` |
+| `X: ${X-}` | 빈 문자열 | 빈 문자열 | `v` |
+| `X: ${X:-/tmp}` | `/tmp` | `/tmp` | `v` |
+
+앱 동작(같은 이미지 안에서 각 설정 클래스의 `from_environment()`를 직접 호출):
+
+| 변수 | 미설정 | 빈 문자열 |
+| --- | --- | --- |
+| `AI_MODEL_PRELOAD`, `AI_MODEL_LOAD_FAILURE_EXIT`, `AI_SERVICE_AUTH_ENABLED`, `AI_REQUEST_BODY_LIMIT_ENABLED` | 기본값 | `ValueError`(시작 거부) |
+| `AI_TORCH_NUM_THREADS`, `AI_INFERENCE_LOCK_TIMEOUT_SECONDS`, `AI_RETRY_AFTER_SECONDS`, `AI_RECOMMENDATION_MAX_CANDIDATES` | 기본값 | `ValueError`(시작 거부) |
+| `AI_SERVICE_TOKEN` | 없음 | 미설정과 같음(`or None`) |
+| `AI_AUDIO_UPLOAD_LIMIT_ENABLED` | `false` | `ValueError`(첫 등록 500) |
+| `AI_AUDIO_UPLOAD_MAX_BYTES` | 없음 | 상한을 끄면 무시(미설정과 같음) |
+| `AI_AUDIO_UPLOAD_TEMP_DIR` | `ValueError`(첫 등록 500) | `ValueError`(첫 등록 500) |
+
+판단: 요청된 `${VAR-}` 형식은 미설정일 때도 빈 문자열을 넣어, 아무 값도 주지 않은 기본 Compose가 시작하지 못한다. 그래서 값 없는 key로 전달해 미설정을 그대로 두고 `config.py` 기본값이 적용되게 했다.
+`AI_AUDIO_UPLOAD_TEMP_DIR`만 기본 `/tmp`를 두었다. 근거: 값이 없으면 등록이 항상 500이고, `/tmp`는 `compose.yaml`이 이미 마련한 tmpfs이며, 등록 서비스는 자기 접두사(`TEMP_FILE_PREFIX`) 파일만 만들고 지운다. 업로드 상한 등 운영 정책은 바꾸지 않았다.
+남은 주의: `.env`에 빈 값 줄(`X=`)을 적으면 빈 문자열이 전달되어 시작이 거부된다. 문서와 `.env.example`에 적었다.
+
+### 10.3 결과
+
+| 실행 | 설정(shell에서만 줌) | 결과 |
+| --- | --- | --- |
+| A. 설정 전달 | `AI_SERVICE_AUTH_ENABLED=true`, `AI_SERVICE_TOKEN`(128자, 실행 중 생성), `AI_REQUEST_BODY_LIMIT_ENABLED=true`, `AI_AUDIO_UPLOAD_LIMIT_ENABLED=true`, `AI_AUDIO_UPLOAD_MAX_BYTES=10485760`, `AI_TORCH_NUM_THREADS=2` | 컨테이너 env 이름: 위 6개 + `AI_AUDIO_UPLOAD_TEMP_DIR`(=`/tmp`) + `DB_*`·`HF_HOME`. 주지 않은 `AI_INFERENCE_LOCK_TIMEOUT_SECONDS`·`AI_RETRY_AFTER_SECONDS`·`AI_RECOMMENDATION_MAX_CANDIDATES`는 없음 |
+| | 인증 | 토큰 없음 401, 틀린 토큰 401, 토큰 없는 PUT 401, 정상 토큰 200·201 |
+| | 등록·저장·검색 | PUT `…b501`·`…b502` 201 `ready` → GET 200 `ready` → 추천 200 `[(1, b502), (2, b501)]` → PostgreSQL `audio_embeddings` 2행(profile `d4f339d8…4216`) |
+| | 413 | 추천 본문 1 MiB 초과 413 `REQUEST_TOO_LARGE`, 업로드 11,149,992 bytes 413 `AUDIO_UPLOAD_TOO_LARGE` |
+| | health | live·ready 무토큰 200 |
+| B. 기본 설정 회귀 | `AI_*` 하나도 주지 않음 | 컨테이너 env의 `AI_*`는 `AI_AUDIO_UPLOAD_TEMP_DIR`(=`/tmp`)뿐. 정상 시작, 모델 응답. 인증 꺼짐 유지(무토큰 추천 200). 무토큰 등록 PUT `…b503` 201 `ready`(수정 전에는 500), 3곡 검색 200 |
+| 비밀값 노출 | — | 2차 raw 파일 전체에서 토큰·DB 비밀번호 검색 0건. env는 이름만 기록(스위치 값만 표시) |
+
+### 10.4 모델 준비 완료 INFO 로그
+
+원인(이미지 안에서 확인): uvicorn 0.56의 기본 `LOGGING_CONFIG`는 `uvicorn`, `uvicorn.error`, `uvicorn.access` logger만 설정하고 root logger는 건드리지 않는다.
+`app.inference.model_runtime` logger는 level이 없어(0) root를 따라 유효 level이 WARNING(30)이고, root에는 처리기가 없다.
+그래서 INFO는 버려지고 WARNING 이상만 Python `logging.lastResort`로 형식 없이 나온다.
+
+`app/` 변경 없이 쓸 수 있는 방법: uvicorn은 `--log-config`를 `UVICORN_LOG_CONFIG` 환경변수로도 받는다(click `auto_envvar_prefix`).
+[`compose.logging.yaml`](compose.logging.yaml)은 uvicorn 기본 설정과 같은 uvicorn logger에 `app` logger(INFO, 자체 처리기)를 더한 JSON을 Compose `configs.content`로 넣는다. 이미지·`compose.yaml` 기본 command는 바꾸지 않는다.
+
+| 확인(A 설정 + `compose.logging.yaml`) | 결과 |
+| --- | --- |
+| READY 로그 | `INFO: app.inference.model_runtime: MSCLAP model runtime is ready.` 컨테이너 시작 09:04:03.068Z → 09:04:14.682Z(11.61 s) |
+| 그 밖의 INFO | 인증 실패 때 `INFO: app.api.auth: service authentication failed request_id=…` |
+| WARNING 형식 | `WARNING: app.api.errors: request failed status=503 code=MODEL_NOT_READY …`(logger 이름 포함) |
+| 로드 실패 경로(`HF_HOME=/nonexistent`) | ERROR 3줄 후 exit 1. 기존 실패 종료 동작 유지 |
+| 인증·검색 | 무토큰 401, 정상 토큰 200 |
+
+이 방법을 `compose.yaml` 기본값으로 넣지 않은 이유: 기본 로그 형식이 바뀌고, `configs.content`는 Docker Compose 2.23.1 이상이 필요하다. 배포 환경에서 선택해 쓰도록 인수인계 문서에 적었다.
+
+기본 출력까지 바꾸는 `app/` 변경안(적용하지 않음, 승인 필요):
+- 파일: `app/main.py`의 `lifespan` 시작부(현재 29행 `app.state.http_settings = ...` 앞).
+- 내용: `app` logger에 처리기가 없을 때만 `logging.getLogger("app")`에 `StreamHandler`(형식 `%(levelname)s: %(name)s: %(message)s`)를 붙이고 level을 INFO로 둔다. `propagate=False`로 중복 출력을 막는다.
+- 이유: 실행 방식(uvicorn CLI, 테스트, 다른 ASGI 서버)과 상관없이 모델 준비·인증 실패 INFO가 남는다. `/health/*` 계약과 동작은 바뀌지 않는다.
+
+### 10.5 문서
+
+[배포 인수인계](../../guides/AI_SERVER_DEPLOYMENT_HANDOFF.md)를 수정한 `compose.yaml`에 맞췄다. override는 선택 사항으로 두었고, GHCR 인증 pull과 병합 뒤 이미지 SHA·digest 확인 방법을 더했다.
+
+### 10.6 회귀 테스트
+
+| 실행 | 결과 |
+| --- | --- |
+| `pytest -q`(CI 기본), 이미지 `nsu-capstone-ai:w3-dev`, worktree `:ro` mount, commit `db4b982` 내용 | 1978 passed, 177 skipped, **1 failed**. 실패는 §6과 같은 `test_programming_errors_are_not_hidden`(worktree `.git` pointer로 `git rev-parse` 실패, 환경 원인). skip 1건 증가는 새 compose 테스트(컨테이너에 Docker CLI 없음) |
+| host `python -m unittest tests.core.test_compose_config` | 4 tests OK(새 테스트 포함) |
+| `git diff --check` | 통과 |

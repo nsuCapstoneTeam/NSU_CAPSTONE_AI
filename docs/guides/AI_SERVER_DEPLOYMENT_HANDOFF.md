@@ -17,11 +17,45 @@ AWS EC2 배포 담당자에게 AI 서버(runtime 이미지)의 기술 요구사�
 | commit | `28344fc` (main, 2026-12-09) |
 | 검증 | GHCR에서 받은 이 이미지를 로컬에서 실행했다(로컬 빌드 아님) |
 
-- 운영에서는 `latest`·`phase1` 대신 위 SHA tag나 digest로 고정한다([개발 환경](DEVELOPMENT_ENVIRONMENT.md#runtime과-ci)).
-- **GHCR 접근 제약**: 패키지가 private로 보인다. 익명 요청은 401이었다. 로컬 pull은 이미 저장된 팀 계정 로그인으로 됐다.
-  EC2에서 받으려면 읽기 권한 있는 자격 증명으로 `docker login ghcr.io`를 하거나, 패키지를 public으로 바꿔야 한다.
-  Spring 초안(PR #342, Open)은 public GHCR에서 받는 것으로 적었다. **어느 방식으로 할지는 팀과 배포 담당자가 결정한다.**
+검증은 두 단계로 했다. 둘 다 위 이미지를 썼다.
+
+| 단계 | Compose 구성 | 결과 |
+| --- | --- | --- |
+| 1차: 이미지 검증 | 수정 전 `compose.yaml` + 검증용 override(`AI_*`를 override로 전달) | 등록·저장·검색·경계·재시작 PASS. `compose.yaml`이 `AI_*`를 전달하지 않는 결함 발견 |
+| 2차: 수정 후 Compose 재검증 | 수정한 `compose.yaml`(`AI_*`를 `.env`·shell에서 직접 전달) + DB만 더한 override | 전달, 인증, 등록·저장·검색, 413, 기본 설정 회귀 PASS |
+
+`compose.yaml` 수정은 이미지 내용(`app/`, 의존성)을 바꾸지 않는다. 병합 뒤 CI가 새 SHA tag로 다시 게시하므로, 배포에는 그 tag나 digest를 쓴다(§1.2).
+
+- 운영에서는 `latest`·`phase1` 대신 SHA tag나 digest로 고정한다([개발 환경](DEVELOPMENT_ENVIRONMENT.md#runtime과-ci)).
 - 이미지에는 모델 가중치가 없다. 모델 캐시를 따로 준비한다(§6).
+
+### 1.1 GHCR 접근
+
+패키지가 private로 보인다. 익명 요청은 401이었다. 로컬 pull은 이미 저장된 팀 계정 로그인으로 됐다.
+Spring 초안(PR #342, Open)은 public GHCR에서 받는 것으로 적었다. **public 전환과 인증 pull 중 어느 방식으로 할지는 팀과 배포 담당자가 결정한다.**
+
+인증 pull을 쓸 때는 패키지 읽기 권한이 있는 GitHub 계정의 personal access token(classic, `read:packages` 권한)을 쓴다. 토큰 값은 문서·shell 기록에 남기지 않는다.
+
+```bash
+# 토큰은 파일이나 비밀 저장소에서 읽어 stdin으로 넘긴다
+docker login ghcr.io -u <github-username> --password-stdin < <token-file>
+docker pull ghcr.io/nsucapstoneteam/nsu-capstone-ai:sha-<commit SHA>
+```
+
+로그인 정보는 Docker 설정(`~/.docker/config.json` 또는 credential helper)에 저장된다. 필요 없어지면 `docker logout ghcr.io`로 지운다.
+
+### 1.2 병합 뒤 배포할 이미지 확인
+
+main에 병합되면 `Docker Publish` workflow가 `latest`, `phase1`, `sha-<병합 commit 전체 SHA>` tag를 게시한다.
+
+```bash
+git fetch origin && git rev-parse origin/main                 # 병합 commit 전체 SHA
+gh run list --workflow "Docker Publish" --branch main --limit 3  # 그 commit의 run이 success인지
+docker buildx imagetools inspect ghcr.io/nsucapstoneteam/nsu-capstone-ai:sha-<병합 SHA>
+#   출력의 Digest: sha256:... 를 기록하고, 운영 AI_IMAGE는 tag 또는 ...@sha256:<digest>로 고정한다
+docker image inspect <pull한 이미지> --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
+#   label이 병합 SHA와 같은지 확인한다
+```
 
 ## 2. 구성
 
@@ -36,40 +70,53 @@ Spring(EC2) ──HTTPS + Bearer──▶ [TLS 종단] ──▶ AI 컨테이너
 
 ## 3. 실행 방법
 
-### 3.1 배포용 override 파일 (필수)
+### 3.1 `.env`로 설정 전달
 
-`compose.yaml`은 `DB_*`와 `HF_HOME`만 컨테이너에 넘긴다. **`AI_*` 설정은 `.env`에 적어도 컨테이너에 들어가지 않는다**(§11 결함 1).
-그래서 배포용 override 파일을 서버에서 만들어 겹쳐 쓴다. 아래는 예시다. 저장소에는 넣지 않았다.
+`compose.yaml`은 운영에 필요한 `AI_*` 변수를 컨테이너에 전달한다(§4). 값은 `.env` 또는 shell에서만 받는다.
+
+- **값을 주지 않은 변수는 컨테이너에서도 미설정**이다. 그래서 `app/core/config.py`의 기본값이 적용된다. 인증·본문 한도·업로드 상한은 기본 꺼짐이다.
+- **`.env`에 빈 값(`AI_TORCH_NUM_THREADS=`)을 적지 않는다.** 빈 문자열이 그대로 전달되고, 대부분의 변수는 빈 문자열이면 서버가 시작을 거부한다. 쓰지 않을 변수는 줄을 지우거나 주석으로 둔다(`.env.example`처럼).
+- `AI_AUDIO_UPLOAD_TEMP_DIR`는 기본 `/tmp`(`compose.yaml`의 tmpfs)다. 값이 없으면 Audio 등록이 500이었기 때문에 기본값을 두었다.
+- `AI_MODEL_PRELOAD`, `AI_MODEL_LOAD_FAILURE_EXIT`는 개발·진단용이라 `compose.yaml`이 전달하지 않는다. 운영은 기본값(`true`)을 쓴다.
+
+```bash
+# .env 예시(서버에만 둔다. 파일 권한을 제한하고 commit하지 않는다. 값은 배포 환경에 맞춘다)
+AI_IMAGE=ghcr.io/nsucapstoneteam/nsu-capstone-ai:sha-<병합 SHA>
+DB_HOST=<DB endpoint>
+DB_PASSWORD=<비밀값>
+AI_TORCH_NUM_THREADS=2
+# 처음 배포는 인증 줄을 두지 않는다(기본 false). Spring이 토큰을 보낸 뒤 켠다(§7).
+# AI_SERVICE_AUTH_ENABLED=true
+# AI_SERVICE_TOKEN=<비밀값>
+```
+
+- `/tmp`는 크기 제한 없는 tmpfs다(로컬에서 3.9 GiB로 보임). 사용량이 컨테이너 메모리로 잡히므로, 업로드 상한을 끄면 큰 업로드가 메모리를 쓸 수 있다.
+- `AI_AUDIO_UPLOAD_LIMIT_ENABLED=true`이면 `AI_AUDIO_UPLOAD_MAX_BYTES`가 필요하다. 값은 서버 협의 019 조건부 항목이라 정하지 않았다. 로컬 검증은 10 MiB(`10485760`)로 했다.
+
+### 3.2 override 파일 (선택)
+
+배포 환경별로 Compose 구성을 바꿔야 할 때만 쓴다. 예: 임시 폴더를 디스크 volume으로 바꾸기, 모델 준비 INFO 로그 켜기(§8), 리소스 제한.
 
 ```yaml
-# compose.deploy.yaml (배포 서버에서 작성. 비밀값을 적지 않는다)
+# compose.deploy.yaml 예시(배포 서버에서 작성. 비밀값을 적지 않는다)
 services:
   ai:
     environment:
-      AI_TORCH_NUM_THREADS: ${AI_TORCH_NUM_THREADS:-2}
-      # 처음 배포는 false. Spring이 토큰을 보내기 시작한 뒤 true로 바꾼다(§7).
-      AI_SERVICE_AUTH_ENABLED: ${AI_SERVICE_AUTH_ENABLED:-false}
-      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
-      AI_REQUEST_BODY_LIMIT_ENABLED: ${AI_REQUEST_BODY_LIMIT_ENABLED:-false}
-      # 등록 임시 파일 폴더. 이미 있어야 하고 쓸 수 있어야 한다. compose.yaml의 tmpfs /tmp를 쓴다.
-      AI_AUDIO_UPLOAD_TEMP_DIR: /tmp
-      AI_AUDIO_UPLOAD_LIMIT_ENABLED: ${AI_AUDIO_UPLOAD_LIMIT_ENABLED:-false}
-      AI_AUDIO_UPLOAD_MAX_BYTES: ${AI_AUDIO_UPLOAD_MAX_BYTES:-}
+      AI_AUDIO_UPLOAD_TEMP_DIR: /var/tmp/ai-upload   # 아래 volume 경로. 이미 있고 쓸 수 있어야 한다
+    volumes:
+      - ai_upload_tmp:/var/tmp/ai-upload
+volumes:
+  ai_upload_tmp:
 ```
 
-- `AI_AUDIO_UPLOAD_TEMP_DIR`가 없으면 Audio 등록이 500 `INTERNAL_ERROR`가 된다(로컬에서 재현).
-- `/tmp`는 `compose.yaml`의 tmpfs다. 크기 제한이 없고(로컬에서 3.9 GiB로 보임) 사용량이 컨테이너 메모리로 잡힌다. 업로드 상한을 끄면 큰 업로드가 메모리를 쓸 수 있다.
-  디스크 폴더를 쓰려면 쓰기 가능한 volume을 mount하고 그 경로를 지정한다.
-- `AI_AUDIO_UPLOAD_LIMIT_ENABLED=true`이면 `AI_AUDIO_UPLOAD_MAX_BYTES`가 필요하다. 값은 서버 협의 019 조건부 항목이라 정하지 않았다. 로컬 검증은 10 MiB(`10485760`)로 했다.
-- 검증 때 쓴 override는 [compose.validation.yaml](../experiments/runtime-image-local-validation/compose.validation.yaml)이다(테스트 DB 포함, 운영용 아님).
+- 검증에 쓴 override: [compose.validation.yaml](../experiments/runtime-image-local-validation/compose.validation.yaml)(1차), [compose.revalidation.yaml](../experiments/runtime-image-local-validation/compose.revalidation.yaml)(2차, DB만), [compose.logging.yaml](../experiments/runtime-image-local-validation/compose.logging.yaml)(INFO 로그). 테스트 DB를 포함하므로 앞의 두 파일은 운영용이 아니다.
 
-### 3.2 명령
+### 3.3 명령
 
 ```bash
-# .env(서버에만 둔다. 권한을 제한하고 commit하지 않는다): AI_IMAGE, DB_*, AI_* 값
-C="docker compose -f compose.yaml -f compose.deploy.yaml"
-$C config --quiet          # 보간 오류 확인(DB_HOST, DB_PASSWORD는 필수)
-docker login ghcr.io       # private이면 필요(§1)
+C="docker compose -f compose.yaml"   # override를 쓰면 -f compose.deploy.yaml을 더한다
+$C config --quiet          # 보간 오류 확인(DB_HOST, DB_PASSWORD는 필수). 출력에 비밀값이 나오므로 --quiet
+docker login ghcr.io ...   # private이면 필요(§1.1)
 $C pull ai
 $C up -d ai
 $C ps
@@ -82,7 +129,8 @@ $C logs -f -t ai
 ## 4. 환경 변수
 
 `app/core/config.py`(DB·ModelRuntime·HTTP·추천)와 `app/api/routes/audio_embeddings.py`(업로드) 기준이다.
-"시작 시 거부"는 잘못된 값이면 서버가 시작하지 않는다는 뜻이다. 빈 문자열도 잘못된 값이다.
+"시작 시 거부"는 잘못된 값이면 서버가 시작하지 않는다는 뜻이다. 빈 문자열도 잘못된 값이다(예외는 비고에 적었다).
+"전달"은 `compose.yaml`이 `.env`·shell 값을 컨테이너에 넘기는지다. 값 없는 key 방식이라, 주지 않으면 미설정으로 남는다.
 
 ### 필수
 
@@ -90,8 +138,8 @@ $C logs -f -t ai
 | --- | --- | --- | --- |
 | `DB_HOST` | 없음 | 비어 있으면 안 됨 | `compose.yaml` 보간 필수값 |
 | `DB_PASSWORD` | 없음 | 비어 있으면 안 됨 | `compose.yaml` 보간 필수값. 비밀값 |
-| `AI_AUDIO_UPLOAD_TEMP_DIR` | 없음 | 이미 있는 폴더 | 첫 등록 요청 때 읽는다. 없으면 등록 500(시작은 됨). override로만 전달됨 |
-| `AI_SERVICE_TOKEN` | 없음 | 인증을 켜면 96~512자 b64token `[A-Za-z0-9._~+/-]+=*`. 아니면 시작 시 거부 | 비밀값. 인증을 켤 때 필수 |
+| `AI_AUDIO_UPLOAD_TEMP_DIR` | 코드: 없음. `compose.yaml`: `/tmp` | 이미 있는 폴더 | 첫 등록 요청 때 읽는다. `compose.yaml`은 빈 값도 `/tmp`로 바꾼다. Compose 밖에서 값 없이 실행하면 등록 500(시작은 됨) |
+| `AI_SERVICE_TOKEN` | 없음 | 인증을 켜면 96~512자 b64token `[A-Za-z0-9._~+/-]+=*`. 아니면 시작 시 거부 | 비밀값. 인증을 켤 때 필수. 빈 값은 미설정과 같다 |
 
 ### 선택
 
@@ -104,18 +152,19 @@ $C logs -f -t ai
 | `DB_USER` | `capstone` | — | |
 | `DB_CONNECT_TIMEOUT` | `3` | 1 이상 정수(초) | DB가 응답하지 않으면 업무 요청이 약 이 시간 뒤 503 |
 | `AI_TORCH_NUM_THREADS` | 미설정(torch 기본) | 1 이상 정수, 시작 시 거부 | **2 vCPU면 `2`**(§9) |
-| `AI_MODEL_PRELOAD` | `true` | `true`/`false`, 시작 시 거부 | 운영은 `true` 유지. `false`면 모델이 영영 로드되지 않는데 `/health/ready`는 200이다 |
-| `AI_MODEL_LOAD_FAILURE_EXIT` | `true` | `true`/`false`, 시작 시 거부 | 운영은 `true` 유지(로드 실패 시 exit 1) |
+| `AI_MODEL_PRELOAD` | `true` | `true`/`false`, 시작 시 거부 | `compose.yaml`이 전달하지 않음(dev Compose만 `false`). `false`면 모델이 영영 로드되지 않는데 `/health/ready`는 200이다 |
+| `AI_MODEL_LOAD_FAILURE_EXIT` | `true` | `true`/`false`, 시작 시 거부 | `compose.yaml`이 전달하지 않음. 운영은 `true`(로드 실패 시 exit 1) |
 | `AI_INFERENCE_LOCK_TIMEOUT_SECONDS` | 미설정(무제한) | 0보다 큰 유한한 수, 시작 시 거부 | 상한값 미정. 설정하면 초과 시 429 `INFERENCE_BUSY` |
 | `AI_SERVICE_AUTH_ENABLED` | `false` | `true`/`false`, 시작 시 거부 | §7 순서로 켠다 |
 | `AI_REQUEST_BODY_LIMIT_ENABLED` | `false` | `true`/`false`, 시작 시 거부 | 추천 본문 1 MiB 초과 413. 017 후속 Proposed |
 | `AI_RETRY_AFTER_SECONDS` | `1` | 1 이상 정수, 시작 시 거부 | 429·503의 `Retry-After`. 시연용 임시값 |
 | `AI_RECOMMENDATION_MAX_CANDIDATES` | `5000` | 1 이상 정수, 시작 시 거부 | 시연 설정값. 검증된 운영 한계 아님 |
-| `AI_AUDIO_UPLOAD_LIMIT_ENABLED` | `false` | `true`/`false`, 첫 등록 때 검사 | 업로드 상한과 413. 019 조건부(Proposed) |
-| `AI_AUDIO_UPLOAD_MAX_BYTES` | 없음 | 상한을 켜면 1 이상 정수 | 값 미정 |
+| `AI_AUDIO_UPLOAD_LIMIT_ENABLED` | `false` | `true`/`false`, 첫 등록 때 검사(빈 값이면 등록 500) | 업로드 상한과 413. 019 조건부(Proposed) |
+| `AI_AUDIO_UPLOAD_MAX_BYTES` | 없음 | 상한을 켜면 1 이상 정수 | 값 미정. 상한을 끄면 빈 값도 무시된다 |
 | `HF_HOME` | `/var/cache/huggingface` | — | `compose.yaml`이 고정. 바꾸지 않는다(§6) |
 
 - `DB_*` 값은 연결할 때마다 읽는다. 잘못돼도 서버는 시작되고 `/health/ready`가 503이 된다.
+- 위 `AI_*` 변수 중 `AI_MODEL_PRELOAD`, `AI_MODEL_LOAD_FAILURE_EXIT`를 뺀 10개를 `compose.yaml`이 전달한다. 빈 값과 미설정의 차이는 [검증 문서 §10](../experiments/runtime-image-local-validation/README.md#10-수정-후-compose-재검증)에 실측했다.
 - API별 설정 설명: [추천 검색 API](RECOMMENDATION_SEARCH_API.md#설정), [Audio 등록 API](AUDIO_REGISTRATION_API.md#설정), [ModelRuntime](MODEL_RUNTIME.md#환경변수).
 
 ## 5. PostgreSQL
@@ -169,9 +218,9 @@ docker run --rm -v <verified-model-cache-dir>:/src:ro -v <project>_huggingface_c
 **켜는 순서 (Proposed. 023의 남은 확인 사항)**
 
 1. AI를 `AI_SERVICE_AUTH_ENABLED=false`로 배포한다.
-2. 같은 토큰을 AI 서버 `.env`(또는 비밀 저장소)의 `AI_SERVICE_TOKEN`과 Spring `RECOMMENDATION_AI_SERVICE_TOKEN`에 넣는다.
+2. 같은 토큰을 AI 서버 `.env`(또는 비밀 저장소)의 `AI_SERVICE_TOKEN`과 Spring `RECOMMENDATION_AI_SERVICE_TOKEN`에 넣는다. `compose.yaml`이 `AI_SERVICE_TOKEN`을 컨테이너에 전달한다.
 3. Spring이 토큰을 보내도록 먼저 배포한다. 인증이 꺼져 있어도 AI는 요청을 받는다.
-4. AI를 `AI_SERVICE_AUTH_ENABLED=true`로 바꾸고 `$C up -d ai`로 다시 만든다. 모델을 다시 로드하므로 약 16~27 s 동안 업무 API가 503이다(§8).
+4. AI 서버 `.env`에 `AI_SERVICE_AUTH_ENABLED=true`를 넣고 `$C up -d ai`로 다시 만든다. 모델을 다시 로드하므로 약 16~27 s 동안 업무 API가 503이다(§8).
 5. 확인: 토큰 없는 요청 401, Spring 경유 요청 정상.
 
 - 인증을 켰는데 토큰이 없거나 형식이 틀리면 서버가 시작하지 않는다(오류 메시지에 값은 나오지 않는다).
@@ -186,10 +235,13 @@ docker run --rm -v <verified-model-cache-dir>:/src:ro -v <project>_huggingface_c
 | DB 장애 | 200 | 503 `{"status":"not_ready","reason":"database_unavailable"}` | 503 `DATABASE_UNAVAILABLE` |
 | 로드 실패 | — | — | 컨테이너 exit 1 |
 
-- `/health/ready`는 **DB 연결과 `vector` extension만** 본다. 모델 준비와 AI 테이블은 보지 않는다. 모델 준비를 Readiness에 넣는 것은 서버 협의 021(Proposed)이다.
+- **Health 200은 모델 준비 완료가 아니다.** `/health/ready`는 **DB 연결과 `vector` extension만** 본다. 모델 준비와 AI 테이블은 보지 않는다. 모델 준비를 Readiness에 넣는 것은 서버 협의 021(Proposed)이며 이 문서는 바꾸지 않는다.
 - Docker healthcheck는 `/health/live` 기준이라 로드 중에도 `healthy`다.
-- **runtime 로그에는 모델 준비 완료 줄이 나오지 않는다**(§11 결함 2).
-- **현재 쓸 수 있는 확인 방법**: 인증한 업무 요청이 503 `MODEL_NOT_READY`에서 503이 아닌 응답으로 바뀌는 시점. 예: 없는 후보 1개로 추천 검색을 보내 503 → 422 `CANDIDATE_UNUSABLE`로 바뀌면 모델이 준비된 것이다(migration 완료 상태에서).
+
+**지금 정확하게 확인하는 방법** (둘 중 하나, 새 endpoint 없음)
+
+1. **업무 API 전환 시점**(기본 설정에서 항상 가능): 인증한 업무 요청이 503 `MODEL_NOT_READY`에서 503이 아닌 응답으로 바뀌는 시점. 예: 없는 후보 1개로 추천 검색을 보내 503 → 422 `CANDIDATE_UNUSABLE`로 바뀌면 모델이 준비된 것이다(migration 완료 상태에서).
+2. **INFO 로그**(선택 override 필요): 기본 설정에서는 runtime 로그에 모델 준비 완료 줄이 나오지 않는다(§12). [compose.logging.yaml](../experiments/runtime-image-local-validation/compose.logging.yaml)을 겹치면 `INFO: app.inference.model_runtime: MSCLAP model runtime is ready.`가 나온다. `app.*` logger에만 INFO를 켜고 uvicorn 로그는 그대로 둔다. Docker Compose 2.23.1 이상이 필요하다(`configs.content`).
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/internal/v1/recommendations/search \
@@ -198,7 +250,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/internal/
 # 503 → 로드 중, 422 → 준비 완료
 ```
 
-- 로컬 측정(`--cpus=2`, page cache warm 추정): 컨테이너 시작 → live·ready 200 약 1.4 s, → 모델 응답 **16.05~21.00 s**(3회). W5-A 실모델 24.3·27.2 s, W2 19.7~36.9 s(메모리·thread 조건별). AWS 첫 기동은 더 길 수 있다.
+- 로컬 측정(`--cpus=2`, page cache warm 추정): 컨테이너 시작 → live·ready 200 약 1.4 s, → 모델 응답 **16.05~21.00 s**(1차 3회). 2차 재검증에서 READY 로그는 컨테이너 시작 11.61 s 뒤였다. W5-A 실모델 24.3·27.2 s, W2 19.7~36.9 s(메모리·thread 조건별). AWS 첫 기동은 더 길 수 있다.
 
 ## 9. 권장 EC2 사양 (AWS 미검증)
 
@@ -249,10 +301,12 @@ $C logs -f -t ai     # -t: Docker가 붙이는 시각
 
 | 줄 | 뜻 |
 | --- | --- |
-| `INFO: ... "POST /internal/v1/recommendations/search HTTP/1.1" 200 OK` | uvicorn 접근 로그. 401·413도 여기에만 남는다(request ID 없음) |
+| `INFO: ... "POST /internal/v1/recommendations/search HTTP/1.1" 200 OK` | uvicorn 접근 로그. 기본 설정에서 401·413은 여기에만 남는다(request ID 없음) |
 | `request failed status=503 code=MODEL_NOT_READY request_id=<uuid>` | 업무 오류(WARNING). `request_id`는 응답 `X-Request-Id`, 오류 본문 `requestId`와 같다 |
 | `unexpected error request_id=<uuid>` + traceback | 처리되지 않은 서버 오류(500). uvicorn traceback도 이어서 한 번 더 나온다 |
 | `MSCLAP model load failed: <예외 종류>: <고정 메시지>` | 모델 로드 실패. 이어서 종료 줄이 나온다 |
+| `INFO: app.inference.model_runtime: MSCLAP model runtime is ready.` | 모델 준비 완료. `compose.logging.yaml`을 겹쳤을 때만 나온다 |
+| `INFO: app.api.auth: service authentication failed request_id=<uuid>` | 인증 실패(401). `compose.logging.yaml`을 겹쳤을 때만 나온다 |
 
 - Spring이 보낸 `X-Request-Id`(UUID 형식)는 그대로 쓰인다. 장애 추적은 이 값으로 Spring 로그와 맞춘다.
 - 토큰, DB 비밀번호, 모델 경로는 응답과 로그에 나오지 않았다(로컬 검색 0건).
@@ -266,18 +320,18 @@ $C logs -f -t ai     # -t: Docker가 붙이는 시각
 | `vector_extension_missing` | `/health/ready` reason | 대상 DB에 `vector` extension 활성화(§5) |
 | 추천 500, 로그에 `UndefinedTable` | migration 누락 | §5 migration 실행 |
 | OOM(exit 137, `OOMKilled=true`) | `docker inspect`, host `dmesg` | RAM 증설 또는 swap(§9). 1 GiB swap 없음은 load가 OOM이었다(W1) |
-| 401 급증 | 접근 로그의 401 | Spring 토큰과 AI 토큰이 같은지, Spring이 `Bearer`로 보내는지, §7 순서를 지켰는지 |
+| 401 급증 | 접근 로그의 401(INFO 로그를 켰으면 `service authentication failed request_id=…`) | Spring 토큰과 AI 토큰이 같은지, Spring이 `Bearer`로 보내는지, §7 순서를 지켰는지, `.env` 값이 컨테이너에 들어갔는지(`docker compose exec ai env`로 이름만 확인) |
 | 413 급증 | 접근 로그의 413 | 추천 본문 1 MiB 초과(후보 수) 또는 업로드 상한 초과. Spring 쪽 10 MiB 사전 검사 확인 |
 | 업무 API 503 `MODEL_NOT_READY`가 계속됨 | 기동 후 경과 시간 | 측정 범위(16~37 s)를 크게 넘어 계속되면 `AI_MODEL_PRELOAD` 값과 로그 확인 |
 
 ## 12. 발견 결함과 미확정 항목
 
-### 발견 결함 (수정은 별도 승인 대기)
+### 발견 결함
 
-재현 방법은 [검증 문서 §5](../experiments/runtime-image-local-validation/README.md#5-발견-결함-수정은-별도-승인-대기)에 있다.
+재현 방법과 상태는 [검증 문서 §5](../experiments/runtime-image-local-validation/README.md#5-발견-결함)에 있다.
 
-1. `compose.yaml`이 `AI_*` 환경 변수를 컨테이너에 전달하지 않는다. `compose.yaml`만 쓰면 인증이 꺼지고 Audio 등록이 500이다. 현재 우회는 §3.1 override다.
-2. 모델 READY INFO 로그가 runtime 로그에 나오지 않는다. 현재 확인 방법은 §8의 업무 API 전환 시점이다.
+1. `compose.yaml`이 `AI_*` 환경 변수를 컨테이너에 전달하지 않았다. **수정됨**: `compose.yaml`이 `.env`·shell 값을 전달한다(§3.1, 2차 재검증 PASS).
+2. 모델 READY INFO 로그가 기본 runtime 로그에 나오지 않는다. **선택 override로 해결 가능**(§8, `compose.logging.yaml`). 기본 출력까지 바꾸려면 `app/` 로깅 설정 변경이 필요하며 별도 승인 대기다.
 
 ### 미확정 항목
 

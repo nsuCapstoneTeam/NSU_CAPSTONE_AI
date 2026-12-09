@@ -1,0 +1,37 @@
+# 선택 override: app.* logger의 INFO 로그(모델 준비 완료 등)를 출력한다. app/ 코드와 이미지는 바꾸지 않는다.
+# uvicorn은 UVICORN_LOG_CONFIG(= --log-config)로 받은 JSON을 logging.config.dictConfig로 적용한다.
+# uvicorn 기본 설정(uvicorn.* logger)은 그대로 두고 "app" logger에만 INFO 처리기를 더한다.
+# Compose configs의 content(inline)를 쓰므로 Docker Compose 2.23.1 이상이 필요하다.
+#
+#   docker compose -f compose.yaml -f docs/experiments/runtime-image-local-validation/compose.logging.yaml up -d
+services:
+  ai:
+    environment:
+      UVICORN_LOG_CONFIG: /etc/nsu-ai/logging.json
+    configs:
+      - source: ai_logging
+        target: /etc/nsu-ai/logging.json
+
+configs:
+  ai_logging:
+    content: |
+      {
+        "version": 1,
+        "disable_existing_loggers": false,
+        "formatters": {
+          "default": {"()": "uvicorn.logging.DefaultFormatter", "fmt": "%(levelprefix)s %(message)s", "use_colors": false},
+          "access": {"()": "uvicorn.logging.AccessFormatter", "fmt": "%(levelprefix)s %(client_addr)s - \"%(request_line)s\" %(status_code)s", "use_colors": false},
+          "app": {"format": "%(levelname)s: %(name)s: %(message)s"}
+        },
+        "handlers": {
+          "default": {"formatter": "default", "class": "logging.StreamHandler", "stream": "ext://sys.stderr"},
+          "access": {"formatter": "access", "class": "logging.StreamHandler", "stream": "ext://sys.stdout"},
+          "app": {"formatter": "app", "class": "logging.StreamHandler", "stream": "ext://sys.stderr"}
+        },
+        "loggers": {
+          "uvicorn": {"handlers": ["default"], "level": "INFO", "propagate": false},
+          "uvicorn.error": {"level": "INFO"},
+          "uvicorn.access": {"handlers": ["access"], "level": "INFO", "propagate": false},
+          "app": {"handlers": ["app"], "level": "INFO", "propagate": false}
+        }
+      }
