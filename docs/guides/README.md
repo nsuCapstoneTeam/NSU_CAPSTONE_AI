@@ -15,6 +15,7 @@
 | DB 저장 벡터를 이용한 후보 검색 | [DB 검색](DATABASE_AUDIO_SEARCH.md) |
 | 추천 검색 HTTP API·오류·인증·설정 | [추천 검색 API](RECOMMENDATION_SEARCH_API.md) |
 | 등록·상태 조회·추천 HTTP 경계 통합 검증(NSUAI-49) | [검증 기록](../experiments/ai-api-boundary-integration/README.md) |
+| 추천 응답 validation·오류 계약 테스트 대응표(NSUAI-35) | [검증 기록](../experiments/recommendation-response-contract/README.md) |
 | 유사도 점수의 변환·해석 | [점수 정규화](SEMANTIC_SCORE_NORMALIZATION.md) |
 | FMA Historical PoC 안내 | [FMA 검증](FMA_VALIDATION.md) |
 

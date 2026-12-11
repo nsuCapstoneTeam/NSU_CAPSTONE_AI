@@ -72,3 +72,31 @@ def test_http_unusable_candidates_are_422_with_reasons(client):
     assert body['code'] == 'CANDIDATE_UNUSABLE'
     assert body['invalidCandidates'] == [{'musicId': music_id(2), 'audioRevision': 1, 'reason': 'NOT_FOUND'}]
     assert body['invalidCandidateCount'] == 1
+
+
+# NSUAI-35: AI가 확인할 수 있는 "Spring 재정렬 금지" 전제. 응답 순서 = rank, 같은 입력이면 같은 순서(동점·요청 순서 무관).
+TIES = {1: (1, 1), 2: (1, 1), 3: (1, 1), 4: (1, 0), 5: (0, 1), 6: (-1, 0)}
+
+
+def test_http_order_is_rank_order_and_deterministic_with_ties(client):
+    for index, value in TIES.items():
+        save(music_id(index), value)
+    bodies = [client.post(PATH, json=request(*order)).json()
+              for order in ((6, 3, 1, 5, 2, 4), (4, 2, 5, 1, 3, 6), (6, 3, 1, 5, 2, 4))]
+    assert bodies[0] == bodies[1] == bodies[2]
+    results = bodies[0]['results']
+    assert [r['rank'] for r in results] == list(range(1, 7))
+    # 동점(1·2·3)은 기존 Repository의 결정 순서(music_id C collation)를 따른다.
+    assert [r['musicId'] for r in results] == [music_id(i) for i in (4, 1, 2, 3, 5, 6)]
+
+
+def test_http_music_similarity_is_independent_of_candidate_set(client):
+    for index, value in TIES.items():
+        save(music_id(index), value)
+    scores = []
+    for indexes in ((1,), (1, 4, 5), (6, 3, 2, 1)):
+        results = client.post(PATH, json=request(*indexes)).json()['results']
+        scores.append({r['musicId']: r['musicSimilarity'] for r in results})
+    assert scores[0][music_id(1)] == scores[1][music_id(1)] == scores[2][music_id(1)]
+    # 같은 raw cosine(같은 vector)의 다른 곡도 같은 값이다.
+    assert scores[2][music_id(2)] == scores[2][music_id(3)] == scores[0][music_id(1)]

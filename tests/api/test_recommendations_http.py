@@ -100,6 +100,11 @@ def assert_error(response, status, code, retryable=False, retry_after=None):
     assert body["requestId"] == response.headers["X-Request-Id"]
     assert response.headers.get("Retry-After") == retry_after
     assert "raw" not in response.text.lower()
+    # Accepted 010: 실패를 정상 결과(0건 포함)로 돌려주지 않는다. 요청 오류·인증 실패는 재시도하지 않는다.
+    assert "results" not in body
+    assert type(body["retryable"]) is bool
+    if status in (400, 401, 403, 413, 415, 422):
+        assert body["retryable"] is False
     return body
 
 
