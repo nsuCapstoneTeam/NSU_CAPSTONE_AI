@@ -210,7 +210,7 @@ class AudioEmbeddingGenerator:
             raise ValueError('audio_checkpoint_sha256_mismatch')
         implementation = _runtime_msclap_implementation_identity()
         return {
-            'checkpoint_path': str(checkpoint.resolve()),
+            'checkpoint_path': str(checkpoint.absolute()),
             'checkpoint_revision': revision,
             'checkpoint_sha256': checkpoint_sha256,
             'msclap_implementation': implementation,

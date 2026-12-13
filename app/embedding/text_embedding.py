@@ -168,7 +168,7 @@ def _verified_text_encoder_snapshot() -> tuple[Path, Path, dict[str, str]]:
     except OSError as exc:
         raise TextEmbeddingError("could not verify pinned local model resources") from exc
 
-    return model_snapshot, checkpoint.resolve(), {**file_hashes, "checkpoint_sha256": checkpoint_hash}
+    return model_snapshot, checkpoint.absolute(), {**file_hashes, "checkpoint_sha256": checkpoint_hash}
 
 
 def _pinned_from_pretrained(loader: Any, repository_id: str, cache_dir: Path, *args: Any, **kwargs: Any):
@@ -440,7 +440,7 @@ class TextEmbeddingGenerator:
             checkpoint_sha256 = _sha256_file(checkpoint)
         if checkpoint_sha256 != CALIBRATION_CHECKPOINT_SHA256:
             raise TextEmbeddingError("MSCLAP checkpoint differs from the validated calibration checkpoint")
-        return checkpoint.resolve(), checkpoint_sha256
+        return checkpoint.absolute(), checkpoint_sha256
 
     @staticmethod
     def _initialize_text_encoder_identity(model: Any) -> dict[str, Any]:

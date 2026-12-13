@@ -194,6 +194,9 @@ $C run --rm --no-deps ai python -m scripts.database.migrate_embeddings  # 처음
   - `hub/` 아래: `compose.yaml` 수정 없이 로드 성공
   - volume 루트에 `models--*`: 시작 약 4 s 뒤 `pinned GPT-2 snapshot is unavailable in the local cache`로 exit 1
 - 필요한 파일(약 1.2 GiB): MSCLAP checkpoint `CLAP_weights_2023.pth`(revision `c47d441165daa21986ead0850660917636a81775`), GPT-2 revision `607a30d783dfa663caf39e06633721c8d4cfcd7e`의 `model.safetensors`, `config.json`, tokenizer 파일. 앱이 로드 때 SHA-256을 검증한다.
+- HF 캐시 구조: `hub/models--<repo>/snapshots/<revision>/<파일>`. `huggingface_hub`로 받은 캐시에서는 이 snapshot 파일이 `../../blobs/<hash>`를 가리키는 symlink다.
+  - snapshot 파일은 symlink, hard link, 일반 파일 중 어느 형태여도 된다. 앱은 checkpoint revision을 `snapshots/<revision>` 경로로 판정하고, symlink를 따라간 `blobs/` 경로로 판정하지 않는다.
+  - SHA-256 검증은 파일 내용 기준이다. 링크 형태와 관계없이 내용이 고정 checkpoint와 다르면 로드가 실패한다.
 
 검증된 캐시 폴더(`models--gpt2/`, `models--microsoft--msclap/`가 바로 아래에 있는 폴더)를 서버로 옮긴 뒤:
 
